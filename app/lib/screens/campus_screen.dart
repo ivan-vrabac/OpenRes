@@ -47,11 +47,11 @@ class _CampusScreenState extends State<CampusScreen> {
     super.initState();
     // owner 2026-11-03: the upgrade needs must follow storage without a manual reload: fresh on open,
     // then every 10 s while the Campus is on screen (not under another page)
-    WidgetsBinding.instance.addPostFrameCallback((_) { _loadSups(); _co.refresh(); });
+    WidgetsBinding.instance.addPostFrameCallback((_) { _loadSups(); _co.refresh(); _scheduleMoveRefresh(); });
     var n = 0;
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      if (_queue.isNotEmpty) setState(() {});
+      if (_queue.isNotEmpty || _co.campus?['moving'] != null) setState(() {});
       if (++n % 10 == 0 && (ModalRoute.of(context)?.isCurrent ?? true) && !_busy) _co.refresh();
     });
   }
@@ -87,6 +87,16 @@ class _CampusScreenState extends State<CampusScreen> {
         if (mounted) _loadSups();
       });
     }
+  }
+
+  void _scheduleMoveRefresh() {
+    final mv = _co.campus?['moving'] as Map?;
+    if (mv == null) return;
+    final finish = parseUtc(mv['finish'] as String);
+    final wait = finish.difference(_serverNow) + const Duration(seconds: 2);
+    Future.delayed(wait.isNegative ? const Duration(seconds: 2) : wait, () {
+      if (mounted) _co.refresh();
+    });
   }
 
   void _snack(String msg, {bool error = false}) => AppNotify.show(context, msg, isError: error);
@@ -307,7 +317,7 @@ class _CampusScreenState extends State<CampusScreen> {
     final c = co.campus!;
     final moving = (c['moving'] as Map?)?.cast<String, dynamic>();
     final next = c['nextMove'] as String?;
-    final now = DateTime.now().toUtc();
+    final now = _serverNow;
     return _panel(Row(children: [
       Icon(Icons.local_shipping_outlined, color: moving != null ? Colors.orangeAccent : AppColors.accent),
       const SizedBox(width: 10),
