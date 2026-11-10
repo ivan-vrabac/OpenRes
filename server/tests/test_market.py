@@ -57,7 +57,7 @@ def test_system_trade_prices_and_restrictions():
     r = call(M + "system", sid, side="buy", item=CLAY, qty=100)
     value = round(100 * sys_buy(CLAY))
     assert r["cost"] == value and r["tax"] == 0 and have(hid, CLAY) == 100                  # buying: no tax
-    for banned in ("ta180m", "electricity"):
+    for banned in ("ta180m",):
         assert call(M + "system", sid, side="buy", item=banned, qty=1)["code"] == "restricted"
         assert call(M + "order", sid, item=banned, qty=1, price=10)["code"] == "restricted"
     assert call(M + "system", sid, side="sell", item=CLAY, qty=999999)["code"] == "stock"
@@ -80,7 +80,7 @@ def test_overview_lists_tradable_items():
     hid, sid = player("ov")
     put(hid, GOLD, 7)
     items = {i["item"]: i for i in call(M + "overview", sid)["items"]}
-    assert "ta180m" not in items and "electricity" not in items
+    assert "ta180m" not in items and "electricity" in items          # owner 2026-11-10: power is traded too
     assert items[GOLD]["owned"] == 7 and items[GOLD]["systemBuy"] == sys_buy(GOLD)
 
 
@@ -262,3 +262,30 @@ def test_renamed_item_keeps_stock_tax_history_and_json(monkeypatch):
         conn.execute("INSERT INTO market_tax(item, day, rate) VALUES (?, '2026-01-02', 0.1)", (old,))
         systems.rename_items(conn)
         assert conn.execute("SELECT 1 FROM market_tax WHERE item=?", (old,)).fetchone()
+
+
+def test_electricity_is_traded_in_kwh():
+    """Owner 2026-11-10: power can be bought. The Market counts kWh, Central Storage keeps Wh."""
+    E = "electricity"
+    buyer, bsid = player("pwrb", 10**9)
+    r = call(M + "system", bsid, side="buy", item=E, qty=100)
+    assert r["err"] == 0 and r["qty"] == 100 and r["cost"] == round(100 * sys_buy(E))
+    assert have(buyer, E) == 100_000                                             # Wh
+    items = {i["item"]: i for i in call(M + "overview", bsid)["items"]}
+    assert items[E]["owned"] == 100 and call(M + "book", bsid, item=E)["owned"] == 100
+    # storage counts electricity per kWh: no more kWh than free units
+    free = call(M + "book", bsid, item=E)["freeSpace"]
+    assert call(M + "system", bsid, side="buy", item=E, qty=free + 1)["code"] == "storage_full"
+    # a buy order for 50 kWh, filled by another company selling from its storage (the sell sheet sends Wh)
+    price = round(g.PRICES[E] * 1.2, 2)
+    assert call(M + "order", bsid, item=E, qty=50, price=price)["err"] == 0
+    seller, ssid = player("pwrs", 0)
+    put(seller, E, 80_000)
+    before = have(buyer, E)
+    r = call("/api/v3/sell", ssid, item=E, qty=80_000, minPrice=0)
+    assert r["err"] == 0 and r["orders"] == 1
+    assert have(buyer, E) == before + 50_000 and have(seller, E) == 0            # 50 kWh to the order, 30 to the system
+    assert call(M + "book", bsid, item=E)["myOrder"] is None
+    # selling back to the system: 10 kWh
+    assert call(M + "system", bsid, side="sell", item=E, qty=10)["err"] == 0
+    assert have(buyer, E) == before + 50_000 - 10_000

@@ -44,7 +44,14 @@ MAX_QTY = 1e12
 
 
 def tradable(item: str) -> bool:
-    return item in g.PRICES and item not in g.UNTRADABLE and item != g.ENERGY
+    # owner 2026-11-10: electricity is on the Market too (it could only be sold to the system from Storage)
+    return item in g.PRICES and item not in g.UNTRADABLE
+
+
+def per(item: str) -> float:
+    """Stored units per Market unit: the Market counts electricity in kWh (its price is per kWh), Central Storage
+    keeps it in Wh. Everything else is 1."""
+    return 1000.0 if item == g.ENERGY else 1.0
 
 
 def init_schema(conn) -> None:
@@ -144,14 +151,19 @@ def sys_buy(item: str) -> float:
 
 
 def room(conn, hid, item) -> float:
-    """Free space for `item` in the company's Central Storage."""
-    return co.room(conn, hid, co.state_row(conn, hid)["storage_level"], item)
+    """Free space for `item` in the company's Central Storage, in Market units."""
+    return co.room(conn, hid, co.state_row(conn, hid)["storage_level"], item) / per(item)
 
 
 def put(conn, hid, item, qty) -> None:
-    """Into Central Storage regardless of the limit (an order already reserved the room)."""
+    """`qty` Market units into Central Storage regardless of the limit (an order already reserved the room)."""
     conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?) ON CONFLICT(hid, item) "
-                 "DO UPDATE SET qty=qty+excluded.qty", (hid, item, qty))
+                 "DO UPDATE SET qty=qty+excluded.qty", (hid, item, qty * per(item)))
+
+
+def take(conn, hid, item, qty) -> None:
+    """`qty` Market units out of Central Storage."""
+    co.take_stock(conn, hid, item, qty * per(item))
 
 
 def install(api) -> None:
@@ -214,7 +226,7 @@ def install(api) -> None:
             tax = max(0, round(o["escrow"]) - value)
         sales_tax = round(value * tax_rate(conn, o["item"]))
         co.collect(conn, seller_hid)
-        co.take_stock(conn, seller_hid, o["item"], qty)
+        take(conn, seller_hid, o["item"], qty)
         econ.credit(conn, seller_hid, value - sales_tax, "market_sell", o["id"])
         put(conn, o["hid"], o["item"], qty)
         new_open = round(o["qty_open"] - qty, 6)
@@ -263,7 +275,8 @@ def install(api) -> None:
         mine = co.stock(conn, hid)
         rates = tax_rates(conn)
         items = {i: {"item": i, "name": g.ITEM_NAMES[i], "systemSell": g.PRICES[i], "systemBuy": sys_buy(i),
-                     "owned": mine.get(i, 0.0), "taxRate": rates.get(i, TAX_RATE)} for i in g.ITEM_NAMES if tradable(i)}
+                     "owned": mine.get(i, 0.0) / per(i), "taxRate": rates.get(i, TAX_RATE)}
+                 for i in g.ITEM_NAMES if tradable(i)}
         # what selling brings: your own buy orders don't count (selling never fills them)
         for r in conn.execute("SELECT o.item, o.price, SUM(o.qty_open) FROM market_orders o "
                               "JOIN (SELECT item, MAX(price) AS p FROM market_orders WHERE status='open' AND hid<>? "
@@ -281,7 +294,7 @@ def install(api) -> None:
         mine = conn.execute("SELECT * FROM market_orders WHERE hid=? AND item=? AND status='open'", (hid, item)).fetchone()
         return {"err": 0, "item": item, "bids": bids(conn, hid, item),
                 "systemSell": g.PRICES[item], "systemBuy": sys_buy(item),
-                "owned": co.stock(conn, hid).get(item, 0.0), "taxRate": tax_rate(conn, item),
+                "owned": co.stock(conn, hid).get(item, 0.0) / per(item), "taxRate": tax_rate(conn, item),
                 "credits": econ.credits_of(conn, hid), "freeSpace": int(room(conn, hid, item)),
                 "myOrder": None if not mine else {"id": mine["id"], "price": mine["price"], "qty": int(mine["qty_open"]),
                                                   "escrow": round(mine["escrow"]), "expiresAt": mine["expires_at"]}}
@@ -375,7 +388,7 @@ def install(api) -> None:
             if side == "sell":
                 value = round(qty * g.PRICES[item])
                 tax = round(value * tax_rate(conn, item))
-                co.take_stock(conn, hid, item, qty)
+                take(conn, hid, item, qty)
                 econ.credit(conn, hid, value - tax, "system_sell")
                 record(conn, "system_sell", item, qty, g.PRICES[item], None, hid, tax, earned=value - tax)
                 return {"err": 0, "qty": qty, "credits": value - tax, "tax": tax}
@@ -496,11 +509,11 @@ def install(api) -> None:
                 for o in conn.execute("SELECT * FROM market_orders WHERE item=? AND status='open' AND hid<>? "
                                       "AND price >= ? ORDER BY price DESC, created_at",
                                       (item, hid, min_price - 1e-9)).fetchall():
-                    q = min(int(left), int(o["qty_open"]))          # orders take whole units
+                    q = min(int(left / per(item)), int(o["qty_open"]))          # orders take whole units (kWh)
                     if q <= 0:
                         break
                     got += fill(conn, o, hid, q, later)["net"]
-                    left -= q
+                    left -= q * per(item)
                     orders += 1
             to_system = 0.0
             if left > 1e-9 and g.PRICES[item] >= min_price - 1e-9:

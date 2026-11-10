@@ -219,7 +219,7 @@ class _MarketScreenState extends State<MarketScreen> {
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(e['name'] as String? ?? id, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                Text(owned >= 1 ? 'You have ${fmtNum(owned.floor())}' : 'None in storage',
+                Text(owned >= 1 ? 'You have ${fmtNum(owned.floor())}${id == 'electricity' ? ' kWh' : ''}' : 'None in storage',
                     style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -432,7 +432,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                  Text('You have ${fmtNum(owned)} · room for ${fmtNum(space)}',
+                  Text('You have ${fmtNum(owned)} · room for ${fmtNum(space)}${widget.item == 'electricity' ? ' kWh' : ''}',
                       style: TextStyle(color: AppColors.t54, fontSize: 12)),
                 ])),
                 Container(
@@ -451,7 +451,9 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                 Expanded(child: _wideButton(Icons.sell_outlined,
                     owned > 0 ? 'Sell · up to ${fmtCredits(best)}' : 'Nothing to sell',
                     owned <= 0 ? null : () async {
-                      if (await showSellSheet(context, co, widget.item, owned.toDouble()) && mounted) _load();
+                      // the sell sheet counts stored units: electricity is stored in Wh, the Market shows kWh
+                      final stored = owned.toDouble() * (widget.item == 'electricity' ? 1000 : 1);
+                      if (await showSellSheet(context, co, widget.item, stored) && mounted) _load();
                     }, filled: true)),
                 const SizedBox(width: 10),
                 Expanded(child: mine == null
