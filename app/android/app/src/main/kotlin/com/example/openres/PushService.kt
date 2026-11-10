@@ -1,5 +1,6 @@
 package com.example.openres
 
+import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -10,7 +11,10 @@ import com.google.firebase.messaging.RemoteMessage
  */
 class PushService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
-        try { Poller.pollOnce(applicationContext, 0) } catch (_: Exception) {}
+        // Google may lower a push to normal priority (then a sleeping phone holds it back): visible in logcat
+        if (message.priority != message.originalPriority)
+            Log.w("OpenResPush", "priority lowered: ${message.originalPriority} to ${message.priority}")
+        try { Poller.pollOnce(applicationContext, 0) } catch (e: Exception) { Log.w("OpenResPush", "check failed: $e") }
     }
 
     override fun onNewToken(token: String) {

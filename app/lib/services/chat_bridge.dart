@@ -30,6 +30,14 @@ class ChatBridge {
 
   static Future<void> logout() => _call('logout');
 
+  /// The server notifies about these moments ([ends], phone clock) a little later: its sweep runs every 5 minutes.
+  static const _afterSweep = Duration(seconds: 330);
+
+  /// Something the player started ends then (an education, a Campus move): the phone checks the inbox at
+  /// each of those moments even while it sleeps. Replaces the moments given before.
+  static Future<void> wakeAt(Iterable<DateTime> ends) =>
+      _call('wakeAt', {'times': [for (final t in ends) t.add(_afterSweep).millisecondsSinceEpoch]});
+
   /// The notification the player tapped to open the app ('chat', 'dm:<pid>', ...), once.
   static Future<String?> takeOpen() => _call<String>('takeOpen');
 

@@ -47,6 +47,7 @@ class ChatBridge(private val activity: Activity, messenger: BinaryMessenger) {
                 "logout" -> {
                     Poller.prefs(ctx).edit().remove("sid").remove("after").apply()
                     Poller.start(ctx)
+                    Poller.wakeAt(ctx, emptyList())
                     Poller.dropPush()
                     result.success(true)
                 }
@@ -56,6 +57,10 @@ class ChatBridge(private val activity: Activity, messenger: BinaryMessenger) {
                         NotificationManagerCompat.from(ctx).cancel(tag, 1)
                         Poller.lines.remove(tag)
                     }
+                    result.success(true)
+                }
+                "wakeAt" -> {
+                    Poller.wakeAt(ctx, call.argument<List<Number>>("times").orEmpty().map { it.toLong() })
                     result.success(true)
                 }
                 "takeOpen" -> { result.success(Poller.openTag); Poller.openTag = null }
@@ -140,6 +145,25 @@ object Poller {
                 AlarmManager.INTERVAL_FIFTEEN_MINUTES, alarm)
         } else {
             am.cancel(alarm)
+        }
+    }
+
+    private const val WAKE_SLOTS = 8
+
+    /**
+     * One check at each of these moments (phone clock, ms): the app knows when an education or a Campus
+     * move ends. A sleeping phone can hold back a push and skips the 15-minute check; these alarms it lets
+     * through (owner 2026-11-10: "Education finished" only came when the app was opened). Inexact, so no
+     * special permission, and nothing runs in between. Replaces the moments set before.
+     */
+    fun wakeAt(ctx: Context, times: List<Long>) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val now = System.currentTimeMillis()
+        val next = times.filter { it > now }.sorted().take(WAKE_SLOTS)
+        for (i in 0 until WAKE_SLOTS) {
+            val pi = PendingIntent.getBroadcast(ctx, 4410 + i, Intent(ctx, NotifyAlarm::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            if (i < next.size) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next[i], pi) else am.cancel(pi)
         }
     }
 
@@ -236,7 +260,7 @@ object Poller {
     }
 }
 
-/** Every 15 minutes (inexact alarm): fetch new game notifications. */
+/** Every 15 minutes (inexact alarm), and when something the player started ends: fetch new game notifications. */
 class NotifyAlarm : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val done = goAsync()

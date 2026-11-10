@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../app_colors.dart';
 import '../constants.dart';
+import '../services/chat_bridge.dart';
 import '../services/location_service.dart';
 import '../v3/company.dart';
 import '../widgets/async_view.dart' show GamePicture, fmtCredits;
@@ -78,6 +79,12 @@ class _CampusScreenState extends State<CampusScreen> {
       final dm = await _co.call('/api/v3/darkmatter');
       if (mounted && dm.ok) setState(() => _dm = dm.data);
     }
+    // the phone fetches "Supervisor trained" / "Campus moved" at those moments even while it sleeps
+    final moving = _co.campus?['moving'] as Map?;
+    ChatBridge.wakeAt([
+      for (final q in _queue) parseUtc(q['finish'] as String).subtract(_skew),
+      if (moving != null) parseUtc(moving['finish'] as String).subtract(_skew),
+    ]);
     // a finished education changes the counts: reload once it's done
     final next = _queue.map((q) => parseUtc(q['finish'] as String)).fold<DateTime?>(null,
         (a, b) => a == null || b.isBefore(a) ? b : a);
