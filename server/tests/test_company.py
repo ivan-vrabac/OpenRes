@@ -717,3 +717,23 @@ def test_collecting_many_hexes_in_the_database_matches_hex_by_hex(monkeypatch):
     for item in want:
         assert math.isclose(got[item], want[item] * eff, rel_tol=1e-9), item
     assert left == 0                                                     # the run-out leases were handed back
+
+
+def test_a_campus_move_ends_on_the_server_without_its_owner():
+    """Owner 2026-11-10: the Campus only arrived when its owner opened the game."""
+    hid, sid = setup_hq("farmover", at=(48.10, 17.30))
+    watcher = new_player("watcher")[1]
+    to = (48.105, 17.30)
+    assert call("/api/v3/campus/move", sid, lat=to[0], lng=to[1], plat=to[0], plng=to[1])["err"] == 0
+    with main.get_db() as conn:
+        assert co.finish_due_moves(conn) == 0                         # not yet
+        conn.execute("UPDATE co_moves SET started_at=? WHERE hid=?",
+                     ((co.utcnow() - datetime.timedelta(hours=g.MOVE_HOURS, minutes=1)).isoformat(), hid))
+        conn.commit()
+        assert co.finish_due_moves(conn) == 1 and co.finish_due_moves(conn) == 0
+        cells = conn.execute("SELECT lat FROM co_hexes WHERE hid=? AND op='campus'", (hid,)).fetchall()
+        assert len(cells) == 7 and all(abs(x[0] - to[0]) < 0.001 for x in cells)
+        assert conn.execute("SELECT campus_lat FROM co_state WHERE hid=?", (hid,)).fetchone()[0] == to[0]
+    # someone else's map shows it at the new place, and no move any more; the owner has not been back
+    m = call("/api/v3/map", watcher, south=to[0] - 0.01, west=to[1] - 0.01, north=to[0] + 0.01, east=to[1] + 0.01)
+    assert m["moves"] == []

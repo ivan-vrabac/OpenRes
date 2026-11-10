@@ -242,6 +242,12 @@ def install(api) -> None:
                     game_sweep(conn)
             except Exception:
                 pass
+            try:                                   # after the sweep above: it tells the owner about the arrival
+                from . import company
+                with h.get_db() as conn:
+                    company.finish_due_moves(conn)
+            except Exception:
+                pass
             try:
                 with h.get_db() as conn:
                     quests.deal_all(conn)

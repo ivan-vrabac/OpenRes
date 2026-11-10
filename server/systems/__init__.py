@@ -144,6 +144,8 @@ class Api:
                     with h.get_db() as conn:
                         see_country(conn, hid, country)
                         try:
+                            if hid:
+                                integrity.refuse_locked(conn, hid, path)
                             if path in integrity.GUARDED:
                                 integrity.require(conn, hid)
                             out = fn(conn, hid, form)

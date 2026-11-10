@@ -1353,6 +1353,19 @@ def finish_move(conn, hid, move, when) -> None:
     log(conn, hid, "campus_moved", lat=move["lat"], lng=move["lng"])
 
 
+def finish_due_moves(conn, now=None) -> int:
+    """Campus moves whose time is up are finished here, by the server's sweep (owner 2026-11-10: a Campus only
+    arrived when its owner opened the game; until then everyone else saw it at the old place). Collecting the
+    company is exactly what happens when the owner comes back. Returns how many arrived."""
+    now = now or utcnow()
+    due = iso(now - datetime.timedelta(hours=g.MOVE_HOURS))
+    hids = [r[0] for r in conn.execute("SELECT hid FROM co_moves WHERE started_at<=?", (due,)).fetchall()]
+    for hid in hids:
+        with econ.tx(conn):
+            collect(conn, hid)
+    return len(hids)
+
+
 def next_visit(row, now) -> str | None:
     """When the next visit is allowed, if not yet."""
     if not row["visit_at"]:

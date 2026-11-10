@@ -11,6 +11,7 @@ Endpoints (/api/v3/..., signed-in):
   plants/build    key          build a plant (level 1)
   plants/upgrade  key          next level
   plants/recipe   key recipe   choose which recipe it runs (index)
+  plants/mix      key recipes  run several of its recipes at once ("0,2,3"): they share the plant evenly
   plants/run      key on       switch it on (1) or off (0)
   luxury                       Tantalum-180m: held, produced in total, the leaderboard
   darkmatter                   research level, next cost, whether it's open
@@ -37,12 +38,25 @@ def init_schema(conn) -> None:
             running INTEGER NOT NULL DEFAULT 1,
             PRIMARY KEY (hid, key)
         );
+        -- co_plants.mix (added below): the recipes run at once, "0,2,3"; NULL: only `recipe`
         CREATE TABLE IF NOT EXISTS co_luxury (
             hid      TEXT PRIMARY KEY,
             produced REAL NOT NULL DEFAULT 0,      -- Ta-180m made in total (mg): the leaderboard
             invested REAL NOT NULL DEFAULT 0       -- put into dark matter research (mg)
         );
     """)
+
+
+def mix_of(key: str, p) -> list:
+    """The recipes a plant runs (indexes, in order). Several share the plant evenly (owner 2026-11-10: make all
+    products, or the chosen ones, each at a smaller rate)."""
+    count = len(g.FACTORIES[key][3])
+    try:
+        chosen = [int(x) for x in (p["mix"] or "").split(",") if x != ""]
+    except (ValueError, IndexError, KeyError):
+        chosen = []
+    chosen = [i for i in dict.fromkeys(chosen) if 0 <= i < count]
+    return chosen or [min(max(0, p["recipe"]), count - 1)]
 
 
 def units(item: str, qty: float) -> float:
@@ -61,16 +75,18 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
     """Run every switched-on plant for `hours` (called from company.collect)."""
     if hours <= 0:
         return
-    plants = {r["key"]: r for r in conn.execute("SELECT key, level, recipe, running FROM co_plants WHERE hid=?", (hid,))}
+    plants = {r["key"]: r for r in conn.execute("SELECT key, level, recipe, running, mix FROM co_plants WHERE hid=?",
+                                                 (hid,))}
     if not plants:
         return
     have = co.stock(conn, hid)
-    for key in ORDER:
-        p = plants.get(key)
-        if not p or not p["running"]:
-            continue
-        inputs, (out, qty), bh, kwh = batch(key, p["recipe"])
-        n = p["level"] * hours / bh * eff                       # batches time allows
+    # every recipe a plant runs gets an even share of it; one that lacks inputs leaves its share unused
+    jobs = [(key, i, 1 / len(m)) for key in ORDER if key in plants and plants[key]["running"]
+            for m in (mix_of(key, plants[key]),) for i in m]
+    for key, recipe, share in jobs:
+        p = plants[key]
+        inputs, (out, qty), bh, kwh = batch(key, recipe)
+        n = p["level"] * hours / bh * eff * share               # batches time allows
         for item, q in inputs.items():
             n = min(n, have.get(item, 0.0) / q)
         if kwh:
@@ -99,7 +115,7 @@ def plant_info(key: str, p, campus_level: int) -> dict:
     lv = p["level"] if p else 0
     rec = p["recipe"] if p else 0
     out = {"key": key, "name": name, "unlock": unlock, "unlocked": campus_level >= unlock, "level": lv,
-           "recipe": rec, "running": bool(p["running"]) if p else False,
+           "recipe": rec, "mix": mix_of(key, p) if p else [0], "running": bool(p["running"]) if p else False,
            "nextCost": g.factory_upgrade_cost(key, lv), "recipes": []}
     for i in range(len(recipes)):
         inputs, (o, qty), hours, kwh = batch(key, i)
@@ -112,6 +128,8 @@ def install(api) -> None:
     h = api.h
     with h.get_db() as conn:
         init_schema(conn)
+        if "mix" not in {r[1] for r in conn.execute("PRAGMA table_info(co_plants)")}:
+            conn.execute("ALTER TABLE co_plants ADD COLUMN mix TEXT")
         conn.commit()
     co.PRODUCTION_HOOKS.append(run_plants)
 
@@ -166,9 +184,31 @@ def install(api) -> None:
         recipe = int_arg(form, "recipe", lo=0, hi=len(g.FACTORIES[key][3]) - 1)
         with econ.tx(conn):
             co.collect(conn, hid)
-            if not conn.execute("UPDATE co_plants SET recipe=? WHERE hid=? AND key=?", (recipe, hid, key)).rowcount:
+            if not conn.execute("UPDATE co_plants SET recipe=?, mix=NULL WHERE hid=? AND key=?",
+                                (recipe, hid, key)).rowcount:
                 raise econ.GameError("not_built", "Build it first")
         return {"err": 0}
+
+    @api.endpoint("/api/v3/plants/mix")
+    def plants_mix(conn, hid, form):
+        """Run several recipes of a plant at once: they share it evenly. One transaction: what was made until now
+        is settled with the old choice, then the new one holds."""
+        key = known((form.get("key") or "").strip())
+        count = len(g.FACTORIES[key][3])
+        try:
+            chosen = list(dict.fromkeys(int(x) for x in (form.get("recipes") or "").split(",") if x.strip() != ""))
+        except ValueError:
+            raise econ.GameError("bad_input", "Choose the recipes to run")
+        if not chosen or len(chosen) > count or any(i < 0 or i >= count for i in chosen):
+            raise econ.GameError("bad_input", "Choose the recipes to run")
+        chosen.sort()
+        with econ.tx(conn):
+            co.collect(conn, hid)
+            mix = ",".join(map(str, chosen)) if len(chosen) > 1 else None
+            if not conn.execute("UPDATE co_plants SET recipe=?, mix=? WHERE hid=? AND key=?",
+                                (chosen[0], mix, hid, key)).rowcount:
+                raise econ.GameError("not_built", "Build it first")
+        return {"err": 0, "mix": chosen}
 
     @api.endpoint("/api/v3/plants/run")
     def plants_run(conn, hid, form):

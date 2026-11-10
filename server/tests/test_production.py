@@ -104,3 +104,46 @@ def test_tantalum_luxury_and_dark_matter():
     assert call("/api/v3/darkmatter", sid)["bonus"] == g.DARK_MATTER_BONUS
     assert call("/api/v3/state", sid)["campus"]["research"] == g.DARK_MATTER_BONUS     # shown on the Campus
     assert call("/api/v3/luxury", sid)["investedMg"] == g.dark_matter_cost_mg(1)
+
+
+def _plant(sid, key):
+    return [p for p in call("/api/v3/plants", sid)["plants"] if p["key"] == key][0]
+
+
+def test_a_plant_can_run_several_recipes_that_share_it_evenly():
+    """Owner 2026-11-10: make all products, or the chosen ones, each at a smaller rate."""
+    hid, sid = setup_hq("plmix", at=(45.25, 16.70))
+    set_hq(hid, 10)
+    call("/api/v3/plants/build", sid, key="textile_mill")
+    assert _plant(sid, "textile_mill")["mix"] == [0]
+    assert call("/api/v3/plants/mix", sid, key="textile_mill", recipes="")["code"] == "bad_input"
+    assert call("/api/v3/plants/mix", sid, key="textile_mill", recipes="0,7")["code"] == "bad_input"
+    assert call("/api/v3/plants/mix", sid, key="textile_mill", recipes="x")["code"] == "bad_input"
+    assert call("/api/v3/plants/mix", sid, key="sawmill", recipes="0")["code"] == "not_built"
+    # one recipe: a whole plant's worth of fabric from cotton
+    c_in, (_, c_qty), c_h, c_kwh = pr.batch("textile_mill", 0)
+    w_in, (_, w_qty), w_h, w_kwh = pr.batch("textile_mill", 1)
+    put(hid, "cotton", 20_000)
+    put(hid, "wool", 20_000)
+    put(hid, "electricity", 10**8)
+    age(hid, 2)
+    alone = stock(sid)["fabric"]
+    assert abs(alone - c_qty * 2 / c_h) < c_qty * 1e-3
+    # both: each recipe gets half the plant, cotton and wool are both used
+    assert call("/api/v3/plants/mix", sid, key="textile_mill", recipes="1,0,1")["mix"] == [0, 1]
+    assert _plant(sid, "textile_mill")["mix"] == [0, 1]
+    before = stock(sid)
+    age(hid, 2)
+    after = stock(sid)
+    made = after["fabric"] - before["fabric"]
+    assert abs(made - (c_qty / c_h + w_qty / w_h)) < (c_qty + w_qty) * 1e-3          # 2 h at half each
+    assert abs((before["cotton"] - after["cotton"]) - c_in["cotton"] / c_h) < c_in["cotton"] * 1e-3
+    assert abs((before["wool"] - after["wool"]) - w_in["wool"] / w_h) < w_in["wool"] * 1e-3
+    # a recipe without its input leaves its half unused: the other one is not sped up
+    put(hid, "wool", 0)
+    before = stock(sid)["fabric"]
+    age(hid, 2)
+    assert abs(stock(sid)["fabric"] - before - c_qty / c_h) < c_qty * 1e-3
+    # choosing a single recipe the old way ends the mix
+    assert call("/api/v3/plants/recipe", sid, key="textile_mill", recipe=1)["err"] == 0
+    assert _plant(sid, "textile_mill")["mix"] == [1] and _plant(sid, "textile_mill")["recipe"] == 1

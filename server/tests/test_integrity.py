@@ -158,3 +158,53 @@ def test_play_protect_high_risk_fails():
     assert "play_protect" in it.evaluate(p, "n", time.time() * 1000)[0]
     p["environmentDetails"]["playProtectVerdict"] = "MEDIUM_RISK"
     assert "play_protect" not in it.evaluate(p, "n", time.time() * 1000)[0]
+
+
+def _report(monkeypatch, sid, change):
+    def payload(nonce):
+        p = good(nonce)
+        change(p)
+        return p
+    holder = setup(monkeypatch, payload)
+    c = call(C, sid)
+    holder["nonce"] = c["nonce"]
+    assert call(R, sid, token="t", nonce=c["nonce"])["status"] == "checked"
+
+
+def test_a_copy_that_was_not_bought_is_shut_out_of_everything(monkeypatch):
+    """Owner 2026-11-10: only copies from the store play. An unlicensed or foreign build gets nothing but the
+    check itself, the legal texts and its own account."""
+    monkeypatch.setenv("INTEGRITY_ENFORCE", "1")
+    hid, sid, _ = new_player("ilock")
+    assert call("/api/v3/state", sid)["err"] == 0
+    _report(monkeypatch, sid, lambda p: p["accountDetails"].update(appLicensingVerdict="UNLICENSED"))
+    assert row(hid)["locked"] == 1
+    for path in ("/api/v3/state", "/api/v1/market/overview", "/api/v1/quests", "/api/v3/plants"):
+        r = call(path, sid)
+        assert r["code"] == "integrity" and "Google Play" in r["msg"], path
+    assert call("/api/v1/legal", sid).get("code") != "integrity"
+    assert call(C, sid).get("code") != "integrity"                    # it can prove itself again
+    with main.get_db() as conn:                                        # an hour later: it bought the game
+        conn.execute("UPDATE co_integrity SET checked_at='2020-01-01T00:00:00' WHERE hid=?", (hid,))
+        conn.commit()
+    _report(monkeypatch, sid, lambda p: None)
+    assert row(hid)["locked"] == 0 and call("/api/v3/state", sid)["err"] == 0
+
+
+def test_a_foreign_build_is_shut_out_but_a_shaky_verdict_is_not(monkeypatch):
+    monkeypatch.setenv("INTEGRITY_ENFORCE", "1")
+    hid, sid, _ = new_player("ilock")
+    _report(monkeypatch, sid, lambda p: p["appIntegrity"].update(appRecognitionVerdict="UNRECOGNIZED_VERSION"))
+    assert row(hid)["locked"] == 1 and call("/api/v3/state", sid)["code"] == "integrity"
+    # Google could not tell, or the phone is modified: as before, only what moves the game on is refused
+    hid2, sid2, _ = new_player("ilock")
+    _report(monkeypatch, sid2, lambda p: p["accountDetails"].update(appLicensingVerdict="UNEVALUATED"))
+    assert row(hid2)["ok"] == 0 and row(hid2)["locked"] == 0
+    assert call("/api/v3/state", sid2)["err"] == 0 and call("/api/v3/survey", sid2, lat=45.0, lng=16.0)["code"] == "integrity"
+
+
+def test_not_enforcing_shuts_nobody_out(monkeypatch):
+    monkeypatch.delenv("INTEGRITY_ENFORCE", raising=False)
+    hid, sid, _ = new_player("ilock")
+    _report(monkeypatch, sid, lambda p: p["accountDetails"].update(appLicensingVerdict="UNLICENSED"))
+    assert row(hid)["locked"] == 1 and call("/api/v3/state", sid)["err"] == 0

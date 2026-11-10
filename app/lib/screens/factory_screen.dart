@@ -261,10 +261,21 @@ class _FactoryScreenState extends State<FactoryScreen> {
               const SizedBox(height: 6),
               Text(st.explain(_short(co, rec)), style: TextStyle(fontSize: 12, color: st.color)),
               const SizedBox(height: 12),
-              _RecipeList(co: co, recipes: recipes, level: level, selected: ri,
-                  onSelect: _busy ? null : (i) => act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i})),
+              // tap a row to add it to what the plant makes, or take it out (owner 2026-11-10): the chosen
+              // recipes share the plant evenly; an older server only knows one recipe
+              _RecipeList(co: co, recipes: recipes, level: level, mix: _mix(p),
+                  onSelect: _busy ? null : (i) {
+                    if (p['mix'] == null) {
+                      act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i});
+                      return;
+                    }
+                    final next = _mix(p).toSet();
+                    if (!next.remove(i)) next.add(i);
+                    if (next.isEmpty) return;                       // one always stays
+                    act('/api/v3/plants/mix', {'key': p['key'], 'recipes': (next.toList()..sort()).join(',')});
+                  }),
               const SizedBox(height: 8),
-              Text('Adds ꞓ${fmtNum(((rec['profitPerHour'] as num) * level * co.outputFactor).round())} of value per hour',
+              Text('Adds ꞓ${fmtNum((_mix(p).fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / _mix(p).length * level * co.outputFactor).round())} of value per hour',
                   style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const SizedBox(height: 16),
               SlideToConfirm(
@@ -363,6 +374,12 @@ List<String> _short(Company co, Map<String, dynamic> rec) {
   ];
 }
 
+/// The recipes a plant runs at once (indexes); they share it evenly. An older server sends only `recipe`.
+List<int> _mix(Map<String, dynamic> p) {
+  final m = [for (final i in (p['mix'] as List? ?? const [])) (i as num).toInt()];
+  return m.isEmpty ? [(p['recipe'] as num).toInt()] : m;
+}
+
 _Status _status(Company co, Map<String, dynamic> p) {
   if (p['running'] != true) return _Status.idle;
   final rec = (p['recipes'] as List)[(p['recipe'] as num).toInt()] as Map<String, dynamic>;
@@ -402,14 +419,15 @@ Widget _recipeIcons(Map<String, dynamic> rec, {double size = 22}) => Row(mainAxi
 
 /// What a plant makes, grouped by product (owner 2026-11-07: the old wrapped chips looked random):
 /// a header per product, then one row per way to make it, inputs on the left and the amount per hour on
-/// the right, all lined up. With `onSelect` the rows choose the plant's recipe; `selected` is lit.
+/// the right, all lined up. With `onSelect` a tap adds a row to what the plant makes or takes it out; the rows
+/// in `mix` are lit and show their real rate (they share the plant evenly), the others what they would make.
 class _RecipeList extends StatelessWidget {
   final Company co;
   final List<Map<String, dynamic>> recipes;
   final int level;
-  final int? selected;
+  final List<int>? mix;
   final ValueChanged<int>? onSelect;
-  const _RecipeList({required this.co, required this.recipes, required this.level, this.selected, this.onSelect});
+  const _RecipeList({required this.co, required this.recipes, required this.level, this.mix, this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -417,10 +435,14 @@ class _RecipeList extends StatelessWidget {
     for (var i = 0; i < recipes.length; i++) {
       groups.putIfAbsent(recipes[i]['output'] as String, () => []).add(i);
     }
-    final choose = recipes.length > 1 && selected != null;
+    final choose = recipes.length > 1 && mix != null;
+    final many = (mix?.length ?? 1) > 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text(choose ? 'Makes (tap to switch)' : recipes.length > 1 ? 'Makes one of these' : 'Makes',
+        Expanded(child: Text(choose
+                ? (many ? 'Makes ${mix!.length} at once, each at 1/${mix!.length} of the plant (tap to change)'
+                    : 'Makes (tap to add more, they share the plant)')
+                : recipes.length > 1 ? 'Makes any of these' : 'Makes',
             style: TextStyle(fontSize: 12, color: AppColors.t54))),
         Text('per hour', style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ]),
@@ -442,10 +464,13 @@ class _RecipeList extends StatelessWidget {
 
   Widget _row(int i) {
     final rec = recipes[i];
-    final per = level / (rec['hours'] as num).toDouble() * co.outputFactor;   // batches per hour (visit, research)
+    final on = mix?.contains(i) ?? false;
+    // batches per hour (visit, research, supplies); a chosen row at its share of the plant, the others at what
+    // they would get if added
+    final share = mix == null ? 1 : on ? mix!.length : mix!.length + 1;
+    final per = level / (rec['hours'] as num).toDouble() * co.outputFactor / share;
     final inputs = (rec['inputs'] as Map).cast<String, dynamic>();
     final kwh = (rec['kwh'] as num).toDouble();
-    final on = selected == i;
     Widget part(String item, num q) => Row(mainAxisSize: MainAxisSize.min, children: [
           _itemIcon(item, size: 18),
           const SizedBox(width: 5),
@@ -470,7 +495,7 @@ class _RecipeList extends StatelessWidget {
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.greenAccent))),
       ]),
     );
-    final tap = onSelect != null && recipes.length > 1 && !on ? () => onSelect!(i) : null;
+    final tap = onSelect != null && recipes.length > 1 && !(on && mix!.length == 1) ? () => onSelect!(i) : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: tap == null ? row : InkWell(borderRadius: BorderRadius.circular(10), onTap: tap, child: row),
@@ -492,10 +517,13 @@ class _EnergyCard extends StatelessWidget {
     var fromPlants = 0.0, used = 0.0;
     for (final p in plants) {
       if (p['running'] != true) continue;
-      final rec = (p['recipes'] as List)[(p['recipe'] as num).toInt()] as Map<String, dynamic>;
-      final per = (p['level'] as num) / (rec['hours'] as num) * co.outputFactor;
-      if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * per;
-      used += (rec['kwh'] as num) * per;
+      final mix = _mix(p);
+      for (final i in mix) {
+        final rec = (p['recipes'] as List)[i] as Map<String, dynamic>;
+        final per = (p['level'] as num) / (rec['hours'] as num) * co.outputFactor / mix.length;
+        if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * per;
+        used += (rec['kwh'] as num) * per;
+      }
     }
     final made = fromHexes + fromPlants;
     final stored = ((co.stock['electricity'] as num?) ?? 0) / 1000;

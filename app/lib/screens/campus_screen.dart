@@ -373,8 +373,9 @@ class _CampusScreenState extends State<CampusScreen> {
             label: const Text('Supply'),
           ),
         ]),
-        const SizedBox(height: 10),
-        for (final n in needs)
+        // nothing open yet (owner 2026-11-10): just the line above, no bars for a new player
+        if (anyOpen) const SizedBox(height: 10),
+        if (anyOpen) for (final n in needs)
           Padding(
             padding: const EdgeInsets.only(bottom: 7),
             child: Row(children: [
@@ -387,15 +388,17 @@ class _CampusScreenState extends State<CampusScreen> {
               SizedBox(width: 92, child: n['open'] == true
                   ? Text('+${_pct(n['bonus'] as num)} % · ${((n['daysLeft'] as num).ceil())} d',
                       textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: AppColors.t54))
+                  // the lock and the text each in their own fixed column, so the rows line up
                   : Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                       Icon(Icons.lock_outline, size: 12, color: AppColors.t38),
-                      const SizedBox(width: 3),
-                      Text('Campus ${n['from']}', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+                      const SizedBox(width: 4),
+                      SizedBox(width: 60, child: Text('Campus ${n['from']}',
+                          style: TextStyle(fontSize: 11, color: AppColors.t38))),
                     ])),
             ]),
           ),
-        const SizedBox(height: 2),
-        Text('Staff who are looked after make more of everything: +${_pct(s['each'] as num)} % for each need you '
+        if (anyOpen) const SizedBox(height: 2),
+        if (anyOpen) Text('Staff who are looked after make more of everything: +${_pct(s['each'] as num)} % for each need you '
             'keep supplied. A full bar lasts ${s['days']} days and the whole boost holds while it is at least half '
             'full. A new need opens as your Campus grows.', style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ]),

@@ -33,6 +33,14 @@ TOKEN_AGE_S = 300               # a token older than this is refused
 EXEMPT = {"PlayReview"}         # Google's reviewers test on emulators
 SCOPE = "https://www.googleapis.com/auth/playintegrity"
 
+# Owner 2026-11-10: a copy Google says was not bought (UNLICENSED) or is not our build (UNRECOGNIZED_VERSION) is
+# shut out of the whole game, not only of GUARDED: every signed-in endpoint refuses it, except the ones below (the
+# check itself, so a real purchase clears it; the legal texts; the account, which can always be deleted).
+# A verdict Google could not reach (UNEVALUATED) or a modified phone stays as before: GUARDED only.
+LOCK_LICENSE = {"UNLICENSED"}
+LOCK_APP = {"UNRECOGNIZED_VERSION"}
+OPEN_PREFIXES = ("/api/v3/integrity/", "/api/v1/legal", "/api/v1/account", "/api/v1/auth", "/api/v1/contact")
+
 # what moves the game on, besides building and placing (those call `require` themselves)
 GUARDED = {"/api/v3/survey", "/api/v3/campus/visit", "/api/v3/sell", "/api/v1/market/order", "/api/v1/market/edit",
            "/api/v1/market/take", "/api/v1/market/system"}
@@ -60,7 +68,29 @@ def init_schema(conn) -> None:
             nonce_until REAL
         );
     """)
+    if "locked" not in {r[1] for r in conn.execute("PRAGMA table_info(co_integrity)")}:
+        conn.execute("ALTER TABLE co_integrity ADD COLUMN locked INTEGER NOT NULL DEFAULT 0")
+        for hid, verdict in conn.execute("SELECT hid, verdict FROM co_integrity WHERE ok=0").fetchall():
+            try:
+                conn.execute("UPDATE co_integrity SET locked=? WHERE hid=?", (int(locks(json.loads(verdict))), hid))
+            except Exception:
+                pass
     conn.commit()
+
+
+def locks(verdict: dict) -> bool:
+    """Is this a copy that was not bought, or not our build? (`verdict` as kept by evaluate)"""
+    return verdict.get("license") in LOCK_LICENSE or verdict.get("app") in LOCK_APP
+
+
+def refuse_locked(conn, hid, path: str) -> None:
+    """Every signed-in endpoint but OPEN_PREFIXES: a copy that is not from the store plays nothing at all."""
+    if not enforcing() or path.startswith(OPEN_PREFIXES):
+        return
+    r = conn.execute("SELECT locked FROM co_integrity WHERE hid=?", (hid,)).fetchone()
+    if r and r["locked"] and _name(conn, hid) not in EXEMPT:
+        raise econ.GameError("integrity", "This copy of OpenRes is not from Google Play. Install it from Google Play "
+                                          "to play.")
 
 
 def decode(token: str) -> dict:
@@ -161,8 +191,9 @@ def install(api) -> None:
             return {"err": 0, "status": "unavailable"}     # Google's side: the next check tries again
         problems, verdict = evaluate(payload, nonce, time.time() * 1000)
         with econ.tx(conn):
-            conn.execute("UPDATE co_integrity SET ok=?, problems=?, verdict=?, checked_at=? WHERE hid=?",
-                         (0 if problems else 1, json.dumps(problems), json.dumps(verdict), econ.utcnow_iso(), hid))
+            conn.execute("UPDATE co_integrity SET ok=?, problems=?, verdict=?, checked_at=?, locked=? WHERE hid=?",
+                         (0 if problems else 1, json.dumps(problems), json.dumps(verdict), econ.utcnow_iso(),
+                          int(bool(problems) and locks(verdict)), hid))
             if problems:                                     # kept for the moderators (owner 2026-11-06)
                 from . import moderation
                 moderation.signal(conn, hid, "integrity", ", ".join(map(str, problems)))
