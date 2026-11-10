@@ -290,10 +290,11 @@ class _QuestsScreenState extends State<QuestsScreen> {
             Text(q['title'] as String, style: TextStyle(fontWeight: FontWeight.w600,
                 color: claimed ? AppColors.t54 : null)),
             const SizedBox(height: 2),
-            Text([
-              '${progress.toInt()} of ${target.toInt()}',
-              if (!claimed) _left(q['expiresAt'] as String),
-            ].join(' · '), style: TextStyle(fontSize: 11, color: AppColors.t54)),
+            // a finished quest says so (owner 2026-11-10), like a finished delivery quest
+            Text(claimed
+                ? 'Finished. A new quest comes tomorrow.'
+                : '${progress.toInt()} of ${target.toInt()} · ${_left(q['expiresAt'] as String)}',
+                style: TextStyle(fontSize: 11, color: AppColors.t54)),
             // both rewards together under the title (owner 2026-11-07), the button only says Claim
             if (!claimed && (books > 0 || reward > 0))
               Padding(
