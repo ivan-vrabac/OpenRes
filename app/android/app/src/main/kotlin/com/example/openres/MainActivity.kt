@@ -3,9 +3,11 @@ package com.example.openres
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.util.Log
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.google.android.gms.games.PlayGames
 import com.google.android.gms.games.PlayGamesSdk
@@ -24,8 +26,12 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // edge to edge on every Android version (Play: Android 15 does it by default); Flutter pads
-        // the UI with the system-bar insets
-        enableEdgeToEdge()
+        // the UI with the system-bar insets. The navigation bar is see-through with no scrim (the tab
+        // bar shows the map below): set here, not from Dart, where it would go through the window
+        // colour calls Android 15 deprecated.
+        val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(navigationBarStyle = clear)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
         keepUprightOnPhones()
         if (getString(R.string.game_services_project_id).isNotEmpty()) PlayGamesSdk.initialize(this)

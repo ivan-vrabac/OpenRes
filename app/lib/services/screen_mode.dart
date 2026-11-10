@@ -61,12 +61,9 @@ class ScreenMode {
   }
 
   static Future<void> apply() async {
-    // Android draws its bars over the app: no scrim, so a see-through tab bar shows the map below
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      systemNavigationBarColor: Color(0x00000000),
-      systemNavigationBarDividerColor: Color(0x00000000),
-      systemNavigationBarContrastEnforced: false,
-    ));
+    // Android draws its bars over the app: no scrim, so a see-through tab bar shows the map below.
+    // Nav bar transparency is set by enableEdgeToEdge() in Kotlin; setting it here would call
+    // deprecated window.setNavigationBarColor (SDK 35 warning).
     if (hideNav && hideStatus) {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else if (hideNav || hideStatus) {
