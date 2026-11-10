@@ -12,7 +12,6 @@ import '../constants.dart' show fmtNum;
 Future<void> showHexSheet(BuildContext context, int id) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.bg,
       builder: (_) => ChangeNotifierProvider.value(value: context.read<Company>(), child: _HexSheet(id: id)),
     );
 
@@ -84,7 +83,6 @@ class _HexSheetState extends State<_HexSheet> {
     final opts = ((r.data['options'] as Map)[h['op']] as Map? ?? const {}).cast<String, dynamic>();
     final pick = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.bg,
       builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
         const ListTile(title: Text('Switch product (costs one lease renewal)')),
         for (final e in opts.entries)
