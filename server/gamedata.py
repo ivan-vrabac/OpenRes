@@ -97,7 +97,8 @@ FACTORIES = {
     "sawmill": ("Sawmill", 1, 0.30, [({"wood": 10}, ("lumber", 8), 1, 5)]),
     "pellet_plant": ("Pellet plant", 3, 0.25, [({"wood": 10}, ("wood_pellets", 10), 1, 2)]),
     "paper_mill": ("Paper mill", 4, 0.35, [({"wood": 20}, ("paper", 10), 1, 20)]),
-    "printing_house": ("Printing house", 5, 0.40, [({"paper": 10}, ("books", 2), 1, 5)]),
+    # owner 2026-11-10: books are a reward, so they are hard to make: 20 paper a book (it was 5)
+    "printing_house": ("Printing house", 5, 0.40, [({"paper": 20}, ("books", 1), 1, 5)]),
     "furniture_factory": ("Furniture factory", 12, 0.45, [({"lumber": 10, "steel": 2}, ("furniture", 2), 2, 10)]),
     # construction
     "brick_works": ("Brick works", 2, 0.30, [({"clay": 20, "coal": 2}, ("bricks", 20), 1, 10)]),
@@ -460,8 +461,17 @@ def books_factor(campus_level: int) -> int:
     return 1 + max(0, campus_level) // 5
 
 
+# owner 2026-11-10: a fixed handful of books is nothing to a company that prints them by the thousand. Late in the
+# game the books of a reward are worth this share of its credits; early on the amounts above stay (they are more).
+REWARD_BOOKS_SHARE = 0.05
+
+
+def reward_books(base: int, credits: float, campus_level: int) -> int:
+    return max(base * books_factor(campus_level), round(credits * REWARD_BOOKS_SHARE / PRICES["books"]))
+
+
 def quest_books(campus_level: int) -> int:
-    return QUEST_BOOKS * books_factor(campus_level)
+    return reward_books(QUEST_BOOKS, quest_credits(campus_level), campus_level)
 
 
 # ── Delivery quests (owner 2026-11-10) ───────────────────────────────────────────────────────────
@@ -475,11 +485,11 @@ DELIVERY_SLOTS = 3          # open orders per company
 DELIVERY_DAYS = 7           # an order waits this long
 DELIVERY_INCOME_HOURS = 3   # an order's goods are worth this many hours of typical_income() at the Campus level
 DELIVERY_BONUS = (1.10, 1.50)   # paid: the goods' system price times a number in this range, drawn per order
-DELIVERY_BOOKS_SHARE = 0.05     # and books worth this share of the goods (owner 2026-11-10: a fixed 110 books is
-                                # nothing to a company that prints them by the thousand; the reward grows with the order)
+# and books worth REWARD_BOOKS_SHARE of the goods
 # (selling pays the system price less tax, the system sells at 1.5 times its price: buying there never pays)
-# What an active company earns per hour, by Campus level (tools/simulate.py: about 105k at Campus 5, 720k at 19,
-# 6.7M at 36, 20M at 43: 14.8 % more per level).
+# What a company typically earns per hour, by Campus level: the casual profile of tools/simulate.py (720k at
+# Campus 19, 1.9M at 27, 6.7M at 36, 20M at 43: 14.8 % more per level, about 105k at Campus 5). A player who plays
+# daily earns close to twice that at the same level.
 TYPICAL_INCOME_BASE = 105_000
 TYPICAL_INCOME_LEVEL = 5
 TYPICAL_INCOME_GROWTH = 1.148
@@ -509,7 +519,7 @@ def delivery_order(item: str, campus_level: int, roll: float = 0.5) -> dict:
     qty = max(1, round(typical_income(campus_level) * DELIVERY_INCOME_HOURS / PRICES[item]))
     lo, hi = DELIVERY_BONUS
     credits = qty * PRICES[item] * (lo + (hi - lo) * max(0.0, min(1.0, roll)))
-    books = max(quest_books(campus_level), round(qty * PRICES[item] * DELIVERY_BOOKS_SHARE / PRICES["books"]))
+    books = max(quest_books(campus_level), round(qty * PRICES[item] * REWARD_BOOKS_SHARE / PRICES["books"]))
     return {"qty": qty, "credits": max(100, int(round(credits, -2))), "books": books}
 
 
@@ -530,8 +540,8 @@ SUPPLY_BONUS = 0.02         # output on everything, per need
 SUPPLY_DAYS = 30            # a full bar lasts this long
 SUPPLY_FULL_ABOVE = 0.5     # the whole bonus while the bar is at least this full; below it, in proportion
 # What a full bar costs, in goods at system prices: tuned per Campus level to about 40 % of what the need's +2 %
-# earns an active company in those 30 days (tools/simulate.py: about 105k credits an hour at Campus 5, growing
-# 14.8 % a level, 20M an hour at Campus 43).
+# earns a typical company in those 30 days (typical_income(): the casual profile of tools/simulate.py; for a player
+# who plays daily it is nearer a quarter of the gain).
 SUPPLY_BASE = 600_000
 SUPPLY_BASE_LEVEL = 5
 SUPPLY_GROWTH = 1.148
@@ -553,7 +563,7 @@ def supply_bonus(fill: float) -> float:
 
 
 def streak_materials(day: int, campus_level: int = 1) -> dict:
-    return {k: v * books_factor(campus_level) if k == "books" else v
+    return {k: reward_books(v, streak_reward(day, campus_level), campus_level) if k == "books" else v
             for k, v in [m for d, m in STREAK_MATERIALS if day >= d][-1].items()}
 
 

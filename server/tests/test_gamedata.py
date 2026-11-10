@@ -19,6 +19,13 @@ def test_supervisors_queue_and_efficiency():
 
 
 def test_book_rewards_grow_with_the_campus():
-    """Owner 2026-11-06: books x (1 + level // 5) for quests and the daily reward."""
-    assert [g.quest_books(lv) for lv in (1, 4, 5, 10, 25, 50)] == [10, 10, 20, 30, 60, 110]
+    """Owner 2026-11-06: books x (1 + level // 5) for quests and the daily reward. Owner 2026-11-10: late in the
+    game they are worth 5 % of the reward's credits instead, so they keep meaning something."""
+    assert [g.quest_books(lv) for lv in (1, 4, 5, 10, 25)] == [10, 10, 20, 30, 60]
     assert g.streak_materials(1, 1) == {"books": 10} and g.streak_materials(30, 10) == {"books": 1500}
+    share = lambda books, credits: books * g.PRICES["books"] / credits
+    assert g.quest_books(50) > 110 and 0.049 < share(g.quest_books(50), g.quest_credits(50)) < 0.051
+    assert g.streak_materials(30, 50)["books"] > 5500
+    assert 0.049 < share(g.streak_materials(30, 50)["books"], g.streak_reward(30, 50)) < 0.051
+    assert [g.quest_books(lv) for lv in range(1, 51)] == sorted(g.quest_books(lv) for lv in range(1, 51))
+    assert g.PRICES["books"] > 700                    # 20 paper a book: hard to make
