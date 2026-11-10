@@ -475,6 +475,8 @@ DELIVERY_SLOTS = 3          # open orders per company
 DELIVERY_DAYS = 7           # an order waits this long
 DELIVERY_INCOME_HOURS = 3   # an order's goods are worth this many hours of typical_income() at the Campus level
 DELIVERY_BONUS = (1.10, 1.50)   # paid: the goods' system price times a number in this range, drawn per order
+DELIVERY_BOOKS_SHARE = 0.05     # and books worth this share of the goods (owner 2026-11-10: a fixed 110 books is
+                                # nothing to a company that prints them by the thousand; the reward grows with the order)
 # (selling pays the system price less tax, the system sells at 1.5 times its price: buying there never pays)
 # What an active company earns per hour, by Campus level (tools/simulate.py: about 105k at Campus 5, 720k at 19,
 # 6.7M at 36, 20M at 43: 14.8 % more per level).
@@ -507,7 +509,8 @@ def delivery_order(item: str, campus_level: int, roll: float = 0.5) -> dict:
     qty = max(1, round(typical_income(campus_level) * DELIVERY_INCOME_HOURS / PRICES[item]))
     lo, hi = DELIVERY_BONUS
     credits = qty * PRICES[item] * (lo + (hi - lo) * max(0.0, min(1.0, roll)))
-    return {"qty": qty, "credits": max(100, int(round(credits, -2))), "books": quest_books(campus_level)}
+    books = max(quest_books(campus_level), round(qty * PRICES[item] * DELIVERY_BOOKS_SHARE / PRICES["books"]))
+    return {"qty": qty, "credits": max(100, int(round(credits, -2))), "books": books}
 
 
 # ── Staff supplies (owner 2026-11-10) ────────────────────────────────────────────────────────────

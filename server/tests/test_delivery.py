@@ -60,6 +60,7 @@ def test_delivery_quests_are_dealt_shipped_once_and_replaced_the_next_day():
         worth = o["qty"] * g.PRICES[o["item"]]
         assert 1.09 * worth <= o["credits"] <= 1.51 * worth + 100                          # beats selling it, modestly
         assert 0.9 < worth / (g.typical_income(20) * g.DELIVERY_INCOME_HOURS) < 1.1           # grows with the Campus
+        assert o["books"] > g.quest_books(20) and 0.04 < o["books"] * g.PRICES["books"] / worth < 0.06
     o = orders[0]
     assert call(Q + "/deliver", sid, id=o["id"])["code"] == "stock"
     put(hid, o["item"], o["qty"] + 5)
