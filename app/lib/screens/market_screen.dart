@@ -422,9 +422,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
               .fold<num>(0, (a, v) => v > a ? v : a);
           // one page (owner 2026-10-31): the item, its price chart, Sell (the Storage sell sheet) and your
           // buy order, then the buy orders of other companies
-          return RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(controller: widget.scroll, shrinkWrap: widget.shrink,
+          final list = ListView(controller: widget.scroll, shrinkWrap: widget.shrink,
                 padding: const EdgeInsets.fromLTRB(14, 20, 14, 14), children: [
               Row(children: [
                 GameItemIcon(widget.item, size: 64, hex: raw),
@@ -503,8 +501,10 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
               Text('Selling fills the best orders first, then the system. The seller pays the sales tax; '
                   'buying is tax-free. At equal prices the older order is served first.',
                   style: TextStyle(color: AppColors.t38, fontSize: 11)),
-            ]),
-          );
+            ]);
+          // the popup: pulling down closes it, nothing else (owner 2026-11-10: it asked to refresh instead); it
+          // loads when opened, after every trade and every 30 s anyway
+          return widget.shrink ? list : RefreshIndicator(onRefresh: _load, child: list);
         },
       ),
     ),
