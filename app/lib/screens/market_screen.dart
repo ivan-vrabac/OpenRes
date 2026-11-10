@@ -223,9 +223,10 @@ class _MarketScreenState extends State<MarketScreen> {
                     style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(fmtCredits(_sellPrice(e)),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.greenAccent)),
-                Text(orders ? 'a buy order pays' : 'the system pays', style: TextStyle(fontSize: 10, color: AppColors.t54)),
+                // a player's buy order beats the system's price: say so, in yellow (owner 2026-11-10)
+                Text(fmtCredits(_sellPrice(e)), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15,
+                    color: orders ? Colors.amberAccent : Colors.greenAccent)),
+                Text(orders ? 'a player pays' : 'the system pays', style: TextStyle(fontSize: 10, color: AppColors.t54)),
               ]),
               const SizedBox(width: 10),
               Container(
@@ -245,8 +246,8 @@ class _MarketScreenState extends State<MarketScreen> {
   }
 }
 
-/// The item page as a bottom sheet: drag it up to full height, down to close. The tutorial's books
-/// purchase can't be swiped away.
+/// The item page as a bottom sheet, as tall as what it shows (owner 2026-11-10: there was empty room under the
+/// last line); drag it down to close. The tutorial's books purchase is full height and can't be swiped away.
 Future<void> showMarketItemSheet(BuildContext context, String item) {
   final tour = tutorialFocus.value == tutorialBooksKey && item == 'books';
   return showModalBottomSheet<void>(
@@ -259,11 +260,16 @@ Future<void> showMarketItemSheet(BuildContext context, String item) {
     enableDrag: !tour,
     builder: (_) => ChangeNotifierProvider.value(
       value: context.read<Company>(),
-      child: DraggableScrollableSheet(
-        // the tutorial: full height and fixed, like the old page, so its highlight always finds the button
-        expand: false, initialChildSize: tour ? 1 : 0.8, minChildSize: tour ? 1 : 0.4, maxChildSize: 1,
-        builder: (_, scroll) => MarketItemScreen(item: item, scroll: scroll),
-      ),
+      child: tour
+          // the tutorial: full height and fixed, like the old page, so its highlight always finds the button
+          ? DraggableScrollableSheet(
+              expand: false, initialChildSize: 1, minChildSize: 1, maxChildSize: 1,
+              builder: (_, scroll) => MarketItemScreen(item: item, scroll: scroll),
+            )
+          : ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+              child: MarketItemScreen(item: item, shrink: true),
+            ),
     ),
   );
 }
@@ -274,7 +280,8 @@ Future<void> showMarketItemSheet(BuildContext context, String item) {
 class MarketItemScreen extends StatefulWidget {
   final String item;
   final ScrollController? scroll;      // the bottom sheet's
-  const MarketItemScreen({super.key, required this.item, this.scroll});
+  final bool shrink;                   // only as tall as its content (the sheet outside the tutorial)
+  const MarketItemScreen({super.key, required this.item, this.scroll, this.shrink = false});
   @override
   State<MarketItemScreen> createState() => _MarketItemScreenState();
 }
@@ -388,6 +395,10 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
   Widget build(BuildContext context) {
     // the tutorial's 10 books: the back button waits for them too
     final bought = ((context.watch<Company>().stock['books'] as num?) ?? 0) >= 10;
+    if (widget.shrink && (_loading || _error != null)) {      // nothing to measure yet: a fixed, modest height
+      return SizedBox(height: 260, child: AsyncView(loading: _loading, error: _error, onRetry: _load,
+          builder: () => const SizedBox.shrink()));
+    }
     return PopScope(canPop: !_tour || bought, child: Stack(children: [Material(
       color: Colors.transparent,
       child: AsyncView(
@@ -413,7 +424,8 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
           // buy order, then the buy orders of other companies
           return RefreshIndicator(
             onRefresh: _load,
-            child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(14, 20, 14, 14), children: [
+            child: ListView(controller: widget.scroll, shrinkWrap: widget.shrink,
+                padding: const EdgeInsets.fromLTRB(14, 20, 14, 14), children: [
               Row(children: [
                 GameItemIcon(widget.item, size: 64, hex: raw),
                 const SizedBox(width: 14),
