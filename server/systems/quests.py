@@ -110,6 +110,21 @@ def init_schema(conn) -> None:
             PRIMARY KEY (hid, start_day, length, every)
         );
     """)
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS delivery_quests (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            hid          TEXT NOT NULL,
+            slot         INTEGER NOT NULL,
+            item         TEXT NOT NULL,
+            qty          INTEGER NOT NULL,
+            credits      INTEGER NOT NULL,
+            books        INTEGER NOT NULL,
+            created_at   TEXT NOT NULL,
+            expires_at   TEXT NOT NULL,
+            delivered_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_delq_hid ON delivery_quests(hid, slot, id);
+    """)
     cols = [r[1] for r in conn.execute("PRAGMA table_info(daily_quests)")]
     if "target" not in cols:
         conn.execute("ALTER TABLE daily_quests ADD COLUMN target INTEGER")
@@ -264,6 +279,57 @@ def progress(conn, q) -> int:
     return min(n, target)
 
 
+# ── delivery quests (owner 2026-11-10) ─────────────────────────────────────────────────────────────
+# DELIVERY_SLOTS orders at a time for goods the company can make itself (g.DELIVERY_ITEMS). An order waits
+# DELIVERY_DAYS; shipping it takes the goods from Central Storage and pays credits and books. A shipped order is
+# followed by a new one the next day (UTC), an order nobody shipped by a new one at once.
+
+def deliverable(level: int) -> list:
+    return [i for i in g.DELIVERY_ITEMS if g.item_level(i) <= level]
+
+
+def _slot_rows(conn, hid) -> list:
+    """The newest order of every slot."""
+    return conn.execute("SELECT * FROM delivery_quests WHERE id IN (SELECT MAX(id) FROM delivery_quests WHERE hid=? "
+                        "GROUP BY slot) ORDER BY slot", (hid,)).fetchall()
+
+
+def deal_deliveries(conn, hid, now) -> None:
+    r = conn.execute("SELECT campus_level FROM co_state WHERE hid=?", (hid,)).fetchone()
+    level = r[0] if r and r[0] else 0
+    items = deliverable(level)
+    if not items:
+        return
+    newest = {q["slot"]: q for q in _slot_rows(conn, hid)}
+    iso = now.isoformat()
+    taken = {q["item"] for q in newest.values() if not q["delivered_at"] and q["expires_at"] > iso}
+    for slot in range(g.DELIVERY_SLOTS):
+        q = newest.get(slot)
+        if q is not None:
+            if not q["delivered_at"] and q["expires_at"] > iso:
+                continue                                              # still open
+            if q["delivered_at"] and _day(now) <= q["delivered_at"][:10]:
+                continue                                              # shipped today: the next one comes tomorrow
+        free = [i for i in items if i not in taken] or items
+        last = q["id"] if q is not None else 0
+        item = min(free, key=lambda i: hashlib.sha256(f"delivery|{hid}|{slot}|{last}|{i}".encode()).hexdigest())
+        taken.add(item)
+        o = g.delivery_order(item, level)
+        conn.execute("INSERT INTO delivery_quests(hid, slot, item, qty, credits, books, created_at, expires_at) "
+                     "VALUES(?,?,?,?,?,?,?,?)", (hid, slot, item, o["qty"], o["credits"], o["books"], iso,
+                                                 (now + datetime.timedelta(days=g.DELIVERY_DAYS)).isoformat()))
+
+
+def deliveries_view(conn, hid, now) -> list:
+    stock = dict(conn.execute("SELECT item, qty FROM co_stock WHERE hid=?", (hid,)))
+    iso = now.isoformat()
+    return [{"id": q["id"], "item": q["item"], "name": g.ITEM_NAMES.get(q["item"], q["item"]), "qty": q["qty"],
+             "have": int(min(q["qty"], stock.get(q["item"], 0))), "credits": q["credits"], "books": q["books"],
+             "expiresAt": q["expires_at"], "delivered": q["delivered_at"] is not None,
+             "canShip": q["delivered_at"] is None and stock.get(q["item"], 0) + 1e-9 >= q["qty"]}
+            for q in _slot_rows(conn, hid) if q["delivered_at"] or q["expires_at"] > iso]
+
+
 def streak_run(conn, hid, day: str):
     """(qualifying days, first day) of the streak ending at `day` (0 if day isn't qualifying).
     Owner 2026-10-23: one missed day is forgiven, two missed days in a row end the streak."""
@@ -348,6 +414,7 @@ def install(api) -> None:
         now = econ.utcnow()
         with econ.tx(conn):
             assign_today(conn, hid, now)
+            deal_deliveries(conn, hid, now)
         level = campus_level(conn, hid)
         # the Rewards tab in one answer: today's quests and the daily reward (its streak is the only streak)
         from .company import streak_status
@@ -355,7 +422,34 @@ def install(api) -> None:
         daily = streak_status(row, now) if row else None
         return {"err": 0, "quests": view(conn, hid, now), "reward": {"credits": quest_credits(level), "books": g.quest_books(level)},
                 "endsAt": _midnight_after(now).isoformat(), "daily": daily,
-                "streak": daily["current"] if daily else 0}
+                "streak": daily["current"] if daily else 0,
+                "deliveries": deliveries_view(conn, hid, now),
+                "deliveriesFrom": min(g.item_level(i) for i in g.DELIVERY_ITEMS)}
+
+    @api.endpoint("/api/v1/quests/deliver", feature="QUESTS")
+    def deliver(conn, hid, form):
+        """Ship a delivery quest's goods from Central Storage: paid once, in credits and books."""
+        qid = int_arg(form, "id", None, 1)
+        now = econ.utcnow()
+        from .company import add_stock, take_stock
+        with econ.tx(conn):
+            q = conn.execute("SELECT * FROM delivery_quests WHERE id=? AND hid=?", (qid, hid)).fetchone()
+            if not q:
+                raise econ.GameError("not_found", "Delivery quest not found")
+            if q["delivered_at"]:
+                raise econ.GameError("already_claimed", "Already delivered")
+            if q["expires_at"] <= now.isoformat():
+                raise econ.GameError("expired", "This delivery quest has ended")
+            cur = conn.execute("UPDATE delivery_quests SET delivered_at=? WHERE id=? AND delivered_at IS NULL",
+                               (now.isoformat(), qid))
+            if cur.rowcount != 1:      # lost a race with a second tap
+                raise econ.GameError("already_claimed", "Already delivered")
+            take_stock(conn, hid, q["item"], q["qty"])          # not enough: the whole delivery is undone
+            econ.credit(conn, hid, q["credits"], "delivery_reward", str(qid))
+            st = conn.execute("SELECT storage_level FROM co_state WHERE hid=?", (hid,)).fetchone()
+            books = add_stock(conn, hid, "books", q["books"], st[0] if st else 1)       # as far as room allows
+            econ.emit(conn, "delivery_completed", hid, {"item": q["item"], "qty": q["qty"]}, public=False)
+        return {"err": 0, "credits": q["credits"], "books": books}
 
     @api.endpoint("/api/v1/quests/claim", feature="QUESTS")
     def claim(conn, hid, form):

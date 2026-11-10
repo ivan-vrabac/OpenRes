@@ -61,7 +61,7 @@ def item_category(item: str) -> str:
         return "electronics"
     if item in ("tantalum", "ta180m"):
         return "top"
-    if item in ("flour", "sugar", "dairy_products", "meat_products", "fish_products", "grocery_packs", "juice",
+    if item in ("flour", "sugar", "dairy_products", "meat_products", "fish_products", "smoked_fish", "grocery_packs", "juice",
                 "meals", "fabric", "clothing", "sweets"):
         return "food"
     return "material"

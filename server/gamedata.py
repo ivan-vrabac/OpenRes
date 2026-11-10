@@ -49,7 +49,10 @@ OPERATIONS = {
         "milk": (1, 100), "eggs": (1, 120), "wool": (2, 40), "honey": (2, 30),
         "beef": (2, 30), "pork": (2, 40), "chicken": (2, 50),
     }, None),
-    "fish_farm": ("Fish farm", "any", {"carp": (2, 40), "trout": (2, 30)}, None),
+    # owner 2026-11-10: sea fish come from the fish farm too, so every player can have them, wherever they live
+    # (the fishing port stays switched off: it would only serve players by the sea)
+    "fish_farm": ("Fish farm", "any", {"carp": (2, 40), "trout": (2, 30), "sardines": (2, 60), "cod": (3, 30),
+                                       "tuna": (3, 20)}, None),
     "fishing_port": ("Fishing port", "water", {"sardines": (2, 60), "cod": (3, 30), "tuna": (3, 20)}, None),
     "solar_farm": ("Solar farm", "any", {"electricity": (2, None)}, None),
     "wind_farm": ("Wind farm", "any", {"electricity": (2, None)}, None),
@@ -66,7 +69,7 @@ ITEM_NAMES = {
     "sugar_beet": "Sugar beet", "apples": "Apples", "grapes": "Grapes", "cotton": "Cotton",
     "milk": "Milk", "eggs": "Eggs", "wool": "Wool", "honey": "Honey", "beef": "Beef", "pork": "Pork",
     "chicken": "Chicken", "carp": "Carp", "trout": "Trout", "sardines": "Sardines", "cod": "Cod",
-    "tuna": "Tuna", "electricity": "Electricity",
+    "tuna": "Tuna", "electricity": "Electricity", "smoked_fish": "Smoked fish",
     "lumber": "Lumber", "wood_pellets": "Wood pellets", "paper": "Paper", "books": "Books",
     "furniture": "Furniture", "bricks": "Bricks", "cement": "Cement", "concrete": "Concrete", "glass": "Glass",
     "steel": "Steel", "aluminium": "Aluminium", "copper_wire": "Copper wire", "plastics": "Plastics",
@@ -106,7 +109,8 @@ FACTORIES = {
     "wire_mill": ("Wire mill", 11, 0.35, [({"copper_ore": 10}, ("copper_wire", 8), 1, 30)]),
     "plastics_plant": ("Plastics plant", 13, 0.40, [({"crude_oil": 10}, ("plastics", 8), 1, 40)]),
     # food
-    "flour_mill": ("Flour mill", 3, 0.30, [({"wheat": 20}, ("flour", 15), 1, 5)]),
+    # owner 2026-11-10: every item has a use (plans/item_audit: corn and the sea fish had none)
+    "flour_mill": ("Flour mill", 3, 0.30, [({"wheat": 20}, ("flour", 15), 1, 5), ({"corn": 20}, ("flour", 15), 1, 5)]),
     "sugar_refinery": ("Sugar refinery", 6, 0.30, [({"sugar_beet": 20}, ("sugar", 5), 1, 10)]),
     "food_processing": ("Food processing plant", 5, 0.35, [
         ({"milk": 20}, ("dairy_products", 10), 1, 5),
@@ -115,11 +119,18 @@ FACTORIES = {
         ({"chicken": 15}, ("meat_products", 10), 1, 10),
         ({"carp": 10}, ("fish_products", 8), 1, 5),
         ({"trout": 8}, ("fish_products", 8), 1, 5),
+        ({"sardines": 15}, ("fish_products", 8), 1, 5),
+        # the premium fish product: only from the tier-3 fish, smoked over wood
+        ({"cod": 3, "wood": 5}, ("smoked_fish", 4), 1, 10),
+        ({"tuna": 2, "wood": 5}, ("smoked_fish", 4), 1, 10),
     ]),
     "grocery_packing": ("Grocery packing", 8, 0.35, [({"potatoes": 10, "tomatoes": 10, "apples": 5}, ("grocery_packs", 5), 1, 5)]),
     "juice_plant": ("Juice plant", 9, 0.35, [({"apples": 10}, ("juice", 8), 1, 10), ({"grapes": 10}, ("juice", 8), 1, 10)]),
     "textile_mill": ("Textile mill", 10, 0.35, [({"cotton": 10}, ("fabric", 8), 1, 20), ({"wool": 5}, ("fabric", 8), 1, 20)]),
-    "restaurant_kitchen": ("Restaurant kitchen", 15, 0.50, [({"meat_products": 2, "flour": 4, "tomatoes": 4, "dairy_products": 2}, ("meals", 5), 1, 10)]),
+    "restaurant_kitchen": ("Restaurant kitchen", 15, 0.50, [
+        ({"meat_products": 2, "flour": 4, "tomatoes": 4, "dairy_products": 2}, ("meals", 5), 1, 10),
+        ({"fish_products": 3, "flour": 4, "potatoes": 6}, ("meals", 5), 1, 10),          # fish and chips
+    ]),
     "clothing_factory": ("Clothing factory", 16, 0.45, [({"fabric": 10}, ("clothing", 4), 2, 20)]),
     "confectionery": ("Confectionery", 18, 0.45, [({"sugar": 5, "flour": 5, "honey": 2, "eggs": 5}, ("sweets", 5), 1, 10)]),
     # electronics
@@ -312,12 +323,18 @@ CAMPUS_STAGES = [(1, "Temporary camp"), (6, "Small business premises"), (16, "In
 CAMPUS_BASE = 1_500_000
 CAMPUS_GROWTH = 1.24
 # materials by level bracket: share of the level's credit cost paid in these goods (by value)
+# owner 2026-11-10: furniture, phones, laptops and medical devices had no use; a growing Campus is furnished and
+# equipped with them (small shares on top of the building materials). Each comes in only at a level where its
+# plant has been open for a while (furniture 12, phones and laptops 24, medical devices 38).
 CAMPUS_MATERIALS = [
     (1, {"lumber": 0.2, "bricks": 0.2}),
     (11, {"bricks": 0.1, "concrete": 0.2, "glass": 0.1}),
-    (21, {"concrete": 0.1, "glass": 0.1, "steel": 0.2}),
-    (31, {"steel": 0.15, "aluminium": 0.15, "copper_wire": 0.1}),
-    (41, {"steel": 0.1, "microchips": 0.15, "computers": 0.15}),
+    (16, {"bricks": 0.1, "concrete": 0.2, "glass": 0.1, "furniture": 0.05}),
+    (21, {"concrete": 0.1, "glass": 0.1, "steel": 0.2, "furniture": 0.05}),
+    (31, {"steel": 0.15, "aluminium": 0.15, "copper_wire": 0.1, "phones": 0.05, "laptops": 0.05}),
+    (41, {"steel": 0.1, "microchips": 0.15, "computers": 0.15, "phones": 0.05, "laptops": 0.05}),
+    (45, {"steel": 0.1, "microchips": 0.15, "computers": 0.15, "phones": 0.05, "laptops": 0.05,
+          "medical_devices": 0.05}),
 ]
 
 
@@ -445,6 +462,45 @@ def books_factor(campus_level: int) -> int:
 
 def quest_books(campus_level: int) -> int:
     return QUEST_BOOKS * books_factor(campus_level)
+
+
+# ── Delivery quests (owner 2026-11-10) ───────────────────────────────────────────────────────────
+# Orders for the goods nothing else needs (plans/item_audit): the company ships them from Central Storage and is
+# paid more than the Market's system price, plus books. An order is a number of hours of a level-1 plant, growing
+# with the Campus, so it is always within reach of a company that can make the item.
+DELIVERY_ITEMS = ("fish_products", "grocery_packs", "juice", "furniture", "meals", "clothing", "sweets",
+                  "smoked_fish", "phones", "laptops", "medical_devices")
+DELIVERY_SLOTS = 3          # open orders per company
+DELIVERY_DAYS = 7           # an order waits this long
+DELIVERY_HOURS = 12         # of a level-1 plant, at the Campus level the item opens at
+DELIVERY_GROWTH = 0.2       # more per Campus level above that
+DELIVERY_BONUS = 1.3        # paid: this times the system price (selling pays the system price less tax)
+DELIVERY_QUEST_SHARE = 0.5  # and this share of a quest reward on top: late in the game the goods alone are small change
+
+
+def item_level(item: str, _seen: tuple = ()) -> int:
+    """The Campus level from which a company can make `item` itself (its hex tier, or its plant and inputs)."""
+    if item == ENERGY:
+        return 1
+    raw = raw_items()
+    if item in raw:
+        return TIER_UNLOCK[raw[item][1]]
+    best = CAMPUS_MAX + 1
+    for _name, unlock, _margin, recipes in FACTORIES.values():
+        for inputs, (out, _qty), _hours, _kwh in recipes:
+            if out == item and item not in _seen:
+                best = min(best, max([unlock] + [item_level(x, _seen + (item,)) for x in inputs]))
+    return best
+
+
+def delivery_order(item: str, campus_level: int) -> dict:
+    """What a delivery quest for `item` asks and pays at this Campus level."""
+    fkey, recipe = next((f, r) for f, (_n, _u, _m, recipes) in FACTORIES.items() for r in recipes if r[1][0] == item)
+    per_hour = recipe[1][1] / recipe[2] * factory_scale(fkey)
+    qty = max(1, round(per_hour * DELIVERY_HOURS * (1 + DELIVERY_GROWTH * max(0, campus_level - item_level(item)))))
+    credits = qty * PRICES[item] * DELIVERY_BONUS + quest_credits(campus_level) * DELIVERY_QUEST_SHARE
+    return {"qty": qty, "credits": max(100, int(round(credits, -2))),
+            "books": quest_books(campus_level)}
 
 
 def streak_materials(day: int, campus_level: int = 1) -> dict:

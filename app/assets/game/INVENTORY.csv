@@ -52,6 +52,7 @@ item,sugar,Sugar,items/sugar.png,placeholder,drawn by tools/game_assets.py,CC BY
 item,dairy_products,Dairy products,items/dairy_products.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,meat_products,Meat products,items/meat_products.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,fish_products,Fish products,items/fish_products.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
+item,smoked_fish,Smoked fish,items/smoked_fish.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,grocery_packs,Grocery packs,items/grocery_packs.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,juice,Juice,items/juice.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,meals,Meals,items/meals.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0

@@ -25,6 +25,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
   bool _loading = true;
   String? _error;
   int? _claiming;
+  int? _shipping;
 
   String get _sid => context.read<PlayerProvider>().sid;
 
@@ -74,6 +75,31 @@ class _QuestsScreenState extends State<QuestsScreen> {
       context.read<Company>().refresh();
     }
     _load();
+  }
+
+  /// Ships a delivery quest's goods from Central Storage (owner 2026-11-10).
+  Future<void> _ship(Map<String, dynamic> o) async {
+    setState(() => _shipping = o['id'] as int);
+    final r = await GameApi.call('/api/v1/quests/deliver', _sid, {'id': o['id']});
+    if (!mounted) return;
+    setState(() => _shipping = null);
+    if (!r.ok) {
+      AppNotify.show(context, r.message ?? 'Could not ship the goods. Try again.', isError: true);
+    } else {
+      final books = (r.data['books'] as num? ?? 0);
+      AppNotify.show(context, 'Delivered: ${fmtCredits(r.data['credits'] as num)}'
+          '${books > 0 ? ' and ${books.round()} books' : ''}');
+      context.read<PlayerProvider>().refresh();
+      context.read<Company>().refresh();
+    }
+    _load();
+  }
+
+  String _daysLeft(String iso) {
+    final d = DateTime.parse('${iso}Z').difference(DateTime.now().toUtc());
+    if (d.isNegative) return 'ended';
+    if (d.inDays >= 1) return '${d.inDays} d left';
+    return d.inHours >= 1 ? '${d.inHours} h left' : '${d.inMinutes} min left';
   }
 
   String _left(String iso) {
@@ -136,9 +162,105 @@ class _QuestsScreenState extends State<QuestsScreen> {
             Text('Quests are extra: each one pays when you finish it, and one is always quick. They end at '
                 'midnight (UTC) and new ones come every day. They don\'t affect your streak.',
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.t38)),
+            ..._deliverySection(d, co),
           ]),
         );
       },
+    );
+  }
+
+  /// Delivery quests (owner 2026-11-10): orders for goods, shipped from Central Storage for more than the
+  /// Market pays, plus books. Older servers send none: then the section is not shown.
+  List<Widget> _deliverySection(Map<String, dynamic> d, Company co) {
+    if (!d.containsKey('deliveries')) return const [];
+    final orders = (d['deliveries'] as List).cast<Map<String, dynamic>>();
+    final from = d['deliveriesFrom'] as num? ?? 0;
+    return [
+      const SizedBox(height: 18),
+      Row(children: [
+        Text('DELIVERY QUESTS', style: TextStyle(fontSize: 11, color: AppColors.t38, letterSpacing: 1.2)),
+        const Spacer(),
+        if (orders.isNotEmpty)
+          Text('${orders.where((o) => o['delivered'] == true).length} of ${orders.length} delivered',
+              style: TextStyle(fontSize: 12, color: AppColors.t54)),
+      ]),
+      const SizedBox(height: 8),
+      if (orders.isEmpty)
+        Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(
+            'Delivery quests open at Campus level ${from.toInt()}', style: TextStyle(color: AppColors.t54)))),
+      for (final o in orders) _deliveryCard(o, co),
+      if (orders.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Text('Make the goods in your plants or buy them on the Market, then ship them from Central Storage. '
+            'A delivery pays more than selling the goods. A shipped order is followed by a new one the next day.',
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.t38)),
+      ],
+    ];
+  }
+
+  Widget _deliveryCard(Map<String, dynamic> o, Company co) {
+    final done = o['delivered'] == true;
+    final qty = (o['qty'] as num).toDouble(), have = (o['have'] as num).toDouble();
+    final credits = o['credits'] as num? ?? 0, books = o['books'] as num? ?? 0;
+    final color = done ? Colors.greenAccent : AppColors.accent;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: done ? Colors.greenAccent.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(children: [
+          // how much of the order is in Central Storage, as a ring around the item's picture
+          SizedBox(width: 50, height: 50, child: Stack(alignment: Alignment.center, children: [
+            SizedBox(width: 50, height: 50, child: CircularProgressIndicator(
+              value: done ? 1 : (qty <= 0 ? 0 : (have / qty).clamp(0.0, 1.0)), strokeWidth: 4,
+              backgroundColor: Colors.white10, color: color)),
+            if (done)
+              const Icon(Icons.check, color: Colors.greenAccent, size: 22)
+            else
+              ClipOval(child: GamePicture(itemPicture(o['item'] as String), width: 36, height: 36, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Icon(Icons.local_shipping_outlined, color: color, size: 22))),
+          ])),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Deliver ${fmtNum(qty.round())} ${(o['name'] as String).toLowerCase()}',
+                style: TextStyle(fontWeight: FontWeight.w600, color: done ? AppColors.t54 : null)),
+            const SizedBox(height: 2),
+            Text(done
+                ? 'Delivered. A new order comes tomorrow.'
+                : '${fmtNum(have.round())} of ${fmtNum(qty.round())} in storage · ${_daysLeft(o['expiresAt'] as String)}',
+                style: TextStyle(fontSize: 11, color: AppColors.t54)),
+            if (!done)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Wrap(spacing: 10, runSpacing: 2, children: [
+                  if (books > 0) Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.menu_book_outlined, size: 13, color: Colors.amber),
+                    const SizedBox(width: 3),
+                    Text('+${fmtNum(books.round())} books', style: const TextStyle(fontSize: 12, color: Colors.amber)),
+                  ]),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const CreditsIcon(size: 13, color: Colors.greenAccent),
+                    const SizedBox(width: 3),
+                    Text('+${fmtNum(credits)}', style: const TextStyle(fontSize: 12, color: Colors.greenAccent)),
+                  ]),
+                ]),
+              ),
+          ])),
+          const SizedBox(width: 8),
+          if (!done)
+            FilledButton(
+              style: FilledButton.styleFrom(visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12)),
+              onPressed: o['canShip'] == true && _shipping == null ? () => _ship(o) : null,
+              child: _shipping == o['id']
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Ship'),
+            ),
+        ]),
+      ),
     );
   }
 
