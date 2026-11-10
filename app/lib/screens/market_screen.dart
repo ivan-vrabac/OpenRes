@@ -290,6 +290,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
   // opened from the tutorial's Market card: it goes on here, 10 books from the system (owner 2026-11-03)
   late final bool _tour = tutorialFocus.value == tutorialBooksKey && widget.item == 'books';
   Timer? _live;
+  double _pull = 0;                    // how far the popup's list was pulled down at its top
   Map<String, dynamic>? _b;
   bool _loading = true;
   String? _error;
@@ -423,6 +424,8 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
           // one page (owner 2026-10-31): the item, its price chart, Sell (the Storage sell sheet) and your
           // buy order, then the buy orders of other companies
           final list = ListView(controller: widget.scroll, shrinkWrap: widget.shrink,
+                // the popup: the list always takes the drag, so a pull down at its top can close the popup (below)
+                physics: widget.shrink ? const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()) : null,
                 padding: const EdgeInsets.fromLTRB(14, 20, 14, 14), children: [
               Row(children: [
                 GameItemIcon(widget.item, size: 64, hex: raw),
@@ -502,9 +505,21 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                   'buying is tax-free. At equal prices the older order is served first.',
                   style: TextStyle(color: AppColors.t38, fontSize: 11)),
             ]);
-          // the popup: pulling down closes it, nothing else (owner 2026-11-10: it asked to refresh instead); it
-          // loads when opened, after every trade and every 30 s anyway
-          return widget.shrink ? list : RefreshIndicator(onRefresh: _load, child: list);
+          // the popup: pulling down closes it, nothing else (owner 2026-11-10: it asked to refresh instead, then
+          // could not be swiped away at all); it loads when opened, after every trade and every 30 s anyway
+          if (!widget.shrink) return RefreshIndicator(onRefresh: _load, child: list);
+          return NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n is OverscrollNotification && n.dragDetails != null && n.overscroll < 0) {
+                _pull -= n.overscroll;                       // the finger pulls down with the list at its top
+                if (_pull > 48) { _pull = 0; popIfCurrent(context); }
+              } else if (n is ScrollEndNotification || n is ScrollUpdateNotification) {
+                _pull = 0;
+              }
+              return false;
+            },
+            child: list,
+          );
         },
       ),
     ),
