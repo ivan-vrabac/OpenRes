@@ -460,10 +460,12 @@ class _CampusScreenState extends State<CampusScreen> {
           );
         }
 
-        return SafeArea(child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        // like the Market item sheet: drag it up for the whole list, down to close
+        return SafeArea(child: DraggableScrollableSheet(
+          expand: false, initialChildSize: 0.8, minChildSize: 0.4, maxChildSize: 1,
+          builder: (_, scroll) => SingleChildScrollView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('Staff supplies', textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),

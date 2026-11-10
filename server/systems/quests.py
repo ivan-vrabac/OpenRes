@@ -314,7 +314,8 @@ def deal_deliveries(conn, hid, now) -> None:
         last = q["id"] if q is not None else 0
         item = min(free, key=lambda i: hashlib.sha256(f"delivery|{hid}|{slot}|{last}|{i}".encode()).hexdigest())
         taken.add(item)
-        o = g.delivery_order(item, level)
+        roll = int(hashlib.sha256(f"delivery-bonus|{hid}|{slot}|{last}".encode()).hexdigest(), 16) % 1001 / 1000
+        o = g.delivery_order(item, level, roll)
         conn.execute("INSERT INTO delivery_quests(hid, slot, item, qty, credits, books, created_at, expires_at) "
                      "VALUES(?,?,?,?,?,?,?,?)", (hid, slot, item, o["qty"], o["credits"], o["books"], iso,
                                                  (now + datetime.timedelta(days=g.DELIVERY_DAYS)).isoformat()))

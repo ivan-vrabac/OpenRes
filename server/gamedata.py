@@ -466,16 +466,25 @@ def quest_books(campus_level: int) -> int:
 
 # ── Delivery quests (owner 2026-11-10) ───────────────────────────────────────────────────────────
 # Orders for the goods nothing else needs (plans/item_audit): the company ships them from Central Storage and is
-# paid more than the Market's system price, plus books. An order is a number of hours of a level-1 plant, growing
-# with the Campus, so it is always within reach of a company that can make the item.
+# paid more than the Market's system price, plus books. The amount asked grows with the Campus (owner 2026-11-10:
+# "the quantity required should increase, not just the reward"): an order is worth a few hours of what an active
+# company of that level earns, and pays 10 to 50 % over the goods' system price.
 DELIVERY_ITEMS = ("fish_products", "grocery_packs", "juice", "furniture", "meals", "clothing", "sweets",
                   "smoked_fish", "phones", "laptops", "medical_devices")
 DELIVERY_SLOTS = 3          # open orders per company
 DELIVERY_DAYS = 7           # an order waits this long
-DELIVERY_HOURS = 12         # of a level-1 plant, at the Campus level the item opens at
-DELIVERY_GROWTH = 0.2       # more per Campus level above that
-DELIVERY_BONUS = 1.3        # paid: this times the system price (selling pays the system price less tax)
-DELIVERY_QUEST_SHARE = 0.5  # and this share of a quest reward on top: late in the game the goods alone are small change
+DELIVERY_INCOME_HOURS = 3   # an order's goods are worth this many hours of typical_income() at the Campus level
+DELIVERY_BONUS = (1.10, 1.50)   # paid: the goods' system price times a number in this range, drawn per order
+# (selling pays the system price less tax, the system sells at 1.5 times its price: buying there never pays)
+# What an active company earns per hour, by Campus level (tools/simulate.py: about 105k at Campus 5, 720k at 19,
+# 6.7M at 36, 20M at 43: 14.8 % more per level).
+TYPICAL_INCOME_BASE = 105_000
+TYPICAL_INCOME_LEVEL = 5
+TYPICAL_INCOME_GROWTH = 1.148
+
+
+def typical_income(campus_level: int) -> float:
+    return TYPICAL_INCOME_BASE * TYPICAL_INCOME_GROWTH ** (max(TYPICAL_INCOME_LEVEL, campus_level) - TYPICAL_INCOME_LEVEL)
 
 
 def item_level(item: str, _seen: tuple = ()) -> int:
@@ -493,14 +502,12 @@ def item_level(item: str, _seen: tuple = ()) -> int:
     return best
 
 
-def delivery_order(item: str, campus_level: int) -> dict:
-    """What a delivery quest for `item` asks and pays at this Campus level."""
-    fkey, recipe = next((f, r) for f, (_n, _u, _m, recipes) in FACTORIES.items() for r in recipes if r[1][0] == item)
-    per_hour = recipe[1][1] / recipe[2] * factory_scale(fkey)
-    qty = max(1, round(per_hour * DELIVERY_HOURS * (1 + DELIVERY_GROWTH * max(0, campus_level - item_level(item)))))
-    credits = qty * PRICES[item] * DELIVERY_BONUS + quest_credits(campus_level) * DELIVERY_QUEST_SHARE
-    return {"qty": qty, "credits": max(100, int(round(credits, -2))),
-            "books": quest_books(campus_level)}
+def delivery_order(item: str, campus_level: int, roll: float = 0.5) -> dict:
+    """What a delivery quest for `item` asks and pays at this Campus level; `roll` (0..1) picks the bonus."""
+    qty = max(1, round(typical_income(campus_level) * DELIVERY_INCOME_HOURS / PRICES[item]))
+    lo, hi = DELIVERY_BONUS
+    credits = qty * PRICES[item] * (lo + (hi - lo) * max(0.0, min(1.0, roll)))
+    return {"qty": qty, "credits": max(100, int(round(credits, -2))), "books": quest_books(campus_level)}
 
 
 # ── Staff supplies (owner 2026-11-10) ────────────────────────────────────────────────────────────

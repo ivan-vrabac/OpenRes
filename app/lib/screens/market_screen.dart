@@ -253,12 +253,10 @@ Future<void> showMarketItemSheet(BuildContext context, String item) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    // Flutter keeps the handle draggable even with enableDrag off: the tutorial gets no handle at all
-    // (owner 2026-11-03: swiped the Books step away)
-    showDragHandle: !tour,
+    // like the Storage sell sheet (owner 2026-11-10): no handle on top and the theme's sheet colour. Drag the
+    // page down to close it; not in the tutorial (owner 2026-11-03: swiped the Books step away)
     isDismissible: !tour,
     enableDrag: !tour,
-    backgroundColor: AppColors.bg,
     builder: (_) => ChangeNotifierProvider.value(
       value: context.read<Company>(),
       child: DraggableScrollableSheet(
@@ -415,7 +413,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
           // buy order, then the buy orders of other companies
           return RefreshIndicator(
             onRefresh: _load,
-            child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), children: [
+            child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(14, 20, 14, 14), children: [
               Row(children: [
                 GameItemIcon(widget.item, size: 64, hex: raw),
                 const SizedBox(width: 14),

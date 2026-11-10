@@ -192,7 +192,8 @@ class _QuestsScreenState extends State<QuestsScreen> {
       if (orders.isNotEmpty) ...[
         const SizedBox(height: 10),
         Text('Make the goods in your plants or buy them on the Market, then ship them from Central Storage. '
-            'A delivery pays more than selling the goods. A shipped order is followed by a new one the next day.',
+            'A delivery pays 10 to 50 % more than the goods are worth. A finished quest is followed by a new one the '
+            'next day.',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ],
     ];
@@ -229,7 +230,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                 style: TextStyle(fontWeight: FontWeight.w600, color: done ? AppColors.t54 : null)),
             const SizedBox(height: 2),
             Text(done
-                ? 'Delivered. A new order comes tomorrow.'
+                ? 'Finished. A new quest comes tomorrow.'
                 : '${fmtNum(have.round())} of ${fmtNum(qty.round())} in storage · ${_daysLeft(o['expiresAt'] as String)}',
                 style: TextStyle(fontSize: 11, color: AppColors.t54)),
             if (!done)
