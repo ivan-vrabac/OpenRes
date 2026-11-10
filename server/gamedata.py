@@ -503,6 +503,45 @@ def delivery_order(item: str, campus_level: int) -> dict:
             "books": quest_books(campus_level)}
 
 
+# ── Staff supplies (owner 2026-11-10) ────────────────────────────────────────────────────────────
+# The staff work better when they are looked after: five needs, each worth SUPPLY_BONUS of output on everything
+# while its bar is kept up. A bar is filled with goods from Central Storage, as much as the company likes, and
+# drains evenly over SUPPLY_DAYS (like the weekly visit, nothing is lost at once). A need opens at the Campus
+# level its first goods can be made at, so every new one is a new +2 %.
+# need -> (name, goods that fill it)
+SUPPLY_NEEDS = {
+    "food": ("Food", ("meals", "grocery_packs", "fish_products", "smoked_fish")),
+    "drinks": ("Drinks and treats", ("juice", "sweets")),
+    "furniture": ("Furniture", ("furniture",)),
+    "clothing": ("Clothing", ("clothing",)),
+    "technology": ("Technology", ("phones", "laptops", "computers")),
+}
+SUPPLY_BONUS = 0.02         # output on everything, per need
+SUPPLY_DAYS = 30            # a full bar lasts this long
+SUPPLY_FULL_ABOVE = 0.5     # the whole bonus while the bar is at least this full; below it, in proportion
+# What a full bar costs, in goods at system prices: tuned per Campus level to about 40 % of what the need's +2 %
+# earns an active company in those 30 days (tools/simulate.py: about 105k credits an hour at Campus 5, growing
+# 14.8 % a level, 20M an hour at Campus 43).
+SUPPLY_BASE = 600_000
+SUPPLY_BASE_LEVEL = 5
+SUPPLY_GROWTH = 1.148
+
+
+def supply_level(need: str) -> int:
+    """The Campus level a need opens at."""
+    return min(item_level(i) for i in SUPPLY_NEEDS[need][1])
+
+
+def supply_bar_value(campus_level: int) -> int:
+    """Credits' worth of goods (system prices) that fill one need's bar from empty."""
+    return int(round(SUPPLY_BASE * SUPPLY_GROWTH ** (max(SUPPLY_BASE_LEVEL, campus_level) - SUPPLY_BASE_LEVEL), -3))
+
+
+def supply_bonus(fill: float) -> float:
+    """The output bonus of one need whose bar is `fill` (0..1) full."""
+    return SUPPLY_BONUS * max(0.0, min(1.0, fill / SUPPLY_FULL_ABOVE))
+
+
 def streak_materials(day: int, campus_level: int = 1) -> dict:
     return {k: v * books_factor(campus_level) if k == "books" else v
             for k, v in [m for d, m in STREAK_MATERIALS if day >= d][-1].items()}

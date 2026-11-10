@@ -50,7 +50,7 @@ def risk_of(kinds: dict, same_phone: int, integrity_ok) -> tuple[int, str]:
     return pts, next(name for floor, name in RISK_LEVELS if pts >= floor)
 # a company's game, wiped by a moderator (the account, its ban, reports and cheat signals stay)
 GAME_TABLES = ("co_state", "co_moves", "co_hexes", "co_supervisors", "co_education", "co_stock", "co_plants",
-               "co_luxury", "daily_quests", "streak_rewards", "achievements")
+               "co_luxury", "co_supplies", "daily_quests", "delivery_quests", "streak_rewards", "achievements")
 
 def init_schema(conn) -> None:
     conn.executescript("""

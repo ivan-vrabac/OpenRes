@@ -180,6 +180,13 @@ def init_schema(conn) -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_co_sup_hid ON co_supervisors(hid);
         CREATE INDEX IF NOT EXISTS idx_co_sup_hex ON co_supervisors(hex_id);
+        CREATE TABLE IF NOT EXISTS co_supplies (          -- staff supplies: how full a need's bar was at `at`
+            hid   TEXT NOT NULL,
+            need  TEXT NOT NULL,
+            fill  REAL NOT NULL,
+            at    TEXT NOT NULL,
+            PRIMARY KEY (hid, need)
+        );
         CREATE TABLE IF NOT EXISTS co_education (
             id        INTEGER PRIMARY KEY AUTOINCREMENT,
             hid       TEXT NOT NULL,
@@ -444,6 +451,42 @@ def efficiency(row, now) -> float:
     return g.efficiency((now - last).total_seconds() / 86400)
 
 
+def supply_fills(conn, hid, now) -> dict:
+    """need -> how full its bar is now (0..1): what was supplied, less what drained since."""
+    return {need: max(0.0, fill - (now - parse(at)).total_seconds() / 86400 / g.SUPPLY_DAYS)
+            for need, fill, at in conn.execute("SELECT need, fill, at FROM co_supplies WHERE hid=?", (hid,))
+            if need in g.SUPPLY_NEEDS}
+
+
+def supplies_bonus(conn, hid, campus_level, now) -> float:
+    """Staff supplies: the output bonus of every need that is open at this Campus level."""
+    return sum(g.supply_bonus(fill) for need, fill in supply_fills(conn, hid, now).items()
+               if g.supply_level(need) <= campus_level)
+
+
+def output_factor(conn, hid, row, now) -> float:
+    """What everything the company makes is multiplied by: the weekly visit, research, staff supplies."""
+    return (efficiency(row, now) * (1 + g.DARK_MATTER_BONUS * row["dm_level"])
+            * (1 + supplies_bonus(conn, hid, row["campus_level"], now)))
+
+
+def supplies_view(conn, hid, campus_level, now) -> dict:
+    fills = supply_fills(conn, hid, now)
+    value = g.supply_bar_value(campus_level)
+    needs = []
+    for need, (name, goods) in g.SUPPLY_NEEDS.items():
+        opens = g.supply_level(need)
+        fill = fills.get(need, 0.0) if opens <= campus_level else 0.0
+        needs.append({"key": need, "name": name, "from": opens, "open": opens <= campus_level, "fill": round(fill, 4),
+                      "bonus": g.supply_bonus(fill), "daysLeft": round(fill * g.SUPPLY_DAYS, 1),
+                      # units of each of its goods that fill the bar from empty at this Campus level
+                      "goods": [{"item": i, "name": g.ITEM_NAMES[i], "full": math.ceil(value / g.PRICES[i]),
+                                 "from": g.item_level(i)} for i in goods]})
+    return {"bonus": sum(n["bonus"] for n in needs), "max": g.SUPPLY_BONUS * len(needs), "each": g.SUPPLY_BONUS,
+            "days": g.SUPPLY_DAYS, "fullAbove": g.SUPPLY_FULL_ABOVE, "from": min(n["from"] for n in needs),
+            "needs": needs}
+
+
 def collect(conn, hid):
     """Add what the hexes made since the last collection; hand expired hexes back."""
     row = state_row(conn, hid)
@@ -458,7 +501,7 @@ def collect(conn, hid):
             moved_at = done
         row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
     if (now - last).total_seconds() >= 1:
-        eff = efficiency(row, now) * (1 + g.DARK_MATTER_BONUS * row["dm_level"])
+        eff = output_factor(conn, hid, row, now)
         made: dict[str, float] = {}
         finish_education(conn, hid, now)
         # owner 2026-11-07: added up in the database, not hex by hex (10 000 hexes held the write lock for up to
@@ -521,7 +564,7 @@ def hex_value_per_hour(op, item, quality) -> float:
 
 
 def income_per_hour(conn, hid, row) -> dict:
-    eff = efficiency(row, utcnow()) * (1 + g.DARK_MATTER_BONUS * row["dm_level"])
+    eff = output_factor(conn, hid, row, utcnow())
     out: dict[str, float] = {}
     for op, item, edu, quality in conn.execute(        # summed in the database, like collect()
             "SELECT h.op, h.item, s.edu, SUM(h.quality) FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id = h.id "
@@ -661,6 +704,7 @@ def install(api) -> None:
             campus = {"level": lv, "lat": row["campus_lat"], "lng": row["campus_lng"], "stage": g.campus_stage(lv),
                   "nextVisit": next_visit(row, now), "efficiency": efficiency(row, now), "lastVisit": row["last_visit"],
                   "research": row["dm_level"] * g.DARK_MATTER_BONUS,     # dark matter: +1 % output per level
+                  "supplies": supplies_view(conn, hid, lv, now),          # staff supplies: up to +2 % per need
                   "next": g.campus_upgrade(lv) if lv < g.CAMPUS_MAX else None, **move_status(conn, hid, row, now)}
         survey = None
         if row["survey_at"]:
@@ -724,6 +768,36 @@ def install(api) -> None:
             econ.emit(conn, "campus_visit", hid, {}, public=False)
             log(conn, hid, "campus_visit", lat=row["campus_lat"], lng=row["campus_lng"])
         return {"err": 0, "efficiency": 1.0}
+
+    @api.endpoint("/api/v3/supplies/give")
+    def supplies_give(conn, hid, form):
+        """Staff supplies: hand goods from Central Storage to the staff. Fills the need's bar by their value, never
+        past full (what would be too much stays in storage)."""
+        need, item = (form.get("need") or "").strip(), (form.get("item") or "").strip()
+        qty = int_arg(form, "qty", None, 1)
+        if need not in g.SUPPLY_NEEDS or item not in g.SUPPLY_NEEDS[need][1]:
+            raise econ.GameError("bad_input", "The staff have no use for that")
+        with econ.tx(conn):
+            row = collect(conn, hid)                      # what was made until now keeps the old bonus
+            lv = row["campus_level"]
+            if not lv:
+                raise econ.GameError("no_campus", "Place your Campus first")
+            if g.supply_level(need) > lv:
+                raise econ.GameError("locked", f"Opens at Campus level {g.supply_level(need)}")
+            now = utcnow()
+            fill = supply_fills(conn, hid, now).get(need, 0.0)
+            value = g.supply_bar_value(lv)
+            missing = (1 - fill) * value / g.PRICES[item]                    # units until the bar is full
+            if missing < 0.5:
+                raise econ.GameError("full", "This bar is full")
+            used = min(qty, math.ceil(missing - 1e-9))
+            take_stock(conn, hid, item, used)
+            fill = min(1.0, fill + used * g.PRICES[item] / value)
+            conn.execute("INSERT INTO co_supplies(hid, need, fill, at) VALUES(?,?,?,?) ON CONFLICT(hid, need) "
+                         "DO UPDATE SET fill=excluded.fill, at=excluded.at", (hid, need, fill, iso(now)))
+            econ.emit(conn, "staff_supplied", hid, {"need": need, "item": item, "qty": used}, public=False)
+            view = supplies_view(conn, hid, lv, now)
+        return {"err": 0, "used": used, "supplies": view}
 
     @api.endpoint("/api/v3/campus/move")
     def campus_move(conn, hid, form):

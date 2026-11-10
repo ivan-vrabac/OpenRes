@@ -196,6 +196,11 @@ class _CampusScreenState extends State<CampusScreen> {
             _hero(co),
             const SizedBox(height: 12),
             _visitCard(co),
+            if (co.supplies.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const SectionLabel('Staff supplies'),
+              _suppliesCard(co),
+            ],
             const SizedBox(height: 18),
             const SectionLabel('Next level'),
             _upgradeCard(co),
@@ -266,6 +271,10 @@ class _CampusScreenState extends State<CampusScreen> {
           const SizedBox(width: 8),
           StatTile('+${(co.research * 100).round()} %', 'Research', color: Colors.lightBlueAccent),
         ],
+        if (co.suppliesBonus > 0) ...[
+          const SizedBox(width: 8),
+          StatTile('+${_pct(co.suppliesBonus)} %', 'Supplies', color: Colors.tealAccent),
+        ],
         const SizedBox(width: 8),
         StatTile(assigned == null ? '$total' : '$assigned / $total', 'Appointed'),
       ]),
@@ -317,6 +326,195 @@ class _CampusScreenState extends State<CampusScreen> {
             'makes (never below 30 %).', style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ]),
     );
+  }
+
+  // ── Staff supplies (owner 2026-11-10) ──
+  /// 0.064 as "6.4", 0.02 as "2".
+  static String _pct(num share) {
+    final v = share * 100;
+    return (v - v.round()).abs() < 0.05 ? '${v.round()}' : v.toStringAsFixed(1);
+  }
+
+  static const _needIcons = <String, IconData>{
+    'food': Icons.restaurant_outlined, 'drinks': Icons.local_cafe_outlined, 'furniture': Icons.chair_outlined,
+    'clothing': Icons.checkroom_outlined, 'technology': Icons.devices_other_outlined,
+  };
+
+  Widget _needBar(Map<String, dynamic> n, {double height = 5}) {
+    final open = n['open'] == true;
+    final fill = (n['fill'] as num).toDouble();
+    final strong = fill >= ((_co.supplies['fullAbove'] as num?) ?? 0.5);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: LinearProgressIndicator(value: open ? fill.clamp(0.0, 1.0) : 0, minHeight: height,
+          backgroundColor: Colors.white12, color: strong ? Colors.tealAccent : Colors.orangeAccent),
+    );
+  }
+
+  Widget _suppliesCard(Company co) {
+    final s = co.supplies;
+    final needs = (s['needs'] as List).cast<Map<String, dynamic>>();
+    final anyOpen = needs.any((n) => n['open'] == true);
+    final bonus = co.suppliesBonus, max = (s['max'] as num).toDouble();
+    return _panel(
+      color: Colors.tealAccent.withValues(alpha: 0.05),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.volunteer_activism_outlined, color: Colors.tealAccent),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('+${_pct(bonus)} % output', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(anyOpen ? 'Up to +${_pct(max)} % with every need covered' : 'Opens at Campus level ${s['from']}',
+                style: TextStyle(fontSize: 12, color: AppColors.t60)),
+          ])),
+          OutlinedButton.icon(
+            onPressed: anyOpen ? () => _suppliesSheet() : null,
+            icon: const Icon(Icons.local_shipping_outlined, size: 16),
+            label: const Text('Supply'),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        for (final n in needs)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Row(children: [
+              Icon(_needIcons[n['key']] ?? Icons.inventory_2_outlined, size: 16,
+                  color: n['open'] == true ? AppColors.t70 : AppColors.t38),
+              const SizedBox(width: 6),
+              SizedBox(width: 118, child: Text(n['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: n['open'] == true ? null : AppColors.t38))),
+              Expanded(child: _needBar(n)),
+              SizedBox(width: 92, child: n['open'] == true
+                  ? Text('+${_pct(n['bonus'] as num)} % · ${((n['daysLeft'] as num).ceil())} d',
+                      textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: AppColors.t54))
+                  : Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Icon(Icons.lock_outline, size: 12, color: AppColors.t38),
+                      const SizedBox(width: 3),
+                      Text('Campus ${n['from']}', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+                    ])),
+            ]),
+          ),
+        const SizedBox(height: 2),
+        Text('Staff who are looked after make more of everything: +${_pct(s['each'] as num)} % for each need you '
+            'keep supplied. A full bar lasts ${s['days']} days and the whole boost holds while it is at least half '
+            'full. A new need opens as your Campus grows.', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+      ]),
+    );
+  }
+
+  /// What the staff need, what is in Central Storage, and a Supply button for each of the goods.
+  Future<void> _suppliesSheet() async {
+    String? giving;
+    await showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        final co = _co;
+        final s = co.supplies;
+        final needs = (s['needs'] as List? ?? const []).cast<Map<String, dynamic>>();
+        final stock = co.stock;
+        final level = co.campusLevel;
+        double have(String item) => ((stock[item] as num?) ?? 0).toDouble();
+
+        Future<void> give(Map<String, dynamic> n, Map<String, dynamic> g, int qty) async {
+          setSheet(() => giving = '${n['key']}/${g['item']}');
+          final r = await co.call('/api/v3/supplies/give', {'need': n['key'], 'item': g['item'], 'qty': qty});
+          if (!mounted) return;
+          if (!r.ok) {
+            _snack(r.message ?? 'Could not supply that. Try again.', error: true);
+          } else {
+            _snack('Supplied ${fmtNum((r.data['used'] as num).round())} ${(g['name'] as String).toLowerCase()}');
+            await co.refresh();
+          }
+          if (ctx.mounted) setSheet(() => giving = null);
+        }
+
+        Widget goodsRow(Map<String, dynamic> n, Map<String, dynamic> g) {
+          final item = g['item'] as String;
+          final full = (g['full'] as num).toDouble();
+          final missing = ((1 - (n['fill'] as num).toDouble()) * full).ceil();
+          final canMake = (g['from'] as num) <= level;
+          final qty = have(item).floor() < missing ? have(item).floor() : missing;
+          return Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: GamePicture(itemPicture(item), width: 36, height: 36,
+                  fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.t38))),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(g['name'] as String, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                Text('${fmtNum(have(item).floor())} in storage · ${fmtNum(full.round())} fill the bar'
+                    '${canMake ? '' : ' · made from Campus ${g['from']}'}',
+                    style: TextStyle(fontSize: 11, color: AppColors.t54)),
+              ])),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12)),
+                onPressed: giving == null && qty >= 1 ? () => give(n, g, qty) : null,
+                child: giving == '${n['key']}/$item'
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(qty >= 1 ? 'Supply ${fmtNum(qty)}' : missing < 1 ? 'Full' : 'Supply'),
+              ),
+            ]),
+          );
+        }
+
+        return SafeArea(child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Staff supplies', textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 4),
+              Text('+${_pct(co.suppliesBonus)} % output now, up to +${_pct((s['max'] as num?) ?? 0)} %',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.t60)),
+              const SizedBox(height: 6),
+              Text('Goods come from Central Storage. Any of a need\'s goods fill its bar, by their value; what does '
+                  'not fit stays in storage.', textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: AppColors.t38)),
+              for (final n in needs)
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Icon(_needIcons[n['key']] ?? Icons.inventory_2_outlined, size: 18,
+                          color: n['open'] == true ? Colors.tealAccent : AppColors.t38),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(n['name'] as String, style: TextStyle(fontWeight: FontWeight.bold,
+                          color: n['open'] == true ? null : AppColors.t38))),
+                      if (n['open'] == true)
+                        Text('+${_pct(n['bonus'] as num)} % · ${((n['fill'] as num) * 100).round()} % full · '
+                            '${(n['daysLeft'] as num).ceil()} d', style: TextStyle(fontSize: 11, color: AppColors.t54))
+                      else ...[
+                        Icon(Icons.lock_outline, size: 13, color: AppColors.t38),
+                        const SizedBox(width: 4),
+                        Text('Opens at Campus level ${n['from']}', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+                      ],
+                    ]),
+                    if (n['open'] == true) ...[
+                      const SizedBox(height: 8),
+                      _needBar(n, height: 7),
+                      for (final g in (n['goods'] as List).cast<Map<String, dynamic>>()) goodsRow(n, g),
+                    ] else
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('+${_pct((s['each'] as num?) ?? 0)} % more with '
+                            '${(n['goods'] as List).map((g) => ((g as Map)['name'] as String).toLowerCase()).join(', ')}',
+                            style: TextStyle(fontSize: 11, color: AppColors.t38)),
+                      ),
+                  ]),
+                ),
+            ]),
+          ),
+        ));
+      }),
+    );
+    if (mounted) setState(() {});
   }
 
   // ── Moving the Campus ──

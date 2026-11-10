@@ -55,7 +55,11 @@ class Company extends ChangeNotifier {
   double get research => (campus?['research'] as num?)?.toDouble() ?? 0.0;
   /// What hexes and plants really make compared with their base rate: the weekly visit times research
   /// (owner 2026-11-07: the rates shown left the research boost out).
-  double get outputFactor => efficiency * (1 + research);
+  double get outputFactor => efficiency * (1 + research) * (1 + suppliesBonus);
+  /// Staff supplies (owner 2026-11-10): five needs, each up to +2 % output while its bar is kept up. Empty
+  /// from a server that does not have them yet.
+  Map<String, dynamic> get supplies => (campus?['supplies'] as Map?)?.cast<String, dynamic>() ?? const {};
+  double get suppliesBonus => (supplies['bonus'] as num?)?.toDouble() ?? 0.0;
   Map<String, dynamic> get stock => (state['stock'] as Map?)?.cast<String, dynamic>() ?? const {};
   Map<String, dynamic>? get survey => state['survey'] as Map<String, dynamic>?;
   int get surveyMaxRadius => (state['surveyMaxRadius'] as num?)?.toInt() ?? 100;
