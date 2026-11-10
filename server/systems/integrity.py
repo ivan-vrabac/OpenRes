@@ -30,7 +30,7 @@ RETRY_HOURS = 1                 # after a failed verdict: a hiccup shouldn't loc
 VALID_HOURS = 72                # enforcing: how long a good verdict lasts
 NONCE_S = 300
 TOKEN_AGE_S = 300               # a token older than this is refused
-EXEMPT = {"PlayReview"}         # Google's reviewers test on emulators
+EXEMPT = {"PlayReview", "AppleReview"}   # the stores' reviewers: Google's test on emulators, Apple's have no Play
 SCOPE = "https://www.googleapis.com/auth/playintegrity"
 
 # Owner 2026-11-10: a copy Google says was not bought (UNLICENSED) or is not our build (UNRECOGNIZED_VERSION) is
