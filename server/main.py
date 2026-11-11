@@ -383,6 +383,9 @@ def check_travel(conn, hid: str, lat: float, lng: float) -> None:
         except ValueError:
             dt_h = 1e9
         d = haversine_m(r["pos_lat"], r["pos_lng"], lat, lng)
+        reviewer = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
+        if reviewer and reviewer[0] in econ.REVIEW_ACCOUNTS:
+            d = 0                                      # a store reviewer may be anywhere (owner 2026-11-11)
         if d > TRAVEL_FREE_M and d / 1000 / dt_h > TRAVEL_MAX_KMH:
             e = econ.GameError("teleport", "Your position jumped too far too fast. Wait a moment and try again.")
             # kept for the moderators (owner 2026-11-06): how far, how fast, from where

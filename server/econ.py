@@ -32,6 +32,12 @@ class GameError(Exception):
         return {"err": 1, "code": self.code, "msg": self.message}
 
 
+# The stores' review accounts (owner 2026-11-11): Google's reviewers test on emulators, Apple's have no Google Play
+# and both test from wherever they are with made-up locations. They are excused from the licence and device check
+# (systems/integrity.py) and from the travel check (main.check_travel). Nothing else is different for them.
+REVIEW_ACCOUNTS = {"PlayReview", "AppleReview"}
+
+
 def utcnow() -> datetime.datetime:
     return datetime.datetime.utcnow()
 

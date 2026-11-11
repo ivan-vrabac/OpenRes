@@ -220,3 +220,63 @@ def test_a_fake_gps_signal_with_nonsense_numbers_is_stored_without_them(modpw):
     with m.get_db() as conn:
         assert tuple(conn.execute("SELECT lat, lng FROM cheat_signals WHERE hid=?", (hid,)).fetchone()) == (None, None)
     assert call("/api/v1/mod/reports", "", mod_password=modpw)["err"] == 0
+
+
+
+def test_store_reviewers_may_spoof_their_location_ordinary_players_may_not():
+    """Owner 2026-11-11: the Play and Apple reviewer accounts may jump anywhere; nobody else may."""
+    import econ
+    far = (-33.87, 151.21)                                  # Sydney, from Croatia in a minute
+    def jump(hid, lat, lng):
+        with main.get_db() as conn:
+            main.check_travel(conn, hid, lat, lng)
+    for name in ("PlayReview", "AppleReview"):
+        hid, sid, _ = new_player("rev")
+        with main.get_db() as conn:                         # another test may still hold the name
+            conn.execute("UPDATE players SET company_name='old-' || hID WHERE lower(company_name)=lower(?)", (name,))
+            conn.execute("UPDATE players SET company_name=? WHERE hID=?", (name, hid))
+            conn.commit()
+        try:
+            jump(hid, 45.81, 15.97)
+            jump(hid, far[0], far[1])                       # no GameError: the reviewer may be anywhere
+        finally:                                            # give the name back: other tests create it too
+            with main.get_db() as conn:
+                conn.execute("UPDATE players SET company_name=? WHERE hID=?", (f"done-{hid[:8]}", hid))
+                conn.commit()
+    hid, sid, _ = new_player("ordinary")
+    jump(hid, 45.81, 15.97)
+    with pytest.raises(econ.GameError) as e:
+        jump(hid, far[0], far[1])
+    assert e.value.code == "teleport"
+
+
+def test_a_long_flight_is_never_a_false_positive():
+    """Owner 2026-11-11: no false positives at any cost. 10 000 km in 12 hours (a flight) must pass; the same
+    distance in five minutes is refused."""
+    import econ
+    hid, sid, _ = new_player("flight")
+    call("/api/v3/state", sid)
+    start = (45.81, 15.97)
+    end = (-22.9, -43.2)                                      # Rio de Janeiro, about 10 000 km away
+    with main.get_db() as conn:
+        conn.execute("UPDATE players SET pos_lat=?, pos_lng=?, pos_at=? WHERE hID=?",
+                     (start[0], start[1], (datetime_utc() - timedelta(hours=12)).isoformat(), hid))
+        conn.commit()
+    with main.get_db() as conn:
+        main.check_travel(conn, hid, end[0], end[1])          # accepted: about 830 km/h
+    with main.get_db() as conn:
+        conn.execute("UPDATE players SET pos_lat=?, pos_lng=?, pos_at=? WHERE hID=?",
+                     (start[0], start[1], (datetime_utc() - timedelta(minutes=5)).isoformat(), hid))
+        conn.commit()
+    with main.get_db() as conn:
+        with pytest.raises(econ.GameError) as e:
+            main.check_travel(conn, hid, end[0], end[1])
+    assert e.value.code == "teleport"
+
+
+def datetime_utc():
+    import datetime
+    return datetime.datetime.utcnow()
+
+
+from datetime import timedelta  # noqa: E402
