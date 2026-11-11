@@ -408,7 +408,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final statusTop = MediaQuery.of(context).padding.top;      // 0 when the status bar is hidden
     return Scaffold(
       // a see-through tab bar lets the map run under it (the pages make room themselves, _tabBody)
-      extendBody: UiLook.clearTabs.value && onMap,
+      extendBody: UiLook.clearTabs.value,   // constant per setting: toggling it per tab made the page jump
       body: SafeArea(
         bottom: false,
         top: !under,                    // the map behind the status bar; the pages keep below it (_tabBody)
