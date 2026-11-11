@@ -44,10 +44,12 @@ class IosPush {
         FirebaseMessaging.onMessageOpenedApp.listen((_) => fetch());
       }
       final token = await fm.getToken();
+      print('OpenResPush token: ${token == null ? 'none' : 'got one'}');
       if (token != null) await _register(token);
       await fetch();
-    } catch (_) {
-      // push is never a reason for the game not to work
+    } catch (e) {
+      // push is never a reason for the game not to work; the reason goes to the console
+      print('OpenResPush start failed: $e');
     }
   }
 
@@ -78,8 +80,8 @@ class IosPush {
         }
       }
       if (next > after) await prefs.setInt('ios_notify_after', next);
-    } catch (_) {
-      // try again on the next push or the next start
+    } catch (e) {
+      print('OpenResPush fetch failed: $e');
     }
   }
 }
