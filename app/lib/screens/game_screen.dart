@@ -402,11 +402,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final under = UiLook.underStatusBar.value;
     // see-through on every tab: the other pages bring their own background under it, so the colour
     // slides in with the page instead of switching at once (owner 2026-10-31)
-    final clear = UiLook.clearTabs.value;
+    // only on the map (owner 2026-11-11): on the other pages the bar keeps its colour, so nothing overlaps it
+    final onMap = _currentIndex < _config.bottomTabs.length && _config.bottomTabs[_currentIndex] == GameTabId.map;
+    final clear = UiLook.clearTabs.value && onMap;
     final statusTop = MediaQuery.of(context).padding.top;      // 0 when the status bar is hidden
     return Scaffold(
       // a see-through tab bar lets the map run under it (the pages make room themselves, _tabBody)
-      extendBody: UiLook.clearTabs.value,
+      extendBody: UiLook.clearTabs.value && onMap,
       body: SafeArea(
         bottom: false,
         top: !under,                    // the map behind the status bar; the pages keep below it (_tabBody)
