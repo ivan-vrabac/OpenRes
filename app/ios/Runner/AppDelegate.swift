@@ -24,18 +24,20 @@ import UIKit
           result(FlutterMethodNotImplemented)
           return
         }
-        if #available(iOS 16.0, *) {
-          Task {
-            do {
-              try await GKLocalPlayer.local.authenticate()
-              let name = GKLocalPlayer.local.isAuthenticated ? GKLocalPlayer.local.displayName : nil
-              DispatchQueue.main.async { result(name ?? "") }
-            } catch {
-              DispatchQueue.main.async { result(nil) }
+        var replied = false
+        GKLocalPlayer.local.authenticateHandler = { viewController, _ in
+          if let vc = viewController {
+            // Game Center's own sign-in sheet, shown over the game
+            DispatchQueue.main.async {
+              let root = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.windows.first?.rootViewController
+              root?.present(vc, animated: true)
             }
+            return
           }
-        } else {
-          result(nil)
+          if replied { return }
+          replied = true
+          let name = GKLocalPlayer.local.isAuthenticated ? GKLocalPlayer.local.displayName : nil
+          DispatchQueue.main.async { result(name ?? "") }
         }
       }
     }
