@@ -99,6 +99,26 @@ def test_an_order_nobody_shipped_ends_and_is_replaced():
     assert len(fresh) == len(orders) and o["id"] not in [x["id"] for x in fresh]
 
 
+def test_a_small_campus_gets_one_order_per_kind_of_goods():
+    """Owner 2026-11-11: at Campus 5 only fish products can be made, and all three orders asked for them."""
+    hid, sid = setup_hq("dqf", at=(46.60, 16.80))
+    campus_level(hid, 5)
+    orders = call(Q, sid)["deliveries"]
+    assert [o["item"] for o in orders] == ["fish_products"]
+    # three open orders for the same goods, as the first version dealt them: the extra ones are taken back
+    with main.get_db() as conn:
+        o = conn.execute("SELECT * FROM delivery_quests WHERE id=?", (orders[0]["id"],)).fetchone()
+        for slot in (1, 2):
+            conn.execute("INSERT INTO delivery_quests(hid, slot, item, qty, credits, books, created_at, expires_at) "
+                         "VALUES(?,?,?,?,?,?,?,?)", (hid, slot, "fish_products", o["qty"], o["credits"], o["books"],
+                                                     o["created_at"], o["expires_at"]))
+        conn.commit()
+    assert [x["id"] for x in call(Q, sid)["deliveries"]] == [orders[0]["id"]]
+    campus_level(hid, 9)                                   # grocery packs and juice can be made now
+    grown = call(Q, sid)["deliveries"]
+    assert len(grown) == 3 and len({x["item"] for x in grown}) == 3 and grown[0]["id"] == orders[0]["id"]
+
+
 def test_another_company_cannot_ship_my_order():
     hid, sid = setup_hq("dqd", at=(46.40, 16.60))
     campus_level(hid, 10)

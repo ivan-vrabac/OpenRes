@@ -32,6 +32,10 @@ class _FactoryScreenState extends State<FactoryScreen> {
   bool _loading = true;
   bool _busy = false;
   Timer? _refreshTimer;
+  // The recipes just tapped, per plant, until the server has them (owner 2026-11-11: two quick taps lost one,
+  // and the on/off switch flickered). Taps change this at once; one request goes out when the tapping stops.
+  final Map<String, List<int>> _mixDraft = {};
+  final Map<String, Timer> _mixTimers = {};
   // player's own order of plants (keys), kept on this device
   static const _kOrder = 'plant_order';
   List<String> _order = [];
@@ -64,6 +68,9 @@ class _FactoryScreenState extends State<FactoryScreen> {
 
   @override
   void dispose() {
+    for (final t in _mixTimers.values) {
+      t.cancel();
+    }
     _refreshTimer?.cancel();
     super.dispose();
   }
@@ -94,6 +101,35 @@ class _FactoryScreenState extends State<FactoryScreen> {
     }
     if (done != null) _snack(done);
     await Future.wait([_load(silent: true), _co.refresh()]);
+  }
+
+  /// Tapped recipe [i] of plant [p]: in or out of what it makes, shown at once and sent a moment later.
+  void _tapRecipe(Map<String, dynamic> p, int i, VoidCallback redraw) {
+    final key = p['key'] as String;
+    final next = (_mixDraft[key] ?? _mix(p)).toSet();
+    if (!next.remove(i)) next.add(i);
+    if (next.isEmpty) return;                                     // one always stays
+    _mixDraft[key] = next.toList()..sort();
+    redraw();
+    _mixTimers[key]?.cancel();
+    _mixTimers[key] = Timer(const Duration(milliseconds: 500), () => _sendMix(key, redraw));
+  }
+
+  Future<void> _sendMix(String key, VoidCallback redraw) async {
+    final want = _mixDraft[key];
+    if (want == null) return;
+    final r = await _co.call('/api/v3/plants/mix', {'key': key, 'recipes': want.join(',')});
+    if (!mounted) return;
+    if (!r.ok) {
+      _snack(r.message ?? 'Could not do that. Check your connection and try again.', error: true);
+      _mixDraft.remove(key);
+    }
+    await Future.wait([_load(silent: true), _co.refresh()]);
+    if (!mounted) return;
+    if (_mixDraft[key] != null && _mixDraft[key]!.join(',') == want.join(',')) _mixDraft.remove(key);   // no newer taps
+    try {
+      redraw();
+    } catch (_) {}                                                // the sheet is closed
   }
 
   List<Map<String, dynamic>> get _mine {
@@ -234,6 +270,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
           final rec = recipes[ri];
           final cost = (p['nextCost'] as num).toDouble();
           final st = _status(co, p);
+          final mix = _mixDraft[p['key']] ?? _mix(p);                  // what was just tapped, or what the server has
           Future<void> act(String path, Map<String, Object?> params, [String? done]) async {
             await _act(path, params, done);
             set(() {});
@@ -263,19 +300,12 @@ class _FactoryScreenState extends State<FactoryScreen> {
               const SizedBox(height: 12),
               // tap a row to add it to what the plant makes, or take it out (owner 2026-11-10): the chosen
               // recipes share the plant evenly; an older server only knows one recipe
-              _RecipeList(co: co, recipes: recipes, level: level, mix: _mix(p),
-                  onSelect: _busy ? null : (i) {
-                    if (p['mix'] == null) {
-                      act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i});
-                      return;
-                    }
-                    final next = _mix(p).toSet();
-                    if (!next.remove(i)) next.add(i);
-                    if (next.isEmpty) return;                       // one always stays
-                    act('/api/v3/plants/mix', {'key': p['key'], 'recipes': (next.toList()..sort()).join(',')});
-                  }),
+              _RecipeList(co: co, recipes: recipes, level: level, mix: mix,
+                  onSelect: p['mix'] == null
+                      ? (_busy ? null : (i) => act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i}))
+                      : (i) => _tapRecipe(p, i, () => set(() {}))),
               const SizedBox(height: 8),
-              Text('Adds ꞓ${fmtNum((_mix(p).fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / _mix(p).length * level * co.outputFactor).round())} of value per hour',
+              Text('Adds ꞓ${fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())} of value per hour',
                   style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const SizedBox(height: 16),
               SlideToConfirm(

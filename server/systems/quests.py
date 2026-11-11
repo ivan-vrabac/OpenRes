@@ -302,7 +302,20 @@ def deal_deliveries(conn, hid, now) -> None:
         return
     newest = {q["slot"]: q for q in _slot_rows(conn, hid)}
     iso = now.isoformat()
-    taken = {q["item"] for q in newest.values() if not q["delivered_at"] and q["expires_at"] > iso}
+    # one order per kind of goods (owner 2026-11-11: a small Campus got three orders for fish products): an open
+    # order for goods another slot already asks for is taken back, and a slot stays empty while every kind of
+    # goods the company can make is on order
+    taken = set()
+    for slot in sorted(newest):
+        q = newest[slot]
+        if q["delivered_at"] or q["expires_at"] <= iso:
+            continue
+        if q["item"] in taken:
+            conn.execute("DELETE FROM delivery_quests WHERE id=?", (q["id"],))
+            del newest[slot]
+        else:
+            taken.add(q["item"])
+    newest = {q["slot"]: q for q in _slot_rows(conn, hid)}
     for slot in range(g.DELIVERY_SLOTS):
         q = newest.get(slot)
         if q is not None:
@@ -310,7 +323,9 @@ def deal_deliveries(conn, hid, now) -> None:
                 continue                                              # still open
             if q["delivered_at"] and _day(now) <= q["delivered_at"][:10]:
                 continue                                              # shipped today: the next one comes tomorrow
-        free = [i for i in items if i not in taken] or items
+        free = [i for i in items if i not in taken]
+        if not free:
+            continue                                                  # nothing else to ask for yet
         last = q["id"] if q is not None else 0
         item = min(free, key=lambda i: hashlib.sha256(f"delivery|{hid}|{slot}|{last}|{i}".encode()).hexdigest())
         taken.add(item)
