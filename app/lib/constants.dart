@@ -68,3 +68,4 @@ String fmtMass(num mg) {
   if (a >= 1000) return '${trimDec((mg / 1000).toStringAsFixed(2))} g';
   return '${trimDec(mg.toStringAsFixed(a < 10 ? 2 : 0))} mg';
 }
+

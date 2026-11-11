@@ -948,7 +948,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   // slide to survey (a safety switch: a stray tap can't spend credits; owner 2026-10-31)
                   return SlideToConfirm(
                     label: 'Survey here',
-                    sublabel: '${fmtNum(scanCost)} credits',
+                    sublabel: 'ꞓ${fmtNum(scanCost)}',
                     icon: Icons.satellite_alt,
                     enabled: !_scanning,
                     busy: _scanning,

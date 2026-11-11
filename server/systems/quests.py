@@ -305,7 +305,10 @@ def deal_deliveries(conn, hid, now) -> None:
     # one order per kind of goods (owner 2026-11-11: a small Campus got three orders for fish products): an open
     # order for goods another slot already asks for is taken back, and a slot stays empty while every kind of
     # goods the company can make is on order
-    taken = set()
+    today = _day(now)
+    # a kind already shipped today counts too: at Campus 5 (only fish products) the open duplicate of a shipped order
+    # disappears until tomorrow (owner 2026-11-11: "1 of 2 delivered", the second one came back at once)
+    taken = {q["item"] for q in newest.values() if q["delivered_at"] and q["delivered_at"][:10] == today}
     for slot in sorted(newest):
         q = newest[slot]
         if q["delivered_at"] or q["expires_at"] <= iso:

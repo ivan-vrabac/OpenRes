@@ -403,8 +403,8 @@ class _ResourceBoardState extends _BoardState<_ResourceBoard> {
       final options = all ? const <String>[] : ((data!['options'] as Map)[_kind] as List).cast<String>();
       final names = (data!['names'] as Map? ?? const {}).cast<String, dynamic>();
       final item = data!['item'] as String? ?? '';
-      return list(rows, gapText: (g) => all ? '${_short(g)} credits an hour' : '${_short(g.round())} an hour', (r) => _row(context, r,
-          value: all ? '${_short(r['perHour'] as num)} credits' : _short((r['perHour'] as num).round())),
+      return list(rows, gapText: (g) => all ? '${_short(g)} an hour' : '${_short(g.round())} an hour', (r) => _row(context, r,
+          value: all ? '${_short(r['perHour'] as num)}' : _short((r['perHour'] as num).round())),
           header: Column(mainAxisSize: MainAxisSize.min, children: [
           // owner 2026-11-06: the buttons never move: no check mark, fixed width, and the item list's place is kept
           SizedBox(height: 52, child: Padding(

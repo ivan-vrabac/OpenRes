@@ -126,3 +126,20 @@ def test_another_company_cannot_ship_my_order():
     other, osid = setup_hq("dqe", at=(46.50, 16.70))
     put(other, o["item"], o["qty"])
     assert call(Q + "/deliver", osid, id=o["id"])["code"] == "not_found"
+
+
+def test_a_shipped_kind_is_not_on_order_again_the_same_day():
+    """Owner 2026-11-11 (production, Campus 5): after shipping the only kind of goods, the duplicate came back at once."""
+    hid, sid = setup_hq("dqg", at=(46.70, 16.90))
+    campus_level(hid, 5)
+    first = call(Q, sid)["deliveries"][0]
+    with main.get_db() as conn:                           # the duplicate the first version left behind
+        o = conn.execute("SELECT * FROM delivery_quests WHERE id=?", (first["id"],)).fetchone()
+        conn.execute("INSERT INTO delivery_quests(hid, slot, item, qty, credits, books, created_at, expires_at) "
+                     "VALUES(?,?,?,?,?,?,?,?)", (hid, 1, "fish_products", o["qty"], o["credits"], o["books"],
+                                                 o["created_at"], o["expires_at"]))
+        conn.commit()
+    put(hid, "fish_products", first["qty"])
+    assert call(Q + "/deliver", sid, id=first["id"])["err"] == 0
+    shown = call(Q, sid)["deliveries"]
+    assert [x["item"] for x in shown] == ["fish_products"] and shown[0]["delivered"] is True

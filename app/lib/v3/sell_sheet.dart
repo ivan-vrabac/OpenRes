@@ -72,7 +72,7 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
       final avg = sold > 0 ? gross / sold : 0.0;      // one price, or the mix of orders and the system
       final more = qty > (levels.first.$3 == null ? double.infinity : levels.first.$2);   // more than the best order takes
       final u = _unit(item);
-      String pr(double v) => '${v < 10 ? trimDec(v.toStringAsFixed(2)) : fmtNum(v)} credits';
+      String pr(double v) => '${v < 10 ? trimDec(v.toStringAsFixed(2)) : fmtNum(v)}';
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -102,7 +102,7 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
                 '${fmtNum(sold)}$u × ${pr(avg)}${taxRate > 0 ? ' - ${(taxRate * 100).round()}% sales tax' : ''} =',
                 style: const TextStyle(fontSize: 15)))),
             const SizedBox(width: 8),
-            Text('${fmtNum(credits.floor())} credits',
+            Text('${fmtNum(credits.floor())}',
                 style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 16)),
           ]),
           if (left > 0)
@@ -133,7 +133,7 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
     return false;
   }
   final unsold = (r.data['unsold'] as num? ?? 0).toDouble();
-  AppNotify.show(context, 'Sold for ${fmtNum(r.data['credits'] as num)} credits'
+  AppNotify.show(context, 'Sold for ${fmtNum(r.data['credits'] as num)}'
       '${unsold > 0 ? ' · ${fmtNum(_shown(item, unsold))}${_unit(item)} stays in storage' : ''}');
   await co.refresh();
   return true;
