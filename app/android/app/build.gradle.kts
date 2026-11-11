@@ -96,7 +96,6 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // fused location, orientation (FOP) and Google's location-settings dialog (LocationBridge.kt)
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation("androidx.activity:activity-ktx:1.9.3")   // enableEdgeToEdge
     implementation("com.google.android.play:integrity:1.4.0")
     implementation("com.google.android.gms:play-services-games-v2:22.1.0")
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))

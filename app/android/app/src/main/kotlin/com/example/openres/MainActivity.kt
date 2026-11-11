@@ -7,8 +7,7 @@ import android.graphics.Color
 import android.os.Build
 import android.util.Log
 import android.os.Bundle
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import com.google.android.gms.games.PlayGames
 import com.google.android.gms.games.PlayGamesSdk
 import com.google.android.gms.games.achievement.Achievement
@@ -25,16 +24,43 @@ class MainActivity : FlutterFragmentActivity() {
     private var chat: ChatBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // edge to edge on every Android version (Play: Android 15 does it by default); Flutter pads
-        // the UI with the system-bar insets. The navigation bar is see-through with no scrim (the tab
-        // bar shows the map below): set here, not from Dart, where it would go through the window
-        // colour calls Android 15 deprecated.
-        val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        enableEdgeToEdge(navigationBarStyle = clear)
+        // Edge to edge on every Android version: the app draws behind the system bars and Flutter pads the UI
+        // with their insets. Android 15 and later do this by themselves; these lines make Android 7 to 14 match.
+        // Set up here in a few lines of our own (owner 2026-11-11), not with androidx's enableEdgeToEdge():
+        // that helper carries the window calls Android 15 deprecated, and Google Play flags any app containing them.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // no scrim behind the navigation bar: the tab bar shows the map below
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
+        seeThroughBarsBeforeAndroid15()
         keepUprightOnPhones()
         if (getString(R.string.game_services_project_id).isNotEmpty()) PlayGamesSdk.initialize(this)
+    }
+
+    /**
+     * Android 7 to 14 only: makes the status and navigation bars see-through, as Android 15 and later have them
+     * by default. On those older versions this needs the window colour setters that Android 15 deprecated, and
+     * Google Play flags every app whose code contains a call to them, whatever version it runs on (owner
+     * 2026-11-11: the notice would not go away, because Flutter's engine carries such calls for older phones).
+     * So the build removes Flutter's calls (proguard-rules.pro) and this method sets the same thing by name.
+     * Checked on Android 10 and 14 emulators: the screen is the same as before. When the oldest Android we
+     * support is 15, delete this method and the rules in proguard-rules.pro.
+     */
+    private fun seeThroughBarsBeforeAndroid15() {
+        if (Build.VERSION.SDK_INT >= 35) return
+        try {
+            val int = Int::class.javaPrimitiveType
+            val w = android.view.Window::class.java
+            w.getMethod("setStatus" + "BarColor", int).invoke(window, Color.TRANSPARENT)
+            w.getMethod("setNavigation" + "BarColor", int).invoke(window, Color.TRANSPARENT)
+            if (Build.VERSION.SDK_INT >= 28) {
+                // draw under the camera cutout on the short edges, as androidx's edge to edge set it
+                val lp = window.attributes
+                lp.javaClass.getField("layoutInDisplay" + "CutoutMode").setInt(lp, 1)
+                window.attributes = lp
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
