@@ -90,7 +90,11 @@ def test_settings_link_google_with_current_password(google, monkeypatch):
     st = call("/api/v1/auth/status", sid)                                   # same session keeps working
     assert st["google"] and not st["password"] and st["email"] == "s@x.org"
     assert g("sub-set:s@x.org")["hID"] == hid                               # signs in with Google now
-    assert call("/api/v1/auth/google/link", sid, id_token="sub-z:z@x.org", password=_PW)["code"] == "already_linked"
+    # a new Google address replaces the old one (owner 2026-11-12); the old one signs in no more
+    r = call("/api/v1/auth/google/link", sid, id_token="sub-z:z@x.org")
+    assert r["err"] == 0 and r["email"] == "z@x.org"
+    assert g("sub-z:z@x.org")["hID"] == hid
+    assert call("/api/v1/auth/google", "", id_token="sub-set:s@x.org")["code"] != "ok"
 
 
 def test_fresh_token_from_a_clock_slightly_ahead_is_accepted(monkeypatch):

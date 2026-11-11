@@ -12,4 +12,6 @@ os.environ.pop("UPSTREAM_PROXY_TO", None)
 os.environ.pop("SESSION_SECRET", None)
 os.environ["AUTH_MODE"] = "secure"
 os.environ["WORLD_EVENTS_THREAD"] = "0"
+# store proof (Play / App Store) is tested on its own in test_store_proof.py; the other tests sign in without it
+os.environ["STORE_PROOF"] = "off"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

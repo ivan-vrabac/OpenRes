@@ -208,7 +208,7 @@ def rename_items(conn) -> None:
 
 
 # Order matters only for documentation; modules are independent.
-SYSTEMS = ["legal", "identity", "integrity", "company", "production", "players", "notify", "moderation", "market", "quests", "rankings", "achievements", "account"]
+SYSTEMS = ["legal", "identity", "store_proof", "integrity", "company", "production", "players", "notify", "moderation", "market", "quests", "rankings", "achievements", "account"]
 
 
 def int_arg(form, name, default=None, lo=None, hi=None) -> int:
