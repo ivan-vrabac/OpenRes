@@ -43,6 +43,10 @@ class IosPush {
         FirebaseMessaging.onMessage.listen((_) => fetch());
         FirebaseMessaging.onMessageOpenedApp.listen((_) => fetch());
       }
+      // the Apple push token comes first; Firebase needs it before it can make the FCM token
+      for (var i = 0; i < 15 && await fm.getAPNSToken() == null; i++) {
+        await Future.delayed(const Duration(seconds: 1));
+      }
       final token = await fm.getToken();
       print('OpenResPush token: ${token == null ? 'none' : 'got one'}');
       await _diag('token: ${token == null ? 'none' : 'ok'}');
