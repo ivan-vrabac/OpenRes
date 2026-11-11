@@ -33,7 +33,8 @@ class ScreenMode {
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     hideNav = prefs.getBool('screen_hide_nav') ?? true;
-    hideStatus = prefs.getBool('screen_hide_status') ?? false;
+    // hidden by default (owner 2026-11-12): the map runs behind the status bar and the Dynamic Island, no black band
+    hideStatus = prefs.getBool('screen_hide_status') ?? true;
     _statusTop = prefs.getDouble('screen_status_top') ?? 0;
     SystemChrome.setSystemUIChangeCallback((visible) async {
       // bars shown by a swipe: hide them again after a moment
