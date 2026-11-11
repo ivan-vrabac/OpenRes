@@ -36,7 +36,7 @@ Future<bool> claimDailyReward(BuildContext context, Company co) async {
     return false;
   }
   final total = (r.data['credits'] as num) + ((r.data['bonus'] as num?) ?? 0);
-  AppNotify.show(context, 'Day ${r.data['day']}: ${fmtNum(total)} added');
+  AppNotify.show(context, 'Day ${r.data['day']}: ꞓ${fmtNum(total)} added');
   await co.refresh();
   return true;
 }
@@ -91,8 +91,8 @@ class DailyRewardCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(claimed ? 'You got today' : 'Today you get', style: TextStyle(fontSize: 11, color: AppColors.t54)),
           const SizedBox(height: 4),
-          _line(Icons.toll, '${fmtNum(credits)}', null),
-          if (bonus > 0) _line(Icons.card_giftcard, '${fmtNum(bonus)}', day % 30 == 0 ? '30 day bonus' : '7 day bonus'),
+          _line(Icons.toll, 'ꞓ${fmtNum(credits)}', null),
+          if (bonus > 0) _line(Icons.card_giftcard, 'ꞓ${fmtNum(bonus)}', day % 30 == 0 ? '30 day bonus' : '7 day bonus'),
           for (final e in mats.entries)
             _line(Icons.menu_book_outlined, '${fmtNum(e.value as num)} ${co.itemName(e.key).toLowerCase()}', null),
         ]),
@@ -121,7 +121,7 @@ class DailyRewardCard extends StatelessWidget {
       if (next['day'] != null)
         Row(children: [
           Expanded(child: Text('Next bonus on day ${next['day']}', style: TextStyle(fontSize: 12, color: AppColors.t70))),
-          Text('${fmtNum(next['credits'] as num? ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+          Text('ꞓ${fmtNum(next['credits'] as num? ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
         ]),
       const SizedBox(height: 6),
       Text('Claim once a day. The reward grows on days 7, 14 and 30, with a bonus every 7th and 30th day. '

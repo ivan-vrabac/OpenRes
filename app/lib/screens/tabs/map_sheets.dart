@@ -74,11 +74,11 @@ extension _MapSheets on _MapTabState {
             const SizedBox(height: 10),
             Row(children: [
               tile('Makes / hour', '${fmtNum(here['perHour'] as num? ?? 0)}$unit'),
-              tile('Worth / hour', '${fmtNum(here['valuePerHour'] as num? ?? 0)}', color: Colors.greenAccent),
+              tile('Worth / hour', 'ꞓ${fmtNum(here['valuePerHour'] as num? ?? 0)}', color: Colors.greenAccent),
             ]),
             Row(children: [
-              tile('Build', '${fmtNum(cost)}', color: Colors.amber),
-              tile('Lease 90 days, renew', '${fmtNum(here['lease'] as num)}'),
+              tile('Build', 'ꞓ${fmtNum(cost)}', color: Colors.amber),
+              tile('Lease 90 days, renew', 'ꞓ${fmtNum(here['lease'] as num)}'),
             ]),
             if (tutorialFocus.value == _buildBtnKey) ...[
               const SizedBox(height: 10),
@@ -115,7 +115,7 @@ extension _MapSheets on _MapTabState {
             // half as wide, in the middle (owner 2026-11-01): a long swipe for every hex wears players out
             Center(child: FractionallySizedBox(widthFactor: 0.5, child: SlideToConfirm(
               label: 'Build here',
-              sublabel: '${fmtNum(cost)}',
+              sublabel: 'ꞓ${fmtNum(cost)}',
               icon: Icons.construction,
               height: 60,
               radius: 14,

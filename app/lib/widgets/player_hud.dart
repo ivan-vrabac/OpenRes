@@ -45,7 +45,7 @@ class PlayerHud extends StatelessWidget {
               : Row(mainAxisSize: MainAxisSize.min, children: [
                   CreditsIcon(size: 15, color: AppColors.t54),
                   const SizedBox(width: 3),
-                  Text('${fmtNum(prov.credits)}', style: TextStyle(fontSize: 12,
+                  Text('ꞓ${fmtNum(prov.credits)}', style: TextStyle(fontSize: 12,
                       color: prov.credits < 0 ? Colors.redAccent : AppColors.t70,
                       fontWeight: prov.credits < 0 ? FontWeight.bold : null)),
                 ])),

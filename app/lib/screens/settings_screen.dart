@@ -82,7 +82,7 @@ ThemeData _buildAppTheme() {
   );
   final base = ThemeData(colorScheme: cs, useMaterial3: true, scaffoldBackgroundColor: scaffold);
   return base.copyWith(
-    textTheme: base.textTheme.apply(bodyColor: fg, displayColor: fg),
+    textTheme: base.textTheme.apply(bodyColor: fg, displayColor: fg, fontFamilyFallback: const ['NotoSans']),  // the credit character (owner 2026-11-11)
     iconTheme: base.iconTheme.copyWith(color: accent),
     listTileTheme: base.listTileTheme.copyWith(iconColor: accent, textColor: fg),
     appBarTheme: base.appBarTheme.copyWith(backgroundColor: surface, foregroundColor: fg,
@@ -1181,8 +1181,8 @@ class _RenameDialogState extends State<_RenameDialog> {
           ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
           : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(cost == 0 ? 'Your first name change is free.'
-                  : 'This change costs ${fmtNum(cost)} (you have ${fmtNum(have)}). '
-                    'Every further change costs ${fmtNum(100000)} more.'),
+                  : 'This change costs ꞓ${fmtNum(cost)} (you have ꞓ${fmtNum(have)}). '
+                    'Every further change costs ꞓ${fmtNum(100000)} more.'),
               const SizedBox(height: 8),
               Text(_info?['rules'] as String? ?? '', style: TextStyle(fontSize: 12, color: AppColors.t60)),
               const SizedBox(height: 12),

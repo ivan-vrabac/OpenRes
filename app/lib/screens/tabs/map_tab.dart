@@ -796,7 +796,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   : Center(child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                       CreditsIcon(size: 15, color: AppColors.t54),
                       const SizedBox(width: 3),
-                      Text('${fmtNum(co.credits)}', style: TextStyle(fontSize: 12,
+                      Text('ꞓ${fmtNum(co.credits)}', style: TextStyle(fontSize: 12,
                           color: co.credits < 0 ? Colors.redAccent : AppColors.t70,
                           fontWeight: co.credits < 0 ? FontWeight.bold : null)),
                     ]))))),
