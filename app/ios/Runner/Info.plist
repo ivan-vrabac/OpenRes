@@ -83,5 +83,9 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>OpenRes uses your location to show your company's hexes and Campus on the map, and to check that you really are at your places. It is not shared with anyone.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>OpenRes uses your location to show your company's hexes and Campus on the map, and to check that you really are at your places. It is not shared with anyone.</string>
 </dict>
 </plist>
