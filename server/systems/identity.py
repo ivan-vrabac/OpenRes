@@ -99,6 +99,7 @@ def init_schema(conn) -> None:
 
 def install(api) -> None:
     h = api.h
+    install_apple(api)
     with h.get_db() as conn:
         init_schema(conn)
         conn.commit()
@@ -190,3 +191,109 @@ def install(api) -> None:
         if not row:
             raise econ.GameError("no_account", "No OpenRes company uses this Google account")
         return h.delete_account(conn, row[0])
+
+
+# ── Sign in with Apple (owner 2026-11-11) ───────────────────────────────────────────────────────
+# The app sends the identity token Apple gave it. Apple signs it with RS256; its public keys are published as
+# JWKs. We check the signature with the same pure-Python RSA code Google's login uses (no new dependency), then
+# the issuer, the audience (our bundle ID), and the expiry. Same flow as Google: a known Apple account signs in;
+# a new one names a company or links an existing one once.
+APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
+APPLE_ISS = "https://appleid.apple.com"
+APPLE_AUDIENCES = [a.strip() for a in os.environ.get("APPLE_BUNDLE_IDS", "resources.vrabac.eu").split(",") if a.strip()]
+_apple_cache = {"at": 0.0, "keys": {}}
+
+
+def _apple_keys() -> dict:
+    """kid -> (n, e) of Apple's current signing keys (cached an hour)."""
+    if time.time() - _apple_cache["at"] > 3600 or not _apple_cache["keys"]:
+        import httpx
+        data = httpx.get(APPLE_KEYS_URL, timeout=10).json()
+        _apple_cache["keys"] = {k["kid"]: (k["n"], k["e"]) for k in data.get("keys", []) if k.get("kty") == "RSA"}
+        _apple_cache["at"] = time.time()
+    return _apple_cache["keys"]
+
+
+def _b64u(text: str) -> bytes:
+    import base64
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def verify_apple(token: str) -> dict:
+    """The verified claims of an Apple identity token, or GameError."""
+    import json
+    import rsa
+    bad = econ.GameError("bad_token", "Sign in with Apple failed. Please try again.")
+    try:
+        head_b, body_b, sig_b = token.split(".")
+        header = json.loads(_b64u(head_b))
+        claims = json.loads(_b64u(body_b))
+        if header.get("alg") != "RS256":
+            raise bad
+        n, e = _apple_keys()[header["kid"]]
+        pub = rsa.PublicKey(int.from_bytes(_b64u(n), "big"), int.from_bytes(_b64u(e), "big"))
+        rsa.verify((head_b + "." + body_b).encode(), _b64u(sig_b), pub)
+    except Exception as ex:
+        print(f"apple token rejected: {type(ex).__name__}", flush=True)
+        raise bad
+    now = time.time()
+    if claims.get("iss") != APPLE_ISS or claims.get("aud") not in APPLE_AUDIENCES or not claims.get("sub"):
+        raise bad
+    if float(claims.get("exp", 0)) < now - 300 or float(claims.get("iat", now + 3600)) > now + 300:
+        raise bad
+    return claims
+
+
+def install_apple(api) -> None:
+    h = api.h
+
+    @api.endpoint("/api/v1/auth/apple", auth=False)
+    def apple(conn, hid, form):
+        """id_token from Sign in with Apple; for an unknown Apple account either `name` (new company) or
+        `link_name` + `link_password` (an existing password company, once). Same answers as /auth/google."""
+        claims = verify_apple((form.get("id_token") or "").strip())
+        sub = str(claims["sub"])
+        email = (claims.get("email") or "").lower() or None
+        with econ.tx(conn):
+            row = conn.execute("SELECT hid FROM auth_identities WHERE provider='apple' AND subject=?", (sub,)).fetchone()
+            hid2, created = (row[0] if row else None), False
+            if not hid2:
+                link_name = (form.get("link_name") or "").strip()
+                name = (form.get("name") or "").strip()
+                if link_name:
+                    hid2 = h.check_password_login(conn, link_name, form.get("link_password") or "")
+                    if conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid2,)).fetchone():
+                        raise econ.GameError("already_linked", "This company already signs in with another account")
+                    h.remove_password(conn, hid2)
+                elif name:
+                    hid2 = h.create_company(conn, name)
+                    created = True
+                else:
+                    raise econ.GameError("need_name", "Choose a name for your company")
+                conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
+                             "VALUES('apple',?,?,?,?)", (sub, hid2, email, econ.utcnow_iso()))
+            ban = h.is_banned(hid2)
+            if ban:
+                from . import moderation
+                raise econ.GameError("banned", moderation.ban_text(ban))
+            conn.execute("UPDATE players SET delete_at=NULL WHERE hID=?", (hid2,))
+            p = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid2,)).fetchone()
+        return {"err": 0, "hID": hid2, "sid": h.make_sid(hid2), "created": created, "name": p[0] if p else ""}
+
+    @api.endpoint("/api/v1/auth/apple/link")
+    def apple_link(conn, hid, form):
+        """A signed-in password company links its Apple account (same rule as Google: the password goes)."""
+        claims = verify_apple((form.get("id_token") or "").strip())
+        sub = str(claims["sub"])
+        name = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
+        with econ.tx(conn):
+            if conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid,)).fetchone():
+                raise econ.GameError("already_linked", "This company already signs in with another account")
+            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=?", (sub,)).fetchone():
+                raise econ.GameError("apple_taken", "This Apple account already has a company")
+            if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
+                raise econ.GameError("wrong_password", "Wrong password.")
+            h.remove_password(conn, hid)
+            conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
+                         "VALUES('apple',?,?,?,?)", (sub, hid, (claims.get("email") or "").lower() or None, econ.utcnow_iso()))
+        return {"err": 0, "apple": True}
