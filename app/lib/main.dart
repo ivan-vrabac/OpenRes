@@ -121,23 +121,15 @@ class OpenResApp extends StatelessWidget {
                     data = data.copyWith(padding: data.padding.copyWith(top: top),
                         viewPadding: data.viewPadding.copyWith(top: top));
                   }
-                  // iPad and other wide screens (owner 2026-11-11): the game stays a phone-width column in the middle,
-                  // with a plain background on either side, so nothing is stretched and touches land where they show
-                  return ColoredBox(
-                    color: Colors.black,
-                    child: Center(child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: MediaQuery(
-                        data: data,
-                        child: ColoredBox(
-                          color: Theme.of(ctx).colorScheme.surface,
-                          // the game's tab bar sits over Android's navigation bar itself (its colour, see-through
-                          // on the map); pages opened on top keep clear of it
-                          child: SafeArea(top: false, left: false, right: false,
-                              bottom: ScreenModeObserver.pages.value > 1, child: inner!),
-                        ),
-                      ),
-                    )),
+                  return MediaQuery(
+                    data: data,
+                    child: ColoredBox(
+                      color: Theme.of(ctx).colorScheme.surface,
+                      // the game's tab bar sits over Android's navigation bar itself (its colour, see-through
+                      // on the map); pages opened on top keep clear of it
+                      child: SafeArea(top: false, left: false, right: false,
+                          bottom: ScreenModeObserver.pages.value > 1, child: inner!),
+                    ),
                   );
                 },
                 child: Stack(children: [
