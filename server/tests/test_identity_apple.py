@@ -64,6 +64,7 @@ def test_a_known_company_links_apple_once_and_the_password_goes(monkeypatch):
     hid, sid, name = new_player("applink")
     r = call("/api/v1/auth/apple/link", sid, id_token=_token(sub="apple-link-1"), password=_PW)
     assert r.get("err") == 0 and r.get("apple") is True
-    assert call("/api/v1/auth/apple/link", sid, id_token=_token(sub="apple-link-2"), password=_PW)["code"] == "already_linked"
+    # a new Apple account replaces the old one (owner 2026-11-12)
+    assert call("/api/v1/auth/apple/link", sid, id_token=_token(sub="apple-link-2"))["err"] == 0
     with main.get_db() as conn:
         assert conn.execute("SELECT 1 FROM player_auth WHERE hid=?", (hid,)).fetchone() is None

@@ -177,14 +177,15 @@ def install(api) -> None:
         email = (claims.get("email") or "").lower() if claims.get("email_verified") else None
         name = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
         with econ.tx(conn):
-            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND hid=?", (hid,)).fetchone():
-                raise econ.GameError("already_linked", "This company already signs in with Google")
-            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND subject=?", (sub,)).fetchone():
+            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND subject=?", (sub,)).fetchone()                     and not conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND subject=? AND hid=?",
+                                         (sub, hid)).fetchone():
                 raise econ.GameError("google_taken", "This Google account already has a company")
             if not _has_method(conn, hid):                # the first link: the password is checked, then removed
                 if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
                     raise econ.GameError("wrong_password", "Wrong password.")
                 h.remove_password(conn, hid)              # Google only from now on
+            # a company that already has a Google account changes to the new one (e.g. a new address)
+            conn.execute("DELETE FROM auth_identities WHERE provider='google' AND hid=?", (hid,))
             conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
                          "VALUES('google',?,?,?,?)", (sub, hid, email, econ.utcnow_iso()))
         store_proof.keep(conn, hid, platform, verdict)
@@ -320,14 +321,15 @@ def install_apple(api) -> None:
         sub = str(claims["sub"])
         name = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
         with econ.tx(conn):
-            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND hid=?", (hid,)).fetchone():
-                raise econ.GameError("already_linked", "This company already signs in with Apple")
-            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=?", (sub,)).fetchone():
+            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=?", (sub,)).fetchone()                     and not conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=? AND hid=?",
+                                         (sub, hid)).fetchone():
                 raise econ.GameError("apple_taken", "This Apple account already has a company")
             if not _has_method(conn, hid):                # the first link: the password is checked, then removed
                 if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
                     raise econ.GameError("wrong_password", "Wrong password.")
                 h.remove_password(conn, hid)
+            # a company that already has an Apple account changes to the new one
+            conn.execute("DELETE FROM auth_identities WHERE provider='apple' AND hid=?", (hid,))
             conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
                          "VALUES('apple',?,?,?,?)", (sub, hid, (claims.get("email") or "").lower() or None, econ.utcnow_iso()))
         store_proof.keep(conn, hid, platform, verdict)
