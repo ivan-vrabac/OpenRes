@@ -20,7 +20,10 @@ class NotificationService {
     _initialized = true;
     tz.initializeTimeZones();
     const android = AndroidInitializationSettings('@drawable/ic_notification');
-    await _plugin.initialize(settings: const InitializationSettings(android: android));
+    // iOS: no permission question here (the game asks when it is time, like on Android)
+    const ios = DarwinInitializationSettings(
+        requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false);
+    await _plugin.initialize(settings: const InitializationSettings(android: android, iOS: ios));
     final androidImpl = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidImpl?.createNotificationChannel(_androidChannel);

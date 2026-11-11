@@ -39,7 +39,11 @@ void main() async {
   PaintingBinding.instance.imageCache.maximumSize = 1 << 30;
   if (kReleaseMode) ErrorWidget.builder = _failedPage;
   await loadNumDecimalsPrefs();
-  await NotificationService.init();
+  try {
+    await NotificationService.init();
+  } catch (_) {
+    // notifications are never a reason for the game not to start
+  }
   await UiLook.load();                        // glass or classic panels, top bar shown
   await ScreenMode.load();                    // full screen (Settings › Full screen)
   runApp(
