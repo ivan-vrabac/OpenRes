@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../branding.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
+import '../services/ios_push.dart';
 import '../models/player_provider.dart';
 import 'login_screen.dart';
 import 'legal_screen.dart';
@@ -46,6 +47,7 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     context.read<PlayerProvider>().setPlayer(player, sid: sid);
+    IosPush.start(sid);                                  // iPhone push (no-op on Android)
     _go(const GameScreen());
   }
 

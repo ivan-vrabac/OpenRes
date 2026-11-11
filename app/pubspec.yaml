@@ -21,6 +21,8 @@ dependencies:
   google_sign_in: 6.2.2
   in_app_update: ^5.0.0
   sign_in_with_apple: ^8.2.0
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
 
 dev_dependencies:
   flutter_test:

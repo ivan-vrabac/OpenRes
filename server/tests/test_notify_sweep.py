@@ -101,7 +101,7 @@ def test_a_push_carries_no_text():
 def test_every_new_notification_wakes_the_phone_and_a_dead_token_is_dropped(monkeypatch):
     hid, sid, _ = new_player("nsw6")
     sent = []
-    monkeypatch.setattr(main, "_send_fcm", lambda t: sent.append(t) or ("gone" if t == "old" else "ok"))
+    monkeypatch.setattr(main, "_send_fcm", lambda t, platform="android": sent.append(t) or ("gone" if t == "old" else "ok"))
     with main.get_db() as conn:
         for t in ("old", "new"):
             conn.execute("INSERT INTO fcm_tokens(hid, token, platform, updated_at) VALUES(?,?,?,?)",
@@ -110,3 +110,10 @@ def test_every_new_notification_wakes_the_phone_and_a_dead_token_is_dropped(monk
         main._push_to_player(conn, hid, "t", "b")
         left = [r[0] for r in conn.execute("SELECT token FROM fcm_tokens WHERE hid=?", (hid,))]
     assert sorted(sent) == ["new", "old"] and left == ["new"]
+
+
+def test_an_iphone_gets_a_visible_generic_alert_and_no_game_text():
+    ios = main.fcm_message("tok", "ios")["message"]
+    assert ios["data"] == {"poll": "1"}
+    assert ios["apns"]["payload"]["aps"]["alert"] == {"title": "OpenRes", "body": "You have a new notification"}
+    assert "apns" not in main.fcm_message("tok")["message"]

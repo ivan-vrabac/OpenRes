@@ -77,10 +77,10 @@ class ApiService {
     } catch (_) { return null; }
   }
 
-  static Future<void> registerFcmToken(String sid, String token) async {
+  static Future<void> registerFcmToken(String sid, String token, {String platform = 'android'}) async {
     try {
       await http.post(Uri.parse('$kBaseUrl/api/game/push/register'),
-          body: {'sid': sid, 'token': token, 'platform': 'android'})
+          body: {'sid': sid, 'token': token, 'platform': platform})
           .timeout(const Duration(seconds: 10));
     } catch (_) {}
   }

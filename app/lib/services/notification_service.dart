@@ -29,6 +29,14 @@ class NotificationService {
     await androidImpl?.createNotificationChannel(_androidChannel);
   }
 
+  /// Shows one game alert now (iPhone: fetched from the inbox when a push arrives; owner 2026-11-12).
+  static Future<void> showNow(int id, String title, String body) async {
+    try {
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: const NotificationDetails(
+          iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true)));
+    } catch (_) {}
+  }
+
   static Future<bool> requestPermission() async {
     final impl = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();

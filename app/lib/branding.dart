@@ -32,6 +32,11 @@ class Branding {
   static const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
   /// iOS OAuth client (Google sign-in on iPhone; needs the reversed ID as a URL scheme in Info.plist)
   static const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+  /// Firebase for iPhone push (owner 2026-11-12); empty on Android, which uses its own service
+  static const firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const firebaseAppId = String.fromEnvironment('FIREBASE_APP_ID');
+  static const firebaseSenderId = String.fromEnvironment('FIREBASE_SENDER_ID');
+  static const firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
 
   /// OAuth client of the Play Games "Game server" credential; empty = no Play Games sign-in.
   static const playGamesClientId = String.fromEnvironment('PLAY_GAMES_CLIENT_ID');
