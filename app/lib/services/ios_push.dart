@@ -55,17 +55,7 @@ class IosPush {
     } catch (e) {
       // push is never a reason for the game not to work; the reason goes to the console
       print('OpenResPush start failed: $e');
-      await _diag('start: $e');
     }
-  }
-
-  /// Temporary diagnosis (2026-11-12): the outcome is stored on the server with platform "diag".
-  static Future<void> _diag(String what) async {
-    final sid = _sid;
-    if (sid == null) return;
-    try {
-      await ApiService.registerFcmToken(sid, what.length > 200 ? what.substring(0, 200) : what, platform: 'diag');
-    } catch (_) {}
   }
 
   static Future<void> _register(String token) async {
