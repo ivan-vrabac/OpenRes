@@ -324,10 +324,14 @@ class _AccountPageState extends State<_AccountPage> {
               _connection(Icons.account_circle, s['google'] == true && email.isNotEmpty ? 'Google: $email' : 'Google',
                   s['google'] == true, 'Link your Google account',
                   () => _link('google'), onUnlink: () => _unlink('google')),
-            if (AppleAuth.enabled)
+            // Apple is linked on an iPhone only; an Android phone still shows the link and can unlink it (owner 2026-11-12)
+            if (AppleAuth.enabled || s['apple'] == true)
               _connection(Icons.apple, s['apple'] == true && appleEmail.isNotEmpty ? 'Apple: $appleEmail' : 'Apple',
-                  s['apple'] == true, 'Link your Apple account',
-                  () => _link('apple'), onUnlink: () => _unlink('apple')),
+                  s['apple'] == true, 'Link your Apple account on an iPhone',
+                  AppleAuth.enabled
+                      ? () => _link('apple')
+                      : () => AppNotify.show(context, 'Apple is linked on an iPhone. Sign in with Google here instead.'),
+                  onUnlink: () => _unlink('apple')),
             if (PlayGames.enabled)
               _connection(Icons.sports_esports, 'Google Play Games', _games, 'Achievements and quick sign-in',
                   () => _connect(() => PlayGames.idToken(ask: true), 'Play Games sign-in did not work', games: true)),
