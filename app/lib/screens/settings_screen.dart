@@ -13,6 +13,8 @@ import 'login_screen.dart';
 import '../widgets/hold_button.dart';
 import '../services/game_api.dart';
 import '../services/google_auth.dart';
+import '../services/apple_auth.dart';
+import '../services/store_proof.dart';
 import '../services/play_games.dart';
 import '../models/player_provider.dart';
 import '../models/tab_config.dart';
@@ -223,18 +225,86 @@ class _AccountPageState extends State<_AccountPage> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Widget _connection(IconData icon, String title, bool on, String off, VoidCallback onConnect) => NavRow(
+  /// Link (not linked) or unlink (linked) one sign-in method (owner 2026-11-12).
+  Future<void> _link(String provider) async {
+    setState(() => _busy = true);
+    try {
+      final token = provider == 'apple' ? await AppleAuth.idToken() : await GoogleAuth.idToken(pick: true);
+      if (!mounted || token == null) return;
+      String? password;
+      // a company that only has a password proves it once; the server then drops the password
+      if (_status?['password'] == true) {
+        password = await _askPassword();
+        if (!mounted || password == null) return;
+      }
+      final proof = await StoreProof.fields();
+      final r = await GameApi.call('/api/v1/auth/$provider/link', _sid,
+          {'id_token': token, if (password != null) 'password': password, ...proof});
+      if (!mounted) return;
+      AppNotify.show(context, r.ok ? 'Linked: you can sign in with this account now.' : (r.message ?? 'Please try again.'), isError: !r.ok);
+      if (r.ok) await _load();
+    } catch (e) {
+      if (mounted) AppNotify.show(context, 'Linking did not work. Please try again.', isError: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _unlink(String provider) async {
+    final name = provider == 'apple' ? 'Apple' : 'Google';
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Unlink $name?'),
+        content: const Text('You can link it again later. The company must keep another way to sign in.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Unlink')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() => _busy = true);
+    final r = await GameApi.call('/api/v1/auth/unlink', _sid, {'provider': provider});
+    if (!mounted) return;
+    AppNotify.show(context, r.ok ? '$name unlinked.' : (r.message ?? 'Please try again.'), isError: !r.ok);
+    await _load();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<String?> _askPassword() async {
+    final ctrl = TextEditingController();
+    final pw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your password'),
+        content: TextField(controller: ctrl, obscureText: true, autofocus: true,
+            decoration: const InputDecoration(labelText: 'Current password')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Continue')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    return pw == null || pw.isEmpty ? null : pw;
+  }
+
+  Widget _connection(IconData icon, String title, bool on, String off, VoidCallback onConnect,
+          {VoidCallback? onUnlink}) =>
+      NavRow(
         icon: Icon(icon, color: on ? Colors.greenAccent : AppColors.accent),
         title: title,
-        subtitle: on ? 'Connected' : off,
-        arrow: !on,
-        onTap: on || _busy ? () {} : onConnect,
+        subtitle: on ? (onUnlink != null ? 'Connected. Tap to unlink' : 'Connected') : off,
+        arrow: !on || onUnlink != null,
+        onTap: _busy ? () {} : (on ? (onUnlink ?? () {}) : onConnect),
       );
 
   @override
   Widget build(BuildContext context) {
     final s = _status;
     final email = (s?['email'] as String?) ?? '';
+    final appleEmail = (s?['appleEmail'] as String?) ?? '';
     return Scaffold(
       appBar: AppBar(toolbarHeight: 36, title: const Text('Account')),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 16), children: [
@@ -252,8 +322,12 @@ class _AccountPageState extends State<_AccountPage> {
           RowGroup([
             if (GoogleAuth.enabled)
               _connection(Icons.account_circle, s['google'] == true && email.isNotEmpty ? 'Google: $email' : 'Google',
-                  s['google'] == true, 'Sign in with your Google account',
-                  () => _connect(() => GoogleAuth.idToken(pick: true), 'Google sign-in was cancelled')),
+                  s['google'] == true, 'Link your Google account',
+                  () => _link('google'), onUnlink: () => _unlink('google')),
+            if (AppleAuth.enabled)
+              _connection(Icons.apple, s['apple'] == true && appleEmail.isNotEmpty ? 'Apple: $appleEmail' : 'Apple',
+                  s['apple'] == true, 'Link your Apple account',
+                  () => _link('apple'), onUnlink: () => _unlink('apple')),
             if (PlayGames.enabled)
               _connection(Icons.sports_esports, 'Google Play Games', _games, 'Achievements and quick sign-in',
                   () => _connect(() => PlayGames.idToken(ask: true), 'Play Games sign-in did not work', games: true)),

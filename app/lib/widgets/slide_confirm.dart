@@ -197,12 +197,12 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                       opacity: (1 - t * 1.6).clamp(0.0, 1.0),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600,
                                 color: look ? Colors.white.withValues(alpha: 0.92) : AppColors.t38,
                                 shadows: look ? _shade : null)),
                         if (widget.sublabel != null)
                           Text(widget.sublabel!, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 9.5, color: look ? Colors.white70 : Colors.white24,
+                              style: TextStyle(fontSize: 8, color: look ? Colors.white70 : Colors.white24,
                                   shadows: look ? _shade : null)),
                       ]),
                     ),

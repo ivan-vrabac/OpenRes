@@ -21,6 +21,7 @@ import os
 import time
 
 import econ
+from . import store_proof
 
 CERTS_URL = "https://www.googleapis.com/oauth2/v1/certs"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -114,6 +115,7 @@ def install(api) -> None:
         """id_token, and for a Google account we don't know yet either `name` (new company) or
         `link_name` + `link_password` (an existing company, once). Returns {sid, hID, created, name}
         or the code need_name."""
+        platform, verdict = store_proof.check(conn, form)      # only a copy from the store connects an account
         claims = verify_google((form.get("id_token") or "").strip())
         sub = str(claims["sub"])
         email = (claims.get("email") or "").lower() if claims.get("email_verified") else None
@@ -141,6 +143,7 @@ def install(api) -> None:
                 raise econ.GameError("banned", moderation.ban_text(ban))
             conn.execute("UPDATE players SET delete_at=NULL WHERE hID=?", (hid2,))
             p = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid2,)).fetchone()
+        store_proof.keep(conn, hid2, platform, verdict)
         return {"err": 0, "hID": hid2, "sid": h.make_sid(hid2), "created": created, "name": p[0] if p else ""}
 
     @api.endpoint("/api/v1/auth/play_games", auth=False)
@@ -155,8 +158,10 @@ def install(api) -> None:
         that is the Google account of this company."""
         row = conn.execute("SELECT email, subject FROM auth_identities WHERE hid=? AND provider='google'", (hid,)).fetchone()
         pw = conn.execute("SELECT 1 FROM player_auth WHERE hid=?", (hid,)).fetchone() is not None
+        apple = conn.execute("SELECT email FROM auth_identities WHERE hid=? AND provider='apple'", (hid,)).fetchone()
         out = {"err": 0, "google": row is not None, "email": (row[0] or "") if row else "", "password": pw,
-               "googleAvailable": bool(google_client_ids())}
+               "googleAvailable": bool(google_client_ids()), "apple": apple is not None,
+               "appleEmail": (apple[0] or "") if apple else ""}
         token = (form.get("id_token") or "").strip()
         if token:
             out["match"] = row is not None and str(verify_google(token)["sub"]) == row[1]
@@ -166,20 +171,23 @@ def install(api) -> None:
     def google_link(conn, hid, form):
         """A signed-in password company links its Google account (owner 2026-10-25): id_token plus the
         current password; the password is then removed and the company signs in with Google."""
+        platform, verdict = store_proof.check(conn, form)
         claims = verify_google((form.get("id_token") or "").strip())
         sub = str(claims["sub"])
         email = (claims.get("email") or "").lower() if claims.get("email_verified") else None
         name = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
         with econ.tx(conn):
-            if conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid,)).fetchone():
+            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND hid=?", (hid,)).fetchone():
                 raise econ.GameError("already_linked", "This company already signs in with Google")
             if conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND subject=?", (sub,)).fetchone():
                 raise econ.GameError("google_taken", "This Google account already has a company")
-            if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
-                raise econ.GameError("wrong_password", "Wrong password.")
-            h.remove_password(conn, hid)                  # Google only from now on
+            if not _has_method(conn, hid):                # the first link: the password is checked, then removed
+                if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
+                    raise econ.GameError("wrong_password", "Wrong password.")
+                h.remove_password(conn, hid)              # Google only from now on
             conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
                          "VALUES('google',?,?,?,?)", (sub, hid, email, econ.utcnow_iso()))
+        store_proof.keep(conn, hid, platform, verdict)
         return {"err": 0, "google": True, "email": email or ""}
 
     @api.endpoint("/api/v1/auth/google/delete", auth=False)
@@ -244,6 +252,11 @@ def verify_apple(token: str) -> dict:
     return claims
 
 
+def _has_method(conn, hid) -> bool:
+    """Does this company already sign in with a linked account (so a password is no longer needed)?"""
+    return conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid,)).fetchone() is not None
+
+
 def install_apple(api) -> None:
     h = api.h
 
@@ -251,6 +264,7 @@ def install_apple(api) -> None:
     def apple(conn, hid, form):
         """id_token from Sign in with Apple; for an unknown Apple account either `name` (new company) or
         `link_name` + `link_password` (an existing password company, once). Same answers as /auth/google."""
+        platform, verdict = store_proof.check(conn, form)
         claims = verify_apple((form.get("id_token") or "").strip())
         sub = str(claims["sub"])
         email = (claims.get("email") or "").lower() or None
@@ -278,22 +292,43 @@ def install_apple(api) -> None:
                 raise econ.GameError("banned", moderation.ban_text(ban))
             conn.execute("UPDATE players SET delete_at=NULL WHERE hID=?", (hid2,))
             p = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid2,)).fetchone()
+        store_proof.keep(conn, hid2, platform, verdict)
         return {"err": 0, "hID": hid2, "sid": h.make_sid(hid2), "created": created, "name": p[0] if p else ""}
+
+    @api.endpoint("/api/v1/auth/unlink")
+    def unlink(conn, hid, form):
+        """Removes one linked sign-in (google | apple). Only while another way to sign in remains: another
+        linked account, or a password (owner 2026-11-11). Relinking afterwards is allowed."""
+        provider = (form.get("provider") or "").strip()
+        if provider not in ("google", "apple"):
+            raise econ.GameError("bad_input", "Unknown sign-in method")
+        with econ.tx(conn):
+            rows = conn.execute("SELECT provider FROM auth_identities WHERE hid=?", (hid,)).fetchall()
+            if provider not in [r[0] for r in rows]:
+                raise econ.GameError("not_linked", "This sign-in is not linked to your company")
+            has_password = conn.execute("SELECT 1 FROM player_auth WHERE hid=?", (hid,)).fetchone() is not None
+            if len(rows) - 1 + (1 if has_password else 0) < 1:
+                raise econ.GameError("last_method", "Link another sign-in first; this is the only way in to your company.")
+            conn.execute("DELETE FROM auth_identities WHERE hid=? AND provider=?", (hid, provider))
+        return {"err": 0, "unlinked": provider}
 
     @api.endpoint("/api/v1/auth/apple/link")
     def apple_link(conn, hid, form):
         """A signed-in password company links its Apple account (same rule as Google: the password goes)."""
+        platform, verdict = store_proof.check(conn, form)
         claims = verify_apple((form.get("id_token") or "").strip())
         sub = str(claims["sub"])
         name = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
         with econ.tx(conn):
-            if conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid,)).fetchone():
-                raise econ.GameError("already_linked", "This company already signs in with another account")
+            if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND hid=?", (hid,)).fetchone():
+                raise econ.GameError("already_linked", "This company already signs in with Apple")
             if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=?", (sub,)).fetchone():
                 raise econ.GameError("apple_taken", "This Apple account already has a company")
-            if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
-                raise econ.GameError("wrong_password", "Wrong password.")
-            h.remove_password(conn, hid)
+            if not _has_method(conn, hid):                # the first link: the password is checked, then removed
+                if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
+                    raise econ.GameError("wrong_password", "Wrong password.")
+                h.remove_password(conn, hid)
             conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
                          "VALUES('apple',?,?,?,?)", (sub, hid, (claims.get("email") or "").lower() or None, econ.utcnow_iso()))
+        store_proof.keep(conn, hid, platform, verdict)
         return {"err": 0, "apple": True}

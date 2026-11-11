@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../branding.dart';
 import '../services/api_service.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import '../services/apple_auth.dart';
 import '../services/google_auth.dart';
 import '../services/play_games.dart';
 import '../services/storage_service.dart';
@@ -138,6 +140,36 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Sign in with Apple (iPhone and iPad): the same flow as Google; a new Apple account names its company.
+  Future<void> _apple() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final token = await AppleAuth.idToken();
+      if (token == null) {
+        setState(() => _loading = false);
+        return;
+      }
+      var r = await AppleAuth.signIn(token);
+      while (r.code == 'need_name' || r.code == 'name_taken' || r.code == 'invalid_name' || r.code == 'rate_limited') {
+        if (!mounted) return;
+        final name = await _chooseName(r.code == 'need_name' ? null : r.message);
+        if (name == null) {
+          setState(() => _loading = false);
+          return;
+        }
+        r = await AppleAuth.signIn(token, name: name);
+      }
+      if (!r.ok) {
+        setState(() { _error = r.message; _loading = false; });
+        return;
+      }
+      if (r.data['created'] == true && mounted) AppNotify.show(context, 'Welcome, ${r.data['name']}!');
+      await _enter(r.data['hID'] as String, r.data['sid'] as String);
+    } catch (e) {
+      setState(() { _error = AppleAuth.errorText(e); _loading = false; });
+    }
+  }
+
   /// A Google ID token (from the button or Play Games) into a company.
   Future<void> _withToken(String token) async {
     try {
@@ -202,6 +234,17 @@ class _LoginScreenState extends State<LoginScreen> {
         if (_error != null) ...[
           Text(_error!, style: const TextStyle(color: Colors.redAccent), textAlign: TextAlign.center),
           const SizedBox(height: 8),
+        ],
+        if (AppleAuth.enabled) ...[
+          SizedBox(
+            width: double.infinity,
+            child: SignInWithAppleButton(
+              onPressed: _loading ? () {} : () => _apple(),
+              style: SignInWithAppleButtonStyle.white,
+              borderRadius: const BorderRadius.all(Radius.circular(20)),
+            ),
+          ),
+          const SizedBox(height: 12),
         ],
         FilledButton.icon(
           onPressed: _loading ? null : _google,
@@ -269,7 +312,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  if (GoogleAuth.enabled && !_form) _googleOnly() else ...[
+                  if ((GoogleAuth.enabled || AppleAuth.enabled) && !_form) _googleOnly() else ...[
                   TextField(
                     controller: _ctrl,
                     autofocus: true,

@@ -377,6 +377,14 @@ def install(api) -> None:
                    for r in conn.execute("SELECT ts, reason, note, status, reporter_hid FROM reports WHERE target_hid=? "
                                          "ORDER BY id DESC LIMIT 50", (hid_,))]
         days = conn.execute("SELECT COUNT(*) FROM player_activity WHERE hid=?", (hid_,)).fetchone()[0]
+        # sign-in accounts: every way this company can get in, and what the store said at sign-in (owner 2026-11-11)
+        accounts = [{"provider": r[0], "email": r[1] or "", "subject": (r[2] or "")[:6] + "…", "since": r[3]}
+                    for r in conn.execute("SELECT provider, email, subject, created_at FROM auth_identities WHERE hid=? "
+                                          "ORDER BY created_at", (hid_,))]
+        if conn.execute("SELECT 1 FROM player_auth WHERE hid=?", (hid_,)).fetchone():
+            accounts.append({"provider": "password", "email": "", "subject": "", "since": None})
+        store = [{"platform": r[0], "verdict": r[1], "at": r[2]} for r in conn.execute(
+            "SELECT platform, verdict, checked_at FROM store_proofs WHERE hid=?", (hid_,))]
         col = lambda k: p[k] if k in keys else None
         return {"err": 0, "name": p["company_name"], "pid": form.get("pid"), "created": p["created_at"],
                 "credits": p["credits"], "invested": p["xp"], "country": col("country_code") or "",
@@ -385,7 +393,7 @@ def install(api) -> None:
                 "hexes": hexes, "daysPlayed": days, "ban": active_ban(conn, hid_), "reports": reports,
                 "integrity": None if not ig else {"ok": bool(ig["ok"]), "problems": ig["problems"],
                                                   "verdict": ig["verdict"], "at": ig["checked_at"]},
-                "devices": devices, "signals": signals, "log": log}
+                "devices": devices, "signals": signals, "log": log, "accounts": accounts, "store": store}
 
     @api.endpoint("/api/v1/mod/act", auth=False)
     @mod
