@@ -436,7 +436,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: Material(
         color: clear ? Colors.transparent : cs.surface,
-        elevation: clear ? 0 : 3,
+        elevation: 0,   // no shadow: it appeared and vanished with each tab switch (owner 2026-11-11)
         child: SafeArea(
           child: Padding(
             // full screen: Android's swipe-up gesture starts at the very edge; keep the tabs off it
