@@ -4,6 +4,7 @@ import '../branding.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/ios_push.dart';
+import '../services/game_center.dart';
 import '../models/player_provider.dart';
 import 'login_screen.dart';
 import 'legal_screen.dart';
@@ -48,6 +49,7 @@ class _SplashScreenState extends State<SplashScreen> {
     }
     context.read<PlayerProvider>().setPlayer(player, sid: sid);
     IosPush.start(sid);                                  // iPhone push (no-op on Android)
+    GameCenter.signIn();                                 // iPhone: Game Center (no-op on Android)
     _go(const GameScreen());
   }
 
