@@ -49,11 +49,10 @@ OPERATIONS = {
         "milk": (1, 100), "eggs": (1, 120), "wool": (2, 40), "honey": (2, 30),
         "beef": (2, 30), "pork": (2, 40), "chicken": (2, 50),
     }, None),
-    # owner 2026-11-10: sea fish come from the fish farm too, so every player can have them, wherever they live
-    # (the fishing port stays switched off: it would only serve players by the sea)
+    # owner 2026-11-10: sea fish come from the fish farm, so every player can have them, wherever they live.
+    # There is no fishing port (owner 2026-11-11: it was never buildable and would only serve players by the sea).
     "fish_farm": ("Fish farm", "any", {"carp": (2, 40), "trout": (2, 30), "sardines": (2, 60), "cod": (3, 30),
                                        "tuna": (3, 20)}, None),
-    "fishing_port": ("Fishing port", "water", {"sardines": (2, 60), "cod": (3, 30), "tuna": (3, 20)}, None),
     "solar_farm": ("Solar farm", "any", {"electricity": (2, None)}, None),
     "wind_farm": ("Wind farm", "any", {"electricity": (2, None)}, None),
 }

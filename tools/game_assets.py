@@ -51,7 +51,7 @@ def item_category(item: str) -> str:
     if item in raw:
         op = raw[item][0]
         return {"mine": "mineral", "oil_well": "mineral", "logging_camp": "forest", "farm": "crop",
-                "ranch": "ranch", "fish_farm": "fish", "fishing_port": "fish"}.get(op, "mineral")
+                "ranch": "ranch", "fish_farm": "fish"}.get(op, "mineral")
     if item == g.ENERGY or item == "fuel_rods":
         return "energy"
     if item in ("lumber", "wood_pellets", "paper", "books", "furniture"):

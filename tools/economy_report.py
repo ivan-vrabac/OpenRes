@@ -44,7 +44,6 @@ def main() -> None:
                 continue
             p(f"| {name} | {g.LANDS[land]} | {g.ITEM_NAMES[item]} | {tier} | {g.TIER_UNLOCK[tier]} | {rate} | "
               f"{fmt(g.PRICES[item])} | {fmt(g.hex_income(item))} | {fmt(g.hex_build_cost(item))} | {fmt(g.lease_cost(item))} |")
-    p("\nSea fishing (Fishing port) comes after the first release (needs the coastline map).\n")
 
     p("## Factories (inside the Campus)\n")
     p("Each level runs the batch below once more in parallel. Profit = value added per hour per level.\n")

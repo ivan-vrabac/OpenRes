@@ -145,8 +145,6 @@ GENTLE_OPS = {"farm", "ranch", "fish_farm"}
 GENTLE_MIN = 50
 GENTLE_SIZE_M = 1_200
 for _op, (_name, _land, _items, _unlock) in g.OPERATIONS.items():
-    if _land in ("water",):
-        continue                              # sea fishing: later
     for _item, (_tier, _rate) in _items.items():
         if _item == g.ENERGY or _item in _ITEMS:
             continue

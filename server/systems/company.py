@@ -581,8 +581,6 @@ def options_at(lat: float, lng: float) -> dict:
     here = world.at(lat, lng)
     out: dict[str, dict] = {}
     for op, (_n, _land, items, _u) in g.OPERATIONS.items():
-        if op == "fishing_port":
-            continue                                   # sea fishing: later
         for item in items:
             if item == g.ENERGY:
                 q = here["sun"] if op == "solar_farm" else here["wind"]
@@ -895,7 +893,7 @@ def install(api) -> None:
     def hex_build(conn, hid, form):
         lat, lng, plat, plng = build_spot(form)
         op, item = (form.get("op") or "").strip(), (form.get("item") or "").strip()
-        if op not in g.OPERATIONS or op == "fishing_port" or item not in g.OPERATIONS[op][2]:
+        if op not in g.OPERATIONS or item not in g.OPERATIONS[op][2]:
             raise econ.GameError("bad_input", "Unknown operation or product")
         with econ.tx(conn):
             travel_check(conn, hid, plat, plng)
@@ -1447,7 +1445,7 @@ def install_views(api) -> None:
                 "lands": {k: n for k, n in g.LANDS.items()},
                 # every product of a hex with its operation, tier and the Campus level that unlocks it
                 "raw": {item: {"op": op, "tier": tier, "unlock": g.TIER_UNLOCK[tier]}
-                        for op, (_n, _l, items, _u) in g.OPERATIONS.items() if op != "fishing_port"
+                        for op, (_n, _l, items, _u) in g.OPERATIONS.items()
                         for item, (tier, _r) in items.items()},
                 "education": [{"name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
                               for k, (n, b, _h, bk, c) in g.EDUCATION.items()],
