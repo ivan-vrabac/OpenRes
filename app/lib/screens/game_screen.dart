@@ -434,15 +434,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           ),
         ]),
       ),
-      // the colour fades (owner 2026-11-11: switching tabs flashed black while the bar went transparent)
-      bottomNavigationBar: TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: clear ? Colors.transparent : cs.surface),
-        duration: const Duration(milliseconds: 250),
-        builder: (_, color, child) => Material(
-          color: color,
-          elevation: clear ? 0 : 3,
-          child: child,
-        ),
+      bottomNavigationBar: Material(
+        color: clear ? Colors.transparent : cs.surface,
+        elevation: clear ? 0 : 3,
         child: SafeArea(
           child: Padding(
             // full screen: Android's swipe-up gesture starts at the very edge; keep the tabs off it
