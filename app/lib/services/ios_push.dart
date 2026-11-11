@@ -49,7 +49,6 @@ class IosPush {
       }
       final token = await fm.getToken();
       print('OpenResPush token: ${token == null ? 'none' : 'got one'}');
-      await _diag('token: ${token == null ? 'none' : 'ok'}');
       if (token != null) await _register(token);
       await fetch();
     } catch (e) {
