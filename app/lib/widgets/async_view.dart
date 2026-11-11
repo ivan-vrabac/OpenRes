@@ -185,12 +185,12 @@ class CreditsIcon extends StatelessWidget {
 }
 
 String fmtCredits(num v) {
-  if (!v.isFinite) return 'ꞓ${suffixed(v, 0)}';
+  if (!v.isFinite) return '${suffixed(v, 0)} credits';
   final a = v.abs();
   final s = a >= 1e6 ? suffixed(v, 2, from: 1e6)!
       : a >= 1e4 ? '${trimDec((v / 1e3).toStringAsFixed(1))}k'
       : v.round().toString();
-  return 'ꞓ$s';
+  return '$s credits';
 }
 
 String fmtQty(num v) {

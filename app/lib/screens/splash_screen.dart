@@ -16,6 +16,9 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  /// The server could not be reached: say so, with a button to try again, instead of spinning for ever.
+  bool _offline = false;
+
   @override
   void initState() {
     super.initState();
@@ -23,6 +26,12 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _init() async {
+    if (mounted && _offline) setState(() => _offline = false);
+    // no server answer for the terms, and none accepted before: nothing can go on yet
+    if (await Legal.load() == null && await Legal.accepted() == null) {
+      if (mounted) setState(() => _offline = true);
+      return;
+    }
     // terms of use + privacy policy: accepted for this version, or the app closes (owner 2026-10-25)
     if (!await Legal.ensure(context)) return;
     // Older installs stored only the player ID; they have no session and must sign in.
@@ -49,15 +58,24 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (Branding.logoAsset.isNotEmpty) ...[
           Image.asset(Branding.logoAsset, height: 96),
           const SizedBox(height: 16),
         ],
         Text(Branding.appTitle, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
         const SizedBox(height: 24),
-        const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-      ])),
+        if (!_offline) const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+        else ...[
+          const Text('Could not reach the server.', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16)),
+          const SizedBox(height: 6),
+          Text('Check your internet connection and try again.', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: Colors.white70)),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _init, child: const Text('Try again')),
+        ],
+      ]))),
     );
   }
 }

@@ -1181,8 +1181,8 @@ class _RenameDialogState extends State<_RenameDialog> {
           ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
           : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(cost == 0 ? 'Your first name change is free.'
-                  : 'This change costs ꞓ${fmtNum(cost)} (you have ꞓ${fmtNum(have)}). '
-                    'Every further change costs ꞓ${fmtNum(100000)} more.'),
+                  : 'This change costs ${fmtNum(cost)} credits (you have ${fmtNum(have)} credits). '
+                    'Every further change costs ${fmtNum(100000)} credits more.'),
               const SizedBox(height: 8),
               Text(_info?['rules'] as String? ?? '', style: TextStyle(fontSize: 12, color: AppColors.t60)),
               const SizedBox(height: 12),

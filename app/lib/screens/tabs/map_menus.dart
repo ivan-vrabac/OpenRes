@@ -135,7 +135,7 @@ extension _MapMenus on _MapTabState {
           if (maxR > 100)                    // at Campus 1 the survey is 100 m: nothing to choose
             Slider(value: radius, min: 100, max: maxR, divisions: ((maxR - 100) / 100).round().clamp(1, 100),
                 onChanged: (v) => set(() => radius = v)),
-          Text('Survey tax: ꞓ${fmtNum(_co.surveyTax(radius))}', style: TextStyle(color: AppColors.t70)),
+          Text('Survey tax: ${fmtNum(_co.surveyTax(radius))} credits', style: TextStyle(color: AppColors.t70)),
           const SizedBox(height: 8),
           Text('Your Campus allows up to ${maxR.round()} m: 100 m for every Campus level (5 km at Campus 50).',
               style: TextStyle(color: AppColors.t54, fontSize: 12)),

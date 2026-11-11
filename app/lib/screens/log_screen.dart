@@ -120,7 +120,7 @@ class _LogScreenState extends State<LogScreen> {
     );
   }
 
-  static String _c(dynamic v) => 'ꞓ${fmtFull((v as num?) ?? 0)}';
+  static String _c(dynamic v) => '${fmtFull((v as num?) ?? 0)} credits';
 
   static String _label(String t, Map<String, dynamic> d) {
     switch (t) {

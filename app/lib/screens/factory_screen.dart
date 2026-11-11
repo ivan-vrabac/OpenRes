@@ -305,12 +305,12 @@ class _FactoryScreenState extends State<FactoryScreen> {
                       ? (_busy ? null : (i) => act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i}))
                       : (i) => _tapRecipe(p, i, () => set(() {}))),
               const SizedBox(height: 8),
-              Text('Adds ꞓ${fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())} of value per hour',
+              Text('Adds ${fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())} credits of value per hour',
                   style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const SizedBox(height: 16),
               SlideToConfirm(
                 label: 'Upgrade to level ${level + 1}',
-                sublabel: 'ꞓ${fmtNum(cost)}',
+                sublabel: '${fmtNum(cost)} credits',
                 icon: Icons.upgrade,
                 height: 60,
                 radius: 14,
@@ -348,7 +348,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p['name'] as String, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
                   Text(locked ? 'Unlocks at Campus ${p['unlock']}'
-                      : 'Adds ꞓ${fmtNum((recipes.first['profitPerHour'] as num).round())} of value per hour at level 1',
+                      : 'Adds ${fmtNum((recipes.first['profitPerHour'] as num).round())} credits of value per hour at level 1',
                       style: TextStyle(fontSize: 12, color: locked ? Colors.orangeAccent : AppColors.t54)),
                 ])),
               ]),
@@ -358,7 +358,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
               if (!locked)
                 SlideToConfirm(
                   label: 'Build',
-                  sublabel: 'ꞓ${fmtNum(cost)}',
+                  sublabel: '${fmtNum(cost)} credits',
                   icon: Icons.construction,
                   height: 60,
                   radius: 14,

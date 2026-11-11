@@ -22,6 +22,7 @@ import '../../screens/settings_screen.dart' show kCloudOpacity,
     mapPanelOpacityNotifier;
 import '../../services/game_api.dart';
 import '../../services/location_service.dart';
+import '../../services/mock_guard.dart';
 import '../../widgets/live_location_layer.dart';
 import '../../widgets/glass.dart';
 import '../../widgets/slide_confirm.dart';
@@ -75,7 +76,6 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
   bool get _showCampuses => _showMines;      // one button for hexes and Campuses (owner 2026-10-31)
   bool _showMines    = true;
   bool _movingCampus = false;                // choosing the Campus's new place
-  bool _mockDetected = false;
   LocationGate? _gate;                       // null until known; the map opens only on ok
 
   /// Everything drawn on the map: hexes, Campuses, clouds.
@@ -329,16 +329,15 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
   void _onFix() {
     final f = LocationService.instance.fix.value;
     if (!mounted || f == null || _gate != LocationGate.ok) return;
-    // Google Play's reviewers test on emulators with simulated GPS: their account is exempt
-    if (f.mock && context.read<PlayerProvider>().player?.name != 'PlayReview') {
-      // the moderators get to know, once per app start (the server keeps one a 10 minutes anyway)
-      if (!_mockDetected) {
-        GameApi.call('/api/v1/signal', context.read<PlayerProvider>().sid,
-            {'kind': 'mock_gps', 'lat': f.pos.latitude, 'lng': f.pos.longitude});
-      }
-      setState(() => _mockDetected = true);
-      return;
+    // a simulated position locks the whole app once it is proven (MockGuard); the store reviewers may simulate
+    final name = context.read<PlayerProvider>().player?.name ?? '';
+    final locked = MockGuard.fix(mock: f.mock, reviewer: kReviewAccounts.contains(name));
+    if (locked) {
+      // the moderators get to know, once (the server keeps one every few minutes anyway)
+      GameApi.call('/api/v1/signal', context.read<PlayerProvider>().sid,
+          {'kind': 'mock_gps', 'lat': f.pos.latitude, 'lng': f.pos.longitude});
     }
+    if (MockGuard.detected.value) return;                 // nothing is applied while the lock is on
     // the dot and the camera move every frame (LiveLocationLayer); the game's position, which
     // loads markers and is sent with actions, at the chosen GPS interval
     final now = DateTime.now();
@@ -797,7 +796,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   : Center(child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                       CreditsIcon(size: 15, color: AppColors.t54),
                       const SizedBox(width: 3),
-                      Text('ꞓ${fmtNum(co.credits)}', style: TextStyle(fontSize: 12,
+                      Text('${fmtNum(co.credits)}', style: TextStyle(fontSize: 12,
                           color: co.credits < 0 ? Colors.redAccent : AppColors.t70,
                           fontWeight: co.credits < 0 ? FontWeight.bold : null)),
                     ]))))),
@@ -949,7 +948,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   // slide to survey (a safety switch: a stray tap can't spend credits; owner 2026-10-31)
                   return SlideToConfirm(
                     label: 'Survey here',
-                    sublabel: 'ꞓ${fmtNum(scanCost)}',
+                    sublabel: '${fmtNum(scanCost)} credits',
                     icon: Icons.satellite_alt,
                     enabled: !_scanning,
                     busy: _scanning,
@@ -1050,37 +1049,6 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
       // ── No precise location: no map ──
       if (_gate != LocationGate.ok) _gateScreen(),
 
-      // ── GPS mock/spoof blocker ──────────────────────────────────────────────
-      if (_mockDetected)
-        Positioned.fill(
-          child: Container(
-            color: Colors.black,
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.gps_off, color: Colors.redAccent, size: 64),
-                    SizedBox(height: 16),
-                    Text('Cheating Not Allowed',
-                        style: TextStyle(
-                            color: Colors.redAccent,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold)),
-                    SizedBox(height: 12),
-                    Text(
-                      'A GPS emulator or location spoofer has been detected.\n\n'
-                      'If you are not cheating, please clear the app cache or reinstall.',
-                      style: TextStyle(color: AppColors.t70, fontSize: 13),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
     ]);
   }
 

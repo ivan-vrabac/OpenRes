@@ -82,7 +82,7 @@ class _HexesTabState extends State<HexesTab> {
         Row(children: [
           Expanded(child: _stat('Hexes', fmtNum(all.length), Icons.hexagon_outlined)),
           const SizedBox(width: 8),
-          Expanded(child: _stat('Worth / hour', 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
+          Expanded(child: _stat('Worth / hour', '${fmtNum(value.round())} credits', Icons.trending_up)),
           const SizedBox(width: 8),
           Expanded(child: _stat('Resources', fmtNum(groups.length), Icons.category_outlined)),
         ]),
@@ -106,7 +106,7 @@ class _HexesTabState extends State<HexesTab> {
                 const SizedBox(height: 10),
                 SlideToConfirm(
                   label: 'Renew ${dueNow.length}',
-                  sublabel: 'ꞓ${fmtNum(dueCost)}',
+                  sublabel: '${fmtNum(dueCost)} credits',
                   icon: Icons.autorenew,
                   height: 56,
                   radius: 14,
@@ -280,20 +280,20 @@ class _HexGroupPageState extends State<_HexGroupPage> {
       bottomNavigationBar: !choosing ? null : SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('The hexes are given back and anyone can build there. You get ꞓ${fmtNum(refund)} back '
+          Text('The hexes are given back and anyone can build there. You get ${fmtNum(refund)} credits back '
               '(30 % of what is left of their leases).', textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           const SizedBox(height: 8),
           SlideToConfirm(
             label: 'Cancel ${chosen.length} lease${chosen.length == 1 ? '' : 's'}',
-            sublabel: '+ꞓ${fmtNum(refund)}',
+            sublabel: '+${fmtNum(refund)} credits',
             icon: Icons.delete_outline,
             height: 56,
             radius: 14,
             enabled: !_busy,
             busy: _busy,
             onConfirm: () => _call('/api/v3/hex/cancel', {'ids': chosen.map((m) => m.id).join(',')},
-                'Cancelled ${chosen.length} lease${chosen.length == 1 ? '' : 's'}: ꞓ${fmtNum(refund)} back')
+                'Cancelled ${chosen.length} lease${chosen.length == 1 ? '' : 's'}: ${fmtNum(refund)} credits back')
                 .then((_) { if (mounted) setState(_selected.clear); }),
           ),
         ]),
@@ -324,7 +324,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                       )
                     : SlideToConfirm(
                         label: 'Renew all ${renewable.length}',
-                        sublabel: 'ꞓ${fmtNum(cost)}',
+                        sublabel: '${fmtNum(cost)} credits',
                         icon: Icons.autorenew,
                         height: 56,
                         radius: 14,
@@ -423,7 +423,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                         : () => _call('/api/v3/hex/renew', {'ids': m.id}, 'Lease renewed: 90 days'),
                     icon: const Icon(Icons.autorenew, size: 16),
                     label: FittedBox(child: Text(m.renewInHours > 0 ? 'In ${m.renewInHours.ceil()} h'
-                        : 'Renew ꞓ${fmtNum(m.renewPrice)}')),
+                        : 'Renew ${fmtNum(m.renewPrice)} credits')),
                   )),
                   const SizedBox(width: 8),
                   Expanded(child: OutlinedButton.icon(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'services/mock_guard.dart';
 import 'branding.dart';
 import 'models/player_provider.dart';
 import 'screens/settings_screen.dart' show loadNumDecimalsPrefs, appThemeNotifier;
@@ -54,6 +55,32 @@ void main() async {
   );
 }
 
+/// The black "Cheating Not Allowed" screen: it takes every touch, so nothing underneath can be used.
+class _CheatingLock extends StatelessWidget {
+  const _CheatingLock();
+  @override
+  Widget build(BuildContext context) => AbsorbPointer(child: ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.gps_off, color: Colors.redAccent, size: 64),
+              const SizedBox(height: 16),
+              const Text('Cheating Not Allowed', textDirection: TextDirection.ltr,
+                  style: TextStyle(color: Colors.redAccent, fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              const Text(
+                'A GPS emulator or location spoofer has been detected.\n\n'
+                'Turn it off and the game opens again.',
+                textDirection: TextDirection.ltr, textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFB0B0B0), fontSize: 13)),
+            ]),
+          ),
+        ),
+      ));
+}
+
 class OpenResApp extends StatelessWidget {
   const OpenResApp({super.key});
 
@@ -105,7 +132,14 @@ class OpenResApp extends StatelessWidget {
                     ),
                   );
                 },
-                child: child ?? const SizedBox(),
+                child: Stack(children: [
+                  child ?? const SizedBox(),
+                  // the cheating lock covers the whole app, the tutorial included (owner 2026-11-11)
+                  Positioned.fill(child: ValueListenableBuilder<bool>(
+                    valueListenable: MockGuard.detected,
+                    builder: (_, on, __) => on ? const _CheatingLock() : const SizedBox.shrink(),
+                  )),
+                ]),
               ),
             ),
           ),

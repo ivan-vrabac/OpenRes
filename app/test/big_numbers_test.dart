@@ -19,14 +19,14 @@ void main() {
   test('negative numbers keep their suffix', () {
     expect(fmtNum(-5e9), '-5B');
     expect(fmtNum(-42), '-42');
-    expect(fmtCredits(-2.5e6), 'ꞓ-2.5M');
+    expect(fmtCredits(-2.5e6), '-2.5M credits');
   });
 
   test('credits and quantities', () {
-    expect(fmtCredits(9999), 'ꞓ9999');
-    expect(fmtCredits(12345), 'ꞓ12.3k');
-    expect(fmtCredits(3.2e12), 'ꞓ3.2T');
-    expect(fmtCredits(1.5e19), 'ꞓ15Qi');
+    expect(fmtCredits(9999), '9999 credits');
+    expect(fmtCredits(12345), '12.3k credits');
+    expect(fmtCredits(3.2e12), '3.2T credits');
+    expect(fmtCredits(1.5e19), '15Qi credits');
     expect(fmtQty(2.5), '2.5');
     expect(fmtQty(8e18), '8Qi');
   });
@@ -42,7 +42,7 @@ void main() {
   test('not a number or infinite: no crash', () {
     expect(fmtNum(double.infinity), '∞');
     expect(fmtNum(double.nan), '-');
-    expect(fmtCredits(double.negativeInfinity), 'ꞓ-∞');
+    expect(fmtCredits(double.negativeInfinity), '-∞ credits');
   });
 
   test('Tantalum-180m in mg, g, kg and t', () {

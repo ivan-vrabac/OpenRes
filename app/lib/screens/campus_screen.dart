@@ -603,7 +603,7 @@ class _CampusScreenState extends State<CampusScreen> {
 
     final tiles = <Widget>[
       ring(Icon(Icons.toll, size: 28, color: AppColors.t70), 'Credits', co.credits.toDouble(), credits,
-          'ꞓ${_whole(co.credits)} / ꞓ${_whole(credits, up: true)}'),
+          '${_whole(co.credits)} credits / ${_whole(credits, up: true)} credits'),
       for (final e in mats.entries)
         ring(GamePicture(itemPicture(e.key), width: 40, height: 40, fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.t38)),
@@ -1226,7 +1226,7 @@ Widget _levelCard(Company co, ColorScheme cs, Map<String, dynamic> l, int cur) {
           ),
         if (cost != null) ...[
           const SizedBox(height: 6),
-          Text('To reach it: ꞓ${fmtNum(cost['credits'] as num)}'
+          Text('To reach it: ${fmtNum(cost['credits'] as num)} credits'
               '${(cost['materials'] as Map).entries.map((e) => ', ${fmtNum(e.value as num)} ${co.itemName(e.key as String).toLowerCase()}').join()}'
               ', Central Storage level ${cost['storage']}',
               style: TextStyle(fontSize: 11, color: AppColors.t54)),
