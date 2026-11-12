@@ -597,6 +597,10 @@ async def auth_session(request: Request):
     from systems import identity
     with get_db() as conn:
         row = conn.execute("SELECT hID FROM players WHERE lower(company_name)=?", (canon,)).fetchone()
+        # owner 2026-11-12: only the two store reviewer accounts sign in with a name and password; every other
+        # company signs in with Google, Apple or Game Center, and no password is set, changed or reset for them
+        if not row or row["hID"] not in auth.LEGACY_HIDS:
+            return json_resp({"error": "use_google", "message": "Sign in with Google, Apple or Game Center."})
         created = False
         if row and conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (row["hID"],)).fetchone():
             return json_resp({"error": "use_google", "message": "This company signs in with Google."})
@@ -691,6 +695,8 @@ async def auth_change_password(request: Request):
     if not hid:
         return Response(content=b'{"error": "unauthorized", "message": "Please sign in again."}',
                         status_code=401, media_type="application/json")
+    # owner 2026-11-12: nobody changes a password in the app; the reviewer accounts keep the passwords set by the owner
+    return json_resp({"error": "not_available", "message": "Passwords cannot be changed in the app."})
     ip_key, hid_key = f"ip:{_client_ip(request)}", f"pw:{hid}"
     if auth.limiter.blocked(ip_key, hid_key):
         return Response(content=json.dumps({"error": "rate_limited",

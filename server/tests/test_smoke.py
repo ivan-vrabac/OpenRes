@@ -22,7 +22,19 @@ def unz(resp):
 
 @pytest.fixture(scope="module")
 def session():
-    r = client.post("/api/v1/auth/session", data={"name": "Test Company", "password": "secret123"})
+    import auth
+    from helpers import password_company
+
+    class _EveryCompany:
+        def __contains__(self, hid):
+            return True
+
+    real = auth.LEGACY_HIDS
+    auth.LEGACY_HIDS = _EveryCompany()  # module-wide: this fixture runs before the per-test patch
+    try:
+        r = password_company("Test Company", "secret123")
+    finally:
+        auth.LEGACY_HIDS = real
     assert r.status_code == 200, r.text
     return r.json()
 
