@@ -30,7 +30,7 @@ from . import integrity
 NONCE_S = 300
 APPLE_BUNDLE_IDS = [a.strip() for a in os.environ.get("APPLE_BUNDLE_IDS", "resources.vrabac.eu").split(",") if a.strip()]
 # the sandbox and Xcode environments are for testing only (TestFlight, a build run from Xcode)
-TEST_ENVIRONMENTS = {"Sandbox", "Xcode"}
+TEST_ENVIRONMENTS = {"Sandbox", "ProductionSandbox", "Xcode"}
 # Apple Root CA - G3 (https://www.apple.com/certificateauthority/AppleRootCA-G3.cer), sha-256 63:34:3A:BF:...
 APPLE_ROOT_G3_PEM = """-----BEGIN CERTIFICATE-----
 MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkGA1UEAwwS
@@ -176,11 +176,13 @@ def check_apple(conn, jws: str) -> dict:
     except Exception as ex:
         print(f"store proof (ios) rejected: {type(ex).__name__}", flush=True)
         raise _refuse("Sign-in needs the OpenRes app from the App Store.")
-    env = claims.get("environment")
+    # Apple names the install's environment "environment" in some transactions and "receiptType" in others
+    # (a TestFlight install reports ProductionSandbox); the value is read from whichever is there
+    env = claims.get("environment") or claims.get("receiptType")
     if claims.get("bundleId") not in APPLE_BUNDLE_IDS:
         raise _refuse("Sign-in needs the OpenRes app from the App Store.")
     if env != "Production" and not (env in TEST_ENVIRONMENTS and testing_allowed()):
-        print(f"store proof (ios) environment {env!r} refused", flush=True)
+        print(f"store proof (ios) environment {env!r} refused; claims: {sorted(claims)}", flush=True)
         raise _refuse("Sign-in needs the OpenRes app from the App Store.")
     return {"environment": env, "bundleId": claims.get("bundleId"), "appVersion": claims.get("appVersion")}
 
