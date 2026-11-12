@@ -3,6 +3,7 @@
 [![CI](https://github.com/ivan-vrabac/OpenRes/actions/workflows/ci.yml/badge.svg)](https://github.com/ivan-vrabac/OpenRes/actions/workflows/ci.yml)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 [![Get it on Google Play](https://img.shields.io/badge/Google%20Play-Get%20OpenRes-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=resources.vrabac.eu)
+[![Download on the App Store](https://img.shields.io/badge/App%20Store-Download%20OpenRes-0D96F6?logo=apple&logoColor=white)](https://apps.apple.com/us/app/openres-real-world-tycoon/id6833174501)
 
 A self-hostable location-based business game, with its source open for non-commercial use.
 You walk around the real world, survey for resources, lease hexes, run plants, grow your
@@ -20,7 +21,7 @@ Made by **Ivan Vrabac** ([COPYRIGHT.md](COPYRIGHT.md)).
 
 ## Support the project
 
-If you enjoy OpenRes, you can support me by buying the app on [Google Play](https://play.google.com/store/apps/details?id=resources.vrabac.eu).
+If you enjoy OpenRes, you can play it on [Google Play](https://play.google.com/store/apps/details?id=resources.vrabac.eu) or the [App Store](https://apps.apple.com/us/app/openres-real-world-tycoon/id6833174501).
 And if you like the code, a star on this repository helps more people find it.
 
 ## Quick start

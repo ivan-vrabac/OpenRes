@@ -858,12 +858,21 @@ def _get_fcm_token() -> str:
     except Exception:
         return ""
 
-def fcm_message(token: str) -> dict:
+def fcm_message(token: str, platform: str = "android") -> dict:
     """A push that only says "check now": the phone fetches the notification from its inbox, so
-    nothing is shown twice and the text doesn't pass through Google."""
-    return {"message": {"token": token, "data": {"poll": "1"}, "android": {"priority": "HIGH"}}}
+    nothing is shown twice and the text doesn't pass through Google. An iPhone gets a visible alert
+    with the same generic words (owner 2026-11-12): iOS shows nothing for a silent push, and the
+    details come from the inbox when the app is opened."""
+    msg = {"token": token, "data": {"poll": "1"}}
+    if platform == "ios":
+        msg["apns"] = {"headers": {"apns-priority": "10"},
+                       "payload": {"aps": {"alert": {"title": "OpenRes", "body": "You have a new notification"},
+                                           "sound": "default"}}}
+    else:
+        msg["android"] = {"priority": "HIGH"}
+    return {"message": msg}
 
-def _send_fcm(token: str) -> str:
+def _send_fcm(token: str, platform: str = "android") -> str:
     """Send one push through the FCM HTTP v1 API: "ok", "gone" (the phone no longer has this token)
     or "failed"."""
     bearer = _get_fcm_token()
@@ -872,7 +881,7 @@ def _send_fcm(token: str) -> str:
     import urllib.error
     import urllib.request
     url = f"https://fcm.googleapis.com/v1/projects/{_FIREBASE_PROJECT_ID}/messages:send"
-    req = urllib.request.Request(url, data=json.dumps(fcm_message(token)).encode("utf-8"), method="POST",
+    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform)).encode("utf-8"), method="POST",
                                  headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -884,9 +893,9 @@ def _send_fcm(token: str) -> str:
 
 def _push_to_player(conn, hid: str, title: str, body: str):
     """Wake every phone of a player (title and body stay in the inbox the phone fetches)."""
-    rows = conn.execute("SELECT token FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
+    rows = conn.execute("SELECT token, platform FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
     for row in rows:
-        if _send_fcm(row["token"]) == "gone":
+        if _send_fcm(row["token"], row["platform"] or "android") == "gone":
             conn.execute("DELETE FROM fcm_tokens WHERE hid=? AND token=?", (hid, row["token"]))
             conn.commit()
 
