@@ -13,24 +13,15 @@ void main() {
   final rnd = Random();
   final name = 'E2E ${List.generate(12, (_) => rnd.nextBool() ? '2' : '6').join()}';
 
-  test('register, sign in, fetch player, reject wrong password', () async {
-    expect((await ApiService.signIn(name, 'e2e-password')).error, isNotNull); // not registered yet
-    final created = await ApiService.signIn(name, 'e2e-password', register: true);
-    expect(created.error, isNull);
-    expect(created.created, isTrue);
-    expect((await ApiService.signIn(name, 'other-pass', register: true)).error, isNotNull); // taken
+  // owner 2026-11-12: players sign in with Google, Apple or Game Center only; a password sign-in is for the
+  // two store reviewer accounts, so for anyone else it is refused, and so is creating a company with one
+  test('password sign-in and registration are refused for players', () async {
+    final unknown = await ApiService.signIn(name, 'e2e-password');
+    expect(unknown.sid, isNull);
+    expect(unknown.error, isNotNull);
 
-    final again = await ApiService.signIn(name, 'e2e-password');
-    expect(again.hid, created.hid);
-    expect(again.created, isFalse);
-
-    final player = await ApiService.getPlayerData(again.sid!);
-    expect(player, isNotNull);
-    expect(player!.hid, created.hid);
-
-    final wrong = await ApiService.signIn(name, 'not-the-password');
-    expect(wrong.sid, isNull);
-    expect(wrong.error, isNotNull);
-
+    final register = await ApiService.signIn(name, 'e2e-password', register: true);
+    expect(register.sid, isNull);
+    expect(register.error, isNotNull);
   }, skip: _server.isEmpty ? 'set --dart-define=API_BASE_URL to run' : false);
 }

@@ -47,7 +47,8 @@ jobs:
           docker run -d --name srv -p 127.0.0.1:8000:8000 resources-server
           for i in $(seq 1 30); do curl -sf -X POST http://127.0.0.1:8000/api/game/ping && break; sleep 1; done
           curl -sf -X POST http://127.0.0.1:8000/api/v1/auth/session \
-               -d name=CI%20Co -d password=ci-password | grep -q '"sid"'
+               -d name=CI%20Co -d password=ci-password | grep -q 'use_google'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/docs)" = "404"
           docker exec srv python admin.py list-unprotected
       - if: failure()
         run: docker logs srv
