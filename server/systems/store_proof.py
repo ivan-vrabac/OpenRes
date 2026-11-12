@@ -201,8 +201,10 @@ def check(conn, form) -> tuple[str, dict]:
         if not proof:
             raise _refuse("Sign-in needs the OpenRes app from the App Store.")
         return platform, check_apple(conn, proof)
-    # no proof at all (the released Android build): refused only once one of the platforms is enforced
-    if android_enforced() or ios_enforced():
+    # no proof at all (the released Android build, which sends none): refused only once Android is enforced.
+    # An iPhone build always sends proof_platform=ios, so the iOS switch never needs to refuse here (owner 2026-11-12:
+    # with STORE_PROOF_IOS on, every Android sign-in without a proof was refused with the store message).
+    if android_enforced():
         raise _refuse("Sign-in needs the OpenRes app from Google Play or the App Store.")
     return "off", {}
 
