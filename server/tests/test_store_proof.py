@@ -148,6 +148,7 @@ def test_a_company_can_hold_two_sign_ins_and_unlink_keeps_one(monkeypatch):
     monkeypatch.setenv("STORE_PROOF", "off")
     monkeypatch.setattr(idt, "verify_google", lambda tok: {"sub": tok, "email": "g@example.com", "email_verified": True})
     r = call("/api/v1/auth/apple", "", id_token=_token(sub="two-a1"), name="Two Methods Co")
+    assert r.get("sid"), r   # shows the server reply if sign-in is refused
     sid = r["sid"]
     assert call("/api/v1/auth/google/link", sid, id_token="g-two-1")["err"] == 0
     # two methods: Apple can go
@@ -162,5 +163,6 @@ def test_the_only_method_cannot_be_unlinked_without_a_password(monkeypatch):
     _use_test_keys(monkeypatch)
     monkeypatch.setenv("STORE_PROOF", "off")
     r = call("/api/v1/auth/apple", "", id_token=_token(sub="only-a1"), name="Only Method Co")
+    assert r.get("sid"), r
     assert call("/api/v1/auth/unlink", r["sid"], provider="apple")["code"] == "last_method"
     assert call("/api/v1/auth/unlink", r["sid"], provider="google")["code"] == "not_linked"
