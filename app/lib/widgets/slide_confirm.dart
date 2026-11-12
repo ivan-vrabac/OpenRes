@@ -195,19 +195,15 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                   Positioned.fill(
                     child: Opacity(
                       opacity: (1 - t * 1.6).clamp(0.0, 1.0),
-                      child: widget.sublabel != null
-                          // a button with a cost: the cost alone, on the right, opposite the icon (owner 2026-11-12)
-                          ? Align(alignment: Alignment.centerRight, child: Padding(
-                              padding: EdgeInsets.only(right: widget.height * 0.5),
-                              child: Text(widget.sublabel!, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
-                                      color: look ? Colors.white : AppColors.t38,
-                                      shadows: look ? _shade : null))))
-                          : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                                 color: look ? Colors.white.withValues(alpha: 0.92) : AppColors.t38,
                                 shadows: look ? _shade : null)),
+                        if (widget.sublabel != null)
+                          Text(widget.sublabel!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 9.5, color: look ? Colors.white70 : Colors.white24,
+                                  shadows: look ? _shade : null)),
                       ]),
                     ),
                   ),
