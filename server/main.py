@@ -4,7 +4,8 @@ import auth
 import re
 import json, datetime, os, zlib, sqlite3, hashlib, uuid, base64, math, struct, threading
 
-app = FastAPI()
+# owner 2026-11-12: no public API page; the app and the store reviewers do not need it
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # All deployment settings come from the environment; see deploy/.env.example.
 DB_PATH = os.environ.get("DB_PATH", "/data/game.db")
 LOG_FILE = os.environ.get("LOG_FILE", "/logs/requests.log")
