@@ -59,8 +59,8 @@ def public_profile(conn, h, viewer_hid: str, target_hid: str) -> dict:
     st = conn.execute("SELECT * FROM co_state WHERE hid=?", (target_hid,)).fetchone()
     campus = st["campus_level"] if st else 0
     hexes = conn.execute("SELECT COUNT(*) FROM co_hexes WHERE hid=? AND op!='campus'", (target_hid,)).fetchone()[0]
-    value = sum(q * g.PRICES.get(i, 0) / (1000 if i == g.ENERGY else 1)
-                for i, q in co.income_per_hour(conn, target_hid, st).items()) if st else 0
+    from . import rankings as _rk
+    value = _rk.all_value(conn, target_hid)          # owner 2026-11-13: the same number as the Output board
     ta = conn.execute("SELECT produced FROM co_luxury WHERE hid=?", (target_hid,)).fetchone() \
         if _has_table(conn, "co_luxury") else None
     ta_mg = ta[0] if ta else 0.0

@@ -1459,10 +1459,16 @@ def install_views(api) -> None:
         """The biggest Campus of every country, for the map zoomed far out (owner 2026-10-30). At most one pin
         per country and one for all of international waters (owner 2026-11-06): the country is where the Campus
         stands (campus_cc; looked up from its place if not saved yet)."""
+        # owner 2026-11-13: the same order as the Campus board (level, score, activity, older company); score 0 is out
+        from . import rankings
+        info = {r["hid"]: r for r in conn.execute(
+            "SELECT c.hid, c.campus_level, c.campus_lat, c.campus_lng, c.campus_cc, p.company_name "
+            "FROM co_state c JOIN players p ON p.hID=c.hid WHERE c.campus_level>0 AND c.campus_lat IS NOT NULL")}
         best = {}
-        for r in conn.execute("SELECT c.hid, c.campus_level, c.campus_lat, c.campus_lng, c.campus_cc, p.company_name "
-                              "FROM co_state c JOIN players p ON p.hID=c.hid WHERE c.campus_level>0 "
-                              "AND c.campus_lat IS NOT NULL ORDER BY c.campus_level DESC, p.xp DESC, p.created_at, c.hid"):
+        for _lvl, _act, cid, _lvl2 in rankings.campus_rows(conn):
+            r = info.get(cid)
+            if r is None:
+                continue
             cc = r["campus_cc"] or countries.country_at(r["campus_lat"], r["campus_lng"])
             if cc not in best:
                 best[cc] = {"country": cc, "own": r["hid"] == hid, "level": r["campus_level"], "lat": r["campus_lat"],

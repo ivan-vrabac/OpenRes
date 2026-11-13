@@ -443,7 +443,7 @@ class _ResourceBoardState extends _BoardState<_ResourceBoard> {
           controls(),
           if (all) _note('Everything a company makes in an hour (hexes and plants), valued at market prices.'),
           // owner 2026-11-07: just what they make; hexes and levels are on the company's profile
-          _infoRow('', all ? 'Value / h' : 'Output / h'),
+          _infoRow('', 'Value / h'),
           ]));
     });
   }
