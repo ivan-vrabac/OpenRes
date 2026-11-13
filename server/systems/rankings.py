@@ -3,9 +3,10 @@
   overall    company value x activity. Value = credits + Central Storage at prices + what was invested, less the
              start credits (a new company starts at 0),
              for good (Campus, plants, storage, hexes, education: the players.xp column counts exactly
-             those credits). Activity = share of days played (the last 100 days), so a company that
-             stops playing slides down instead of staying on top for ever.
-  campus     Campus level; at the same level the more active company first, then the older one.
+             those credits). Activity = share of days played (the last 30 days), so a company that
+             stops playing slides down, and at score 0 it is hidden from every board.
+  campus     Campus level, then score (the overall points, activity already in them), then activity, then the older
+             company (owner 2026-11-13). Score 0 is hidden.
   hexes      hexes held now (leases run out when a company stops renewing, so it stays current).
   countries  the overall scores of every company of a country added up.
   tantalum   Tantalum-180m put into dark matter research (the endgame).
@@ -31,7 +32,7 @@ from . import production
 CACHE_S = 300
 MAX_ROWS = 100_000      # computed boards are cached in full and paged
 TOP = 100               # owner 2026-11-06: every board shows its top 100, no pages, and your own row
-ACTIVITY_DAYS = 100
+ACTIVITY_DAYS = 30      # owner 2026-11-13: activity over the last 30 days (was 100)
 
 
 class _Cache:
@@ -106,7 +107,7 @@ def activity_of(conn) -> dict:
     out = {}
     for hid, created in conn.execute("SELECT hID, created_at FROM players"):
         try:
-            age = max(1, (now - datetime.datetime.fromisoformat(created)).days)
+            age = max(1, (now - datetime.datetime.fromisoformat(created)).days + 1)   # the creation day counts
         except (TypeError, ValueError):
             age = 1
         out[hid] = min(1.0, act_all.get(hid, 0) / age if age < ACTIVITY_DAYS else act_100.get(hid, 0) / ACTIVITY_DAYS)
@@ -141,19 +142,24 @@ def _overall(conn):
     vals = company_values(conn)
     rows = [(round(v * act.get(hid, 0)), round(act.get(hid, 0) * 100), hid, round(v), cc or "")
             for hid, cc in conn.execute("SELECT hID, country_code FROM players") for v in (vals.get(hid, 0),)]
+    rows = [r for r in rows if r[0] > 0]          # owner 2026-11-13: score 0 is hidden from every board
     rows.sort(key=lambda x: -x[0])
     return rows
 
 
 def campus_rows(conn):
-    """(score, activity %, hid, campus level), best first. Owner 2026-11-06: the level decides; activity only
-    orders companies at the same level, then the older company first. The score is the level."""
-    act = activity_of(conn)
-    rows = [(lvl, round(act.get(hid, 0) * 100), hid, lvl, created or "")
-            for hid, lvl, created in conn.execute("SELECT c.hid, c.campus_level, p.created_at FROM co_state c "
-                                                  "JOIN players p ON p.hID=c.hid WHERE c.campus_level > 0")]
-    rows.sort(key=lambda x: (-x[3], -act.get(x[2], 0), x[4]))
-    return [r[:4] for r in rows]
+    """(level, activity %, hid, level), best first. Owner 2026-11-13: Campus level, then score (the overall points,
+    which already include activity), then activity, then the older company. Score 0 is hidden."""
+    score = {r[2]: (r[0], r[1]) for r in overall_rows(conn)}
+    rows = []
+    for hid, lvl, created in conn.execute("SELECT c.hid, c.campus_level, p.created_at FROM co_state c "
+                                          "JOIN players p ON p.hID=c.hid WHERE c.campus_level > 0"):
+        if hid not in score:
+            continue
+        pts, act_pct = score[hid]
+        rows.append((lvl, pts, act_pct, hid, created or ""))
+    rows.sort(key=lambda x: (-x[0], -x[1], -x[2], x[4]))
+    return [(r[0], r[2], r[3], r[0]) for r in rows]
 
 
 # The hex boards add up in the database per (company, operation, item) on idx_co_hexes_agg: a hex's output is
