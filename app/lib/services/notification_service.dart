@@ -6,11 +6,13 @@ import '../l10n/app_global.dart';
 /// The phone's notification channel (game alerts come from the server: systems/notify.py, fetched by
 /// the background worker; the 1.2.3 mine and warehouse alerts the phone scheduled itself are gone).
 class NotificationService {
+  // A new channel id: Android keeps the importance of a channel that already exists on the phone.
+  static const _channelId = 'openres_alerts';
   static final _androidChannel = AndroidNotificationChannel(
-    'openres_game',
+    _channelId,
     Branding.appName,
     description: tr.gameAlerts,
-    importance: Importance.defaultImportance,
+    importance: Importance.high,
   );
 
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -34,6 +36,8 @@ class NotificationService {
   static Future<void> showNow(int id, String title, String body) async {
     try {
       await _plugin.show(id: id, title: title, body: body, notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(_channelId, 'OpenRes',
+              importance: Importance.high, priority: Priority.high, icon: 'ic_notification'),
           iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true)));
     } catch (_) {}
   }

@@ -69,7 +69,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   // owner 2026-11-13: the first screen opens only when the game's pictures are in memory (no blank frames)
   Future<void> _go(Widget screen) async {
-    await (_picturesReady ?? Future<void>.value()).timeout(const Duration(seconds: 25), onTimeout: () {});
+    // at most 3 seconds (owner 2026-11-14): pictures still loading after that appear as they finish
+    await (_picturesReady ?? Future<void>.value()).timeout(const Duration(seconds: 3), onTimeout: () {});
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => screen));

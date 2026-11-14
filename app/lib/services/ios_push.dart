@@ -59,7 +59,8 @@ class IosPush {
   static Future<void> _register(String token) async {
     final sid = _sid;
     if (sid == null) return;
-    await ApiService.registerFcmToken(sid, token, platform: 'ios');
+    // The server sends a visible alert to 'ios' tokens and a high-priority wake-up to 'android' ones.
+    await ApiService.registerFcmToken(sid, token, platform: Platform.isIOS ? 'ios' : 'android');
   }
 
   /// The inbox since the last time: each new notification is shown on the phone. The first fetch only
