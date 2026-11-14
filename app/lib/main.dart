@@ -41,9 +41,17 @@ Widget _failedPage(FlutterErrorDetails details) => GestureDetector(
 
 /// Preloads the game pictures again when the phone wakes up or Android trims memory (owner 2026-11-13).
 class _PreloadObserver with WidgetsBindingObserver {
+  // only a real return from the background reloads the pictures: the first start also reports "resumed",
+  // and that reload covered the whole screen with the loading screen on top of the start (owner 2026-11-14)
+  bool _wentToBackground = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _again();
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _wentToBackground = true;
+    if (state == AppLifecycleState.resumed && _wentToBackground) {
+      _wentToBackground = false;
+      _again();
+    }
   }
 
   @override
