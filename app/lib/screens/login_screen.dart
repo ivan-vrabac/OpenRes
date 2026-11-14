@@ -12,6 +12,7 @@ import '../services/game_center.dart';
 import '../services/google_auth.dart';
 import '../services/play_games.dart';
 import '../services/storage_service.dart';
+import '../models/player.dart';
 import '../models/player_provider.dart';
 import 'game_screen.dart';
 
@@ -119,13 +120,18 @@ class _LoginScreenState extends State<LoginScreen> {
     IosPush.start(sid);                                  // iPhone push (no-op on Android)
     GameCenter.signIn();                                 // iPhone: Game Center (no-op on Android)
     await AppAttest.attestOnce(sid);                      // the device key before the first game request (owner 2026-11-14)
-    final player = await ApiService.getPlayerData(sid);
-    if (!mounted) return;
+    // the spinner stays while the company data is fetched again: a refused or failed request is tried again
+    Player? player;
+    for (var attempt = 0; attempt < 5 && player == null; attempt++) {
+      player = await ApiService.getPlayerData(sid);
+      if (player == null) await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted) return;
+    }
     if (player == null) {
-      // no company data: the game must not open empty; the player signs in again (owner 2026-11-14)
       setState(() { _loading = false; _error = context.l10n.couldNotReachTheServer; });
       return;
     }
+    if (!mounted) return;
     context.read<PlayerProvider>().setPlayer(player, sid: sid);
     if (deletionCancelled) {
       AppNotify.show(context, context.l10n.welcomeBackTheDeletionOfYour);
