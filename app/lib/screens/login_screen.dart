@@ -121,9 +121,12 @@ class _LoginScreenState extends State<LoginScreen> {
     await AppAttest.attestOnce(sid);                      // the device key before the first game request (owner 2026-11-14)
     final player = await ApiService.getPlayerData(sid);
     if (!mounted) return;
-    if (player != null) {
-      context.read<PlayerProvider>().setPlayer(player, sid: sid);
+    if (player == null) {
+      // no company data: the game must not open empty; the player signs in again (owner 2026-11-14)
+      setState(() { _loading = false; _error = context.l10n.couldNotReachTheServer; });
+      return;
     }
+    context.read<PlayerProvider>().setPlayer(player, sid: sid);
     if (deletionCancelled) {
       AppNotify.show(context, context.l10n.welcomeBackTheDeletionOfYour);
     }
