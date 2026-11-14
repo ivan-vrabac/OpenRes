@@ -9,6 +9,7 @@ the result like the legacy endpoints (zlib JSON).
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sqlite3
 import threading
@@ -150,6 +151,15 @@ class Api:
                                 integrity.refuse_locked(conn, hid, path)
                             if path in integrity.GUARDED:
                                 integrity.require(conn, hid)
+                            if hid and "assertion" in form:           # the iPhone's signed request (owner 2026-11-14)
+                                from . import app_attest
+                                signed_ok = app_attest.check_request(conn, hid, path, form,
+                                                                     os.environ.get("APP_ATTEST_APP_ID", "").strip())
+                                if not signed_ok:
+                                    logging.getLogger("appattest").warning("signature refused: %s", path)
+                                    if os.environ.get("APP_ATTEST_ENFORCE", "off").strip().lower() == "on":
+                                        raise econ.GameError("assertion", "This copy of the app could not be verified.",
+                                                             key="app_attest_failed")
                             out = fn(conn, hid, form)
                             if conn.in_transaction:
                                 conn.commit()

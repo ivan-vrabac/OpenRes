@@ -257,3 +257,30 @@ def store_key(conn, hid: str, key_id: str, point: bytes, created: str) -> None:
 def keys_of(conn, hid: str) -> list:
     ensure_schema(conn)
     return conn.execute("SELECT key_id FROM app_attest_keys WHERE hid=?", (hid,)).fetchall()
+
+
+# ── a signed request ────────────────────────────────────────────────────────────────────────
+
+def request_data(path: str, form: dict) -> bytes:
+    """What the phone signs for a request: the path and the request's fields, in a fixed order (the same on both
+    sides). The signature fields themselves are not part of it."""
+    keys = sorted(k for k in form if k not in ("assertion", "assertion_key"))
+    return (path + "\n" + "&".join(f"{k}={form[k]}" for k in keys)).encode()
+
+
+def check_request(conn, hid: str, path: str, form: dict, app_id: str) -> bool:
+    """True when the request carries a valid signature of one of the company's device keys (and its counter goes up).
+    Returns False when the signature is missing or wrong; the caller decides whether that refuses the request."""
+    key_id = form.get("assertion_key", "")
+    keys = {k: (point, counter) for k, point, counter in keys_for_checks(conn, hid)}
+    if key_id not in keys:
+        return False
+    point, counter = keys[key_id]
+    try:
+        import base64
+        assertion = base64.b64decode(form.get("assertion", ""))
+        new_counter = verify_assertion(assertion, request_data(path, form), point, app_id, counter)
+    except (AttestError, ValueError, TypeError):
+        return False
+    set_counter(conn, key_id, new_counter)
+    return True

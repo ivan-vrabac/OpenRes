@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../constants.dart';
 import '../l10n/server_text.dart';
 import '../l10n/app_global.dart';
+import 'app_attest.dart';
 import 'storage_service.dart';
 
 /// Result of a call to one of the newer system endpoints (`/api/v1/...`).
@@ -36,6 +37,17 @@ class GameApi {
       params.forEach((k, v) {
         if (v != null) body[k] = v.toString();
       });
+      // iPhone: the request is signed with the phone's App Attest key (owner 2026-11-14); the server checks it
+      final keyId = await AppAttest.keyId();
+      if (keyId != null) {
+        final keys = body.keys.toList()..sort();
+        final data = utf8.encode('$path\n${keys.map((k) => '$k=${body[k]}').join('&')}');
+        final sig = await AppAttest.assertion(keyId, base64Url.encode(data));
+        if (sig != null) {
+          body['assertion'] = sig;
+          body['assertion_key'] = keyId;
+        }
+      }
       final r = await http
           .post(Uri.parse('$kBaseUrl$path'), body: body)
           .timeout(const Duration(seconds: 20));

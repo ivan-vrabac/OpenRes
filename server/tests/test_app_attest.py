@@ -174,3 +174,23 @@ def test_assertion_from_another_key_is_refused():
     with pytest.raises(aa.AttestError) as e:
         aa.verify_assertion(doc, b"request", point, APP, last_counter=0)
     assert str(e.value) == "signature"
+
+
+def test_signed_request_is_checked_and_counted():
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    key = ec.generate_private_key(ec.SECP256R1())
+    point = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    key_id = "KEYID"
+    aa.store_key(conn, "h1", key_id, point, "2026-11-14")
+    form = {"sid": "s", "item": "wheat"}
+    data = aa.request_data("/api/v1/market/order", form)
+    auth = hashlib.sha256(APP.encode()).digest() + b"\x01" + struct.pack(">I", 1)
+    sig = key.sign(auth + hashlib.sha256(data).digest(), ec.ECDSA(hashes.SHA256()))
+    doc = _cbor_map([(_cbor_text("signature"), _cbor_bytes(sig)), (_cbor_text("authenticatorData"), _cbor_bytes(auth))])
+    signed = dict(form, assertion=base64.b64encode(doc).decode(), assertion_key=key_id)
+    assert aa.check_request(conn, "h1", "/api/v1/market/order", signed, APP) is True
+    assert aa.check_request(conn, "h1", "/api/v1/market/order", signed, APP) is False      # the same counter again
+    tampered = dict(signed, item="gold")
+    assert aa.check_request(conn, "h1", "/api/v1/market/order", tampered, APP) is False
+    assert aa.check_request(conn, "h2", "/api/v1/market/order", signed, APP) is False      # another company

@@ -12,6 +12,9 @@ class AppAttest {
   static const _channel = MethodChannel('openres/app_attest');
   static const _prefKey = 'app_attest_key_id';
 
+  /// The key this phone attested, or null (not an iPhone, or not attested yet).
+  static Future<String?> keyId() async => (await SharedPreferences.getInstance()).getString(_prefKey);
+
   /// The device key's signature for one request's data (base64), or null when App Attest is not there.
   /// The server checks it with the key's counter, so a copied request can't be sent again (owner 2026-11-14).
   static Future<String?> assertion(String keyId, String clientData) async {
