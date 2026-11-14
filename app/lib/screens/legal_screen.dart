@@ -8,6 +8,7 @@ import '../widgets/popups.dart';
 import '../l10n/l10n_ext.dart';
 import '../l10n/app_global.dart';
 import '../l10n/language_sheet.dart';
+import '../l10n/app_language.dart';
 import '../l10n/server_text.dart';
 
 /// Terms of use and privacy policy (owner 2026-10-25). The texts come from the server
@@ -148,38 +149,26 @@ String _fill(String text, Map<String, String> v) => text
     .replaceAll('{contact}', v['contact'] ?? '');
 
 class _LegalPaneState extends State<LegalPane> {
-  late final Future<String?> _translation = Legal.translated(widget.kind);
-  bool _english = false;
-
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: _translation,
-      builder: (context, snap) {
-        final tr = snap.data == null ? null : _fill(snap.data!, widget.values);
-        final showEnglish = _english || tr == null;
-        return Column(children: [
-          if (tr != null)
+    // the text is fetched again whenever the language changes (owner 2026-11-14)
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: appLocale,
+      builder: (_, __, ___) => FutureBuilder<String?>(
+        key: ValueKey(ServerText.code),
+        future: Legal.translated(widget.kind),
+        builder: (context, snap) {
+          final tr = snap.data == null ? null : _fill(snap.data!, widget.values);
+          return Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: false, label: Text(context.l10n.legalYourLanguage)),
-                  ButtonSegment(value: true, label: Text(context.l10n.legalEnglish)),
-                ],
-                selected: {showEnglish},
-                onSelectionChanged: (s) => setState(() => _english = s.first),
-              ),
+              child: Text(context.l10n.legalEnglishNotice,
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(context.l10n.legalEnglishNotice,
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
-          ),
-          Expanded(child: LegalText(showEnglish ? widget.english : tr)),
-        ]);
-      },
+            Expanded(child: LegalText(tr ?? widget.english)),
+          ]);
+        },
+      ),
     );
   }
 }
