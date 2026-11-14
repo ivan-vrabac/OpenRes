@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import '../branding.dart';
@@ -66,8 +65,6 @@ Future<void> rewarmGamePictures(BuildContext context) async {
 
 const _group = 24;   // pictures loaded at the same time
 
-/// The pictures that did not finish in time (their names are kept on the phone for a check).
-final stuckPictures = <String>[];
 
 /// The large plant copies (Production's cards): a group at a time, in the background, so the start does not wait.
 Future<void> _loadBigPlants(List<(String, ImageProvider)> jobs, BuildContext context) async {
@@ -78,13 +75,7 @@ Future<void> _loadBigPlants(List<(String, ImageProvider)> jobs, BuildContext con
 
 /// One picture, but never longer than 3 seconds: a picture that does not finish must not hold up the others.
 Future<void> _pinOrSkip(String path, ImageProvider provider, BuildContext context) async {
-  final done = await pinPicture(provider, context).timeout(const Duration(seconds: 3), onTimeout: () {
-    stuckPictures.add(path);
-  }).then((_) => true, onError: (_) => true);
-  if (!done) stuckPictures.add(path);
-  if (stuckPictures.isNotEmpty) {
-    SharedPreferences.getInstance().then((p) => p.setString('startup_stuck', stuckPictures.join(' ')));
-  }
+  await pinPicture(provider, context).timeout(const Duration(seconds: 3), onTimeout: () {}).catchError((_) {});
 }
 
 Future<void> warmGamePictures(BuildContext context) async {

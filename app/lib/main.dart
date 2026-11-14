@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'services/mock_guard.dart';
 import 'widgets/picture_cache.dart';
@@ -64,16 +63,6 @@ class _PreloadObserver with WidgetsBindingObserver {
 }
 
 void main() async {
-  final clock = Stopwatch()..start();
-  final marks = <String>[];
-  Future<void> mark(String step) async {
-    marks.add('$step ${clock.elapsedMilliseconds} ms');
-    // TEST BUILD (2026-11-14): kept on the phone, from the app's start
-    final p = await SharedPreferences.getInstance();
-    await p.setString('startup_main', marks.join(' | '));
-  }
-  WidgetsFlutterBinding.ensureInitialized();
-  await mark('binding');
   WidgetsBinding.instance.addObserver(_PreloadObserver());
   // no limit on how many pictures are kept (owner 2026-11-06), only on their memory: the cache's 100 MB cap
   // (0 would mean no cache, so "no limit" is a number it never reaches)
@@ -81,17 +70,13 @@ void main() async {
   PaintingBinding.instance.imageCache.maximumSizeBytes = 200 << 20;   // owner 2026-11-13: 200 MB, the pinned pictures plus the map tiles
   if (kReleaseMode) ErrorWidget.builder = _failedPage;
   await loadNumDecimalsPrefs();
-  await mark('numbers');
   try {
     await NotificationService.init();
   } catch (_) {
     // notifications are never a reason for the game not to start
   }
-  await mark('notifications');
   await UiLook.load();                        // glass or classic panels, top bar shown
-  await mark('look');
   await ScreenMode.load();                    // full screen (Settings › Full screen)
-  await mark('screen');
   runApp(
     ChangeNotifierProvider(
       create: (_) => PlayerProvider(),
