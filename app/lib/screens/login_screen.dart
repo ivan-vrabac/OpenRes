@@ -6,6 +6,7 @@ import '../branding.dart';
 import '../services/api_service.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../services/apple_auth.dart';
+import '../services/app_attest.dart';
 import '../services/ios_push.dart';
 import '../services/game_center.dart';
 import '../services/google_auth.dart';
@@ -117,6 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await StorageService.saveSignedOut(false);
     IosPush.start(sid);                                  // iPhone push (no-op on Android)
     GameCenter.signIn();                                 // iPhone: Game Center (no-op on Android)
+    await AppAttest.attestOnce(sid);                      // the device key before the first game request (owner 2026-11-14)
     final player = await ApiService.getPlayerData(sid);
     if (!mounted) return;
     if (player != null) {

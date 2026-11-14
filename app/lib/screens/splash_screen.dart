@@ -54,6 +54,8 @@ class _SplashScreenState extends State<SplashScreen> {
       _go(const LoginScreen());
       return;
     }
+    // the device key first: the server refuses a request without it once the company has one (owner 2026-11-14)
+    await AppAttest.attestOnce(sid);
     final player = await ApiService.getPlayerData(sid);
     if (player == null || !mounted) {
       _go(const LoginScreen());
@@ -61,7 +63,6 @@ class _SplashScreenState extends State<SplashScreen> {
     }
     context.read<PlayerProvider>().setPlayer(player, sid: sid);
     IosPush.start(sid);                                  // iPhone push (no-op on Android)
-    await AppAttest.attestOnce(sid);                        // iPhone: the genuine app on a real phone (once; no-op on Android)
     GameCenter.signIn();                                 // iPhone: Game Center (no-op on Android)
     _go(GameScreen(openMore: widget.openMore));
   }
