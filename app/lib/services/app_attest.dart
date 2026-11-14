@@ -17,17 +17,31 @@ class AppAttest {
 
   /// The device key's signature for one request's data (base64), or null when App Attest is not there.
   /// The server checks it with the key's counter, so a copied request can't be sent again (owner 2026-11-14).
-  static Future<String?> assertion(String keyId, String clientData) async {
+  // One signature at a time: the phone's signing service refused overlapping requests, and those went out unsigned
+  // (owner 2026-11-14). A failed signature is tried once more.
+  static Future<void> _queue = Future<void>.value();
+
+  static Future<String?> assertion(String keyId, String clientData) {
+    final result = _queue.then((_) => _signOnce(keyId, clientData));
+    _queue = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  static Future<String?> _signOnce(String keyId, String clientData) async {
     if (!Platform.isIOS) return null;
-    try {
-      return await _channel.invokeMethod<String>('assert', {'keyId': keyId, 'clientData': clientData});
-    } catch (e) {
-      // TEST (2026-11-14): the last error is kept on the phone for a check
+    for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        (await SharedPreferences.getInstance()).setString('attest_last_error', 'assert: $e');
-      } catch (_) {}
-      return null;
+        final sig = await _channel.invokeMethod<String>('assert', {'keyId': keyId, 'clientData': clientData});
+        if (sig != null) return sig;
+      } catch (e) {
+        // TEST (2026-11-14): the last error is kept on the phone for a check
+        try {
+          (await SharedPreferences.getInstance()).setString('attest_last_error', 'assert: $e');
+        } catch (_) {}
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     }
+    return null;
   }
 
   static Future<void> attestOnce(String sid) async {
