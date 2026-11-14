@@ -7,6 +7,7 @@ from pathlib import Path
 
 _T = json.loads(Path(__file__).with_name("notify_texts.json").read_text(encoding="utf8"))
 SUPPORTED = set(_T)
+_G = json.loads(Path(__file__).with_name("glossary_terms.json").read_text(encoding="utf8"))
 _PLURAL = re.compile(r"^\{count, plural, =1\{(.*?)\} other\{(.*)\}\}$", re.S)
 
 
@@ -14,7 +15,16 @@ def lang_for(code: str) -> str:
     return code if code in SUPPORTED else "en"
 
 
+def term(lang: str, section: str, key: str) -> str:
+    """A game name (item or education step) in the player's language, English when there is none."""
+    return _G.get(lang, {}).get(section, {}).get(key) or _G["en"].get(section, {}).get(key) or key
+
+
 def render(lang: str, key: str, **params) -> str:
+    if "item_key" in params:
+        params["item"] = term(lang, "items", params.pop("item_key"))
+    if "education_id" in params:
+        params["education"] = term(lang, "education", str(params.pop("education_id")))
     text = _T.get(lang, {}).get(key) or _T["en"][key]
     m = _PLURAL.match(text)
     if m:

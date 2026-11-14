@@ -238,7 +238,7 @@ def install(api) -> None:
             econ.credit(conn, o["hid"], max(0, round(new_escrow)), "market_escrow_rest", o["id"])
             conn.execute("UPDATE market_orders SET qty_open=0, escrow=0, status='filled' WHERE id=?", (o["id"],))
             later.append((o["hid"], "order_filled", "notifBuyOrderFilledTitle", "notifBuyOrderFilledBody",
-                          {"quantity": f"{int(o['qty_total']):,}", "item": g.ITEM_NAMES[o['item']].lower()}))
+                          {"quantity": f"{int(o['qty_total']):,}", "item_key": o["item"]}))
         else:
             conn.execute("UPDATE market_orders SET qty_open=?, escrow=? WHERE id=?", (new_open, new_escrow, o["id"]))
         record(conn, "player", o["item"], qty, o["price"], o["hid"], seller_hid, tax + sales_tax, buy_order=o["id"],

@@ -99,7 +99,7 @@ def due(conn, now) -> list:
     for r in conn.execute("SELECT id, hid, to_step FROM co_education WHERE finish_at<=? AND finish_at>?", (nowi, day_ago)):
         name = g.EDUCATION.get(r["to_step"], ("education",))[0]
         out.append((f"edu:{r['id']}", r["hid"], "education_done", "notifSupervisorTrainedTitle",
-                    "notifSupervisorTrainedBody", {"education": name}))
+                    "notifSupervisorTrainedBody", {"education_id": r["to_step"]}))
     soon = (now + datetime.timedelta(days=LEASE_WARN_DAYS)).isoformat()
     for hid, n in conn.execute("SELECT hid, COUNT(*) FROM co_hexes WHERE op!='campus' AND lease_until>? AND lease_until<=? "
                                "GROUP BY hid", (nowi, soon)):
