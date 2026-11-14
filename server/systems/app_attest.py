@@ -169,7 +169,9 @@ def verify_assertion(assertion: bytes, client_data: bytes, point: bytes, app_id:
         raise AttestError("replay")
     key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point)
     try:
-        key.verify(sig, auth + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256()))
+        # Apple signs the nonce: SHA-256 of authenticatorData and the client data hash (found by the probe, 2026-11-14)
+        nonce = hashlib.sha256(auth + hashlib.sha256(client_data).digest()).digest()
+        key.verify(sig, nonce, ec.ECDSA(hashes.SHA256()))
     except Exception:
         raise AttestError("signature")
     return counter
@@ -287,7 +289,9 @@ def check_request(conn, hid: str, path: str, form: dict, app_id: str) -> bool:
         assertion = base64.b64decode(form.get("assertion", ""))
         new_counter = verify_assertion(assertion, request_data(path, form), point, app_id, counter)
     except (AttestError, ValueError, TypeError) as e:
-        log.warning("refused: %s (counter %s) %s", e, counter, path)
+        fingerprint = "none" if not digest else ("same" if digest == hashlib.sha256(request_data(path, form)).hexdigest() else "different")
+        log.warning("refused: %s (counter %s, fingerprint %s) %s", e, counter, fingerprint, path)
         return False
     set_counter(conn, key_id, new_counter)
     return True
+

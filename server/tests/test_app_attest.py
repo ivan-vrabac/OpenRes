@@ -143,7 +143,8 @@ def _assertion(app=APP, counter=5, key=None, client_data=b"request", sign_with=N
     key = key or ec.generate_private_key(ec.SECP256R1())
     auth = hashlib.sha256(app.encode()).digest() + b"\x01" + struct.pack(">I", counter)
     signer = sign_with or key
-    sig = signer.sign(auth + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256()))
+    nonce = hashlib.sha256(auth + hashlib.sha256(client_data).digest()).digest()
+    sig = signer.sign(nonce, ec.ECDSA(hashes.SHA256()))
     doc = _cbor_map([(_cbor_text("signature"), _cbor_bytes(sig)), (_cbor_text("authenticatorData"), _cbor_bytes(auth))])
     point = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
     return doc, point
@@ -186,7 +187,8 @@ def test_signed_request_is_checked_and_counted():
     form = {"sid": "s", "item": "wheat"}
     data = aa.request_data("/api/v1/market/order", form)
     auth = hashlib.sha256(APP.encode()).digest() + b"\x01" + struct.pack(">I", 1)
-    sig = key.sign(auth + hashlib.sha256(data).digest(), ec.ECDSA(hashes.SHA256()))
+    nonce = hashlib.sha256(auth + hashlib.sha256(data).digest()).digest()
+    sig = key.sign(nonce, ec.ECDSA(hashes.SHA256()))
     doc = _cbor_map([(_cbor_text("signature"), _cbor_bytes(sig)), (_cbor_text("authenticatorData"), _cbor_bytes(auth))])
     signed = dict(form, assertion=base64.b64encode(doc).decode(), assertion_key=key_id)
     assert aa.check_request(conn, "h1", "/api/v1/market/order", signed, APP) is True
