@@ -83,7 +83,9 @@ class ChatBridge(private val activity: Activity, messenger: BinaryMessenger) {
 object Poller {
     const val EXTRA_TAG = "notif_tag"
     private const val CH_MESSAGES = "openres_messages"
-    private const val CH_GAME = "openres_game"
+    // Game alerts use a high-importance channel: an existing channel keeps the importance it was created with,
+    // so the old openres_game channel (default) showed only a status-bar icon, no pop-up.
+    private const val CH_GAME = "openres_alerts"
     const val CH_CONNECTION = "openres_connection"
 
     /** The chat the player is looking at right now (no notification for it while the app is open). */
@@ -173,7 +175,7 @@ object Poller {
         nm.deleteNotificationChannel(CH_MESSAGES)                 // chat is gone (0.2.3)
         if (nm.getNotificationChannel(CH_GAME) == null) {
             nm.createNotificationChannel(NotificationChannel(CH_GAME, ctx.applicationInfo.loadLabel(ctx.packageManager),
-                NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Game alerts" })
+                NotificationManager.IMPORTANCE_HIGH).apply { description = "Game alerts" })
         }
         nm.deleteNotificationChannel(CH_CONNECTION)               // so is the "Connected for messages" one
     }
@@ -243,7 +245,7 @@ object Poller {
             .setContentText(body)
             .setAutoCancel(true)
             .setContentIntent(pi)
-            .setPriority(if (message) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(if (message) NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_EVENT)
         if (message) {
             // one notification per conversation, showing its last few messages
