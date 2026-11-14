@@ -63,3 +63,32 @@ Future<void> _pick(BuildContext sheet, String? code) async {
   final ctx = appNavKey.currentContext;
   if (Company.active.value != null && ctx != null && ctx.mounted) await showRestartNotice(ctx);
 }
+
+/// The language choice on the Terms of Use and Privacy Policy screens: a short list in a dialog (owner 2026-11-14).
+Future<void> showLegalLanguageDialog(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (d) => ValueListenableBuilder<String?>(
+      valueListenable: languageChoice,
+      builder: (_, chosen, __) => AlertDialog(
+        title: Text('${d.l10n.termsOfUse} / ${d.l10n.privacyPolicy}', style: const TextStyle(fontSize: 17)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(shrinkWrap: true, children: [
+            for (final (code, name, _) in kLanguages)
+              ListTile(
+                dense: true,
+                title: Text(name),
+                selected: chosen == code,
+                trailing: chosen == code ? const Icon(Icons.check) : null,
+                onTap: () async {
+                  await setAppLanguage(code);
+                  if (d.mounted) Navigator.of(d).pop();
+                },
+              ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}

@@ -21,7 +21,11 @@ class AppAttest {
     if (!Platform.isIOS) return null;
     try {
       return await _channel.invokeMethod<String>('assert', {'keyId': keyId, 'clientData': clientData});
-    } catch (_) {
+    } catch (e) {
+      // TEST (2026-11-14): the last error is kept on the phone for a check
+      try {
+        (await SharedPreferences.getInstance()).setString('attest_last_error', 'assert: $e');
+      } catch (_) {}
       return null;
     }
   }

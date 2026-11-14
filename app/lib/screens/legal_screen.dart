@@ -76,7 +76,7 @@ class Legal {
     if (!context.mounted) return;
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
           appBar: AppBar(toolbarHeight: 36, title: Text(privacy ? context.l10n.privacyPolicy : context.l10n.termsOfUse),
-              actions: [IconButton(icon: const Icon(Icons.language), onPressed: () => showLanguageSheet(context))]),
+              actions: [IconButton(icon: const Icon(Icons.language), onPressed: () => showLegalLanguageDialog(context))]),
           body: doc == null
               ? Center(child: Text(context.l10n.couldNotReachTheServer, style: TextStyle(color: AppColors.t54)))
               : LegalPane(kind: privacy ? 'privacy' : 'terms', english: doc[privacy ? 'privacy' : 'terms'] as String, values: Legal.valuesOf(doc)),
@@ -100,7 +100,7 @@ class _AcceptScreen extends StatelessWidget {
             automaticallyImplyLeading: false,
             title: Text(update ? context.l10n.updatedTerms : context.l10n.beforeYouPlay, style: const TextStyle(fontSize: 17)),
             // the language can be changed here too, before the player agrees (owner 2026-11-14)
-            actions: [IconButton(icon: const Icon(Icons.language), onPressed: () => showLanguageSheet(context))],
+            actions: [IconButton(icon: const Icon(Icons.language), onPressed: () => showLegalLanguageDialog(context))],
             bottom: TabBar(tabs: [Tab(text: context.l10n.termsOfUse), Tab(text: context.l10n.privacyPolicy)]),
           ),
           body: TabBarView(children: [
