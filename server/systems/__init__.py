@@ -164,6 +164,9 @@ class Api:
                                         raise econ.GameError("assertion", "This copy of the app could not be verified.",
                                                              key="app_attest_failed")
                             out = fn(conn, hid, form)
+                            if hid and path == "/api/v3/me" and form.get("lang"):
+                                from . import notify_text
+                                notify_text.set_lang(conn, hid, form.get("lang", ""))   # the player's language (owner 2026-11-14)
                             if conn.in_transaction:
                                 conn.commit()
                             return out

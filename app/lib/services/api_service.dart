@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../l10n/server_text.dart';
 import 'game_api.dart';
 import '../constants.dart';
 import '../models/player.dart';
@@ -43,7 +44,7 @@ class ApiService {
   /// Who is signed in (/api/v3/me; it also counts the day as played).
   static Future<Player?> getPlayerData(String sid) async {
     try {
-      final body = {'sid': sid};
+      final body = {'sid': sid, 'lang': ServerText.code};   // the language for notifications (owner 2026-11-14)
       await GameApi.signBody('/api/v3/me', body);
       final r = await http.post(Uri.parse('$kBaseUrl/api/v3/me'),
           body: body).timeout(const Duration(seconds: 10));

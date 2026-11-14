@@ -215,8 +215,11 @@ def install(api) -> None:
     def send(later) -> None:
         """Notifications of a sale, once it is committed: a sale that rolls back tells nobody anything."""
         if getattr(h, "notify", None):
-            for n in later:
-                h.notify(*n)
+            from . import notify_text
+            for hid, kind, tkey, bkey, params in later:
+                with h.get_db() as c:
+                    lang = notify_text.lang_of(c, hid)
+                h.notify(hid, kind, notify_text.render(lang, tkey), notify_text.render(lang, bkey, **params))
 
     def fill(conn, o, seller_hid: str, qty: float, later: list) -> dict:
         """The seller (taker) sells qty into resting buy order o at its price and pays the sales tax."""
@@ -234,8 +237,8 @@ def install(api) -> None:
         if new_open <= 1e-6:
             econ.credit(conn, o["hid"], max(0, round(new_escrow)), "market_escrow_rest", o["id"])
             conn.execute("UPDATE market_orders SET qty_open=0, escrow=0, status='filled' WHERE id=?", (o["id"],))
-            later.append((o["hid"], "order_filled", "Buy order filled",
-                          f"You bought {int(o['qty_total']):,} {g.ITEM_NAMES[o['item']].lower()}. It's in Central Storage."))
+            later.append((o["hid"], "order_filled", "notifBuyOrderFilledTitle", "notifBuyOrderFilledBody",
+                          {"quantity": f"{int(o['qty_total']):,}", "item": g.ITEM_NAMES[o['item']].lower()}))
         else:
             conn.execute("UPDATE market_orders SET qty_open=?, escrow=? WHERE id=?", (new_open, new_escrow, o["id"]))
         record(conn, "player", o["item"], qty, o["price"], o["hid"], seller_hid, tax + sales_tax, buy_order=o["id"],
