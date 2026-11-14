@@ -83,6 +83,7 @@ class IosPush {
       }
       if (next > after) await prefs.setInt('ios_notify_after', next);
     } catch (e) {
-    }
+      // a failed fetch is tried again at the next start
+}
   }
 }
