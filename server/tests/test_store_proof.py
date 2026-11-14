@@ -43,11 +43,13 @@ def test_android_sign_in_needs_a_play_token_for_a_fresh_nonce(enforced, monkeypa
     monkeypatch.setattr(sp.integrity, "configured", lambda: True)
     nonce = _nonce()
     monkeypatch.setattr(sp.integrity, "decode", lambda tok: _good_play_payload(nonce))
-    r = call("/api/v1/auth/apple", "", id_token=_token(sub="store-a1"), name="Store Co A",
+    # Android signs in with Google (the Apple endpoints are iPhone only, owner 2026-11-14)
+    monkeypatch.setattr(idt, "verify_google", lambda tok: {"sub": "store-a1", "email": None})
+    r = call("/api/v1/auth/google", "", id_token="google-token", name="Store Co A",
              proof_platform="android", proof="tok", proof_nonce=nonce)
     assert r["err"] == 0 and r["sid"]
     # the same nonce is used up
-    again = call("/api/v1/auth/apple", "", id_token=_token(sub="store-a1"),
+    again = call("/api/v1/auth/google", "", id_token="google-token",
                  proof_platform="android", proof="tok", proof_nonce=nonce)
     assert again["code"] == "bad_nonce"
 
@@ -166,3 +168,13 @@ def test_the_only_method_cannot_be_unlinked_without_a_password(monkeypatch):
     assert r.get("sid"), r
     assert call("/api/v1/auth/unlink", r["sid"], provider="apple")["code"] == "last_method"
     assert call("/api/v1/auth/unlink", r["sid"], provider="google")["code"] == "not_linked"
+
+
+def test_apple_sign_in_without_an_ios_proof_is_refused_when_ios_is_enforced(enforced, monkeypatch):
+    """owner 2026-11-14: a phone whose StoreKit call failed sent no proof_platform and was let in unchecked.
+    The Apple endpoints are iPhone only, so a request without an iOS proof is refused there."""
+    _use_test_keys(monkeypatch)
+    for extra in ({}, {"proof_platform": "android", "proof": "tok", "proof_nonce": "x"}, {"proof_platform": "ios"}):
+        r = call("/api/v1/auth/apple", "", id_token=_token(sub="no-proof-1"), name="No Proof Co", **extra)
+        assert r["err"] == 1 and r["code"] == "not_store_app", extra
+    assert call("/api/v1/auth/apple", "", id_token=_token(sub="no-proof-1"), name="No Proof Co")["err"] == 1

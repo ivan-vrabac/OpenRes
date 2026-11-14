@@ -266,7 +266,7 @@ def install_apple(api) -> None:
     def apple(conn, hid, form):
         """id_token from Sign in with Apple; for an unknown Apple account either `name` (new company) or
         `link_name` + `link_password` (an existing password company, once). Same answers as /auth/google."""
-        platform, verdict = store_proof.check(conn, form)
+        platform, verdict = store_proof.check(conn, form, ios_only=True)
         claims = verify_apple((form.get("id_token") or "").strip())
         sub = str(claims["sub"])
         email = (claims.get("email") or "").lower() or None
@@ -344,7 +344,7 @@ def install_apple(api) -> None:
     @api.endpoint("/api/v1/auth/apple/link")
     def apple_link(conn, hid, form):
         """A signed-in password company links its Apple account (same rule as Google: the password goes)."""
-        platform, verdict = store_proof.check(conn, form)
+        platform, verdict = store_proof.check(conn, form, ios_only=True)
         claims = verify_apple((form.get("id_token") or "").strip())
         sub = str(claims["sub"])
         name = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()

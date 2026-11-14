@@ -194,10 +194,14 @@ def check_apple(conn, jws: str) -> dict:
     return {"environment": env, "bundleId": claims.get("bundleId"), "appVersion": claims.get("appVersion")}
 
 
-def check(conn, form) -> tuple[str, dict]:
-    """(platform, verdict) of the proof sent with a sign-in, or GameError. Raises when the proof is missing."""
+def check(conn, form, ios_only: bool = False) -> tuple[str, dict]:
+    """(platform, verdict) of the proof sent with a sign-in, or GameError. Raises when the proof is missing.
+    ios_only: the Sign in with Apple endpoints (iPhone only). With the iOS check on, a request without an
+    iOS proof is refused there, so a phone whose StoreKit call failed cannot skip the check (owner 2026-11-14)."""
     platform = (form.get("proof_platform") or "").strip()
     proof = (form.get("proof") or "").strip()
+    if ios_only and ios_enforced() and platform != "ios":
+        raise _refuse("Sign-in needs the OpenRes app from the App Store.")
     if platform == "android":
         if not android_enforced():
             return platform, {"verified": False, "note": "Android proof not enforced yet"}
