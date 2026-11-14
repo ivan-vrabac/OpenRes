@@ -1,0 +1,35 @@
+{
+ "lang": "en",
+ "note": "STILL TO TRANSLATE (game terms, credit texts). Keep keys.",
+ "entries": {
+  "items": {
+   "cement": "Cement",
+   "sand": "Sand",
+   "coltan": "Coltan",
+   "aluminium": "Aluminium",
+   "laptops": "Laptops",
+   "microchips": "Microchips",
+   "bauxite": "Bauxite",
+   "sardines": "Sardines",
+   "batteries": "Batteries",
+   "wafers": "Wafers",
+   "computers": "Computers",
+   "servers": "Servers",
+   "supercomputers": "Supercomputers"
+  },
+  "credits": {
+   "RPG icon base pack": "RPG icon base pack",
+   "Public domain": "Public domain",
+   "Public domain / CC0 unless listed below": "Public domain / CC0 unless listed below",
+   "cropped square, resized": "cropped square, resized",
+   "cropped, on coloured tiles": "cropped, on coloured tiles",
+   "rendered to PNG by Wikimedia Commons": "rendered to PNG by Wikimedia Commons"
+  },
+  "education": {
+   "2": "Diploma"
+  },
+  "operations": {
+   "mine": "Mine"
+  }
+ }
+}
