@@ -32,6 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
   int _titleTaps = 0;
   bool _form = false;                        // the log in form instead of the Google button
   bool _loading = false;
+  String? _busyWith;                         // 'apple' or 'google': the button that shows the spinner
   bool _showPw = false;
   String? _error;
 
@@ -130,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Sign in with Google (owner 2026-10-25: the only way). A Google account we don't know yet
   /// names a new company.
   Future<void> _google() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _busyWith = 'google'; _error = null; });
     try {
       // left Google's account picker for another app, its answer never comes
       final token = await GoogleAuth.idToken(pick: true).timeout(const Duration(minutes: 2));
@@ -148,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Sign in with Apple (iPhone and iPad): the same flow as Google; a new Apple account names its company.
   Future<void> _apple() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _busyWith = 'apple'; _error = null; });
     try {
       final token = await AppleAuth.idToken();
       if (token == null) {
@@ -244,11 +245,19 @@ class _LoginScreenState extends State<LoginScreen> {
         if (AppleAuth.enabled) ...[
           SizedBox(
             width: double.infinity,
-            child: SignInWithAppleButton(
-              onPressed: _loading ? () {} : () => _apple(),
-              style: SignInWithAppleButtonStyle.white,
-              borderRadius: const BorderRadius.all(Radius.circular(20)),
-            ),
+            child: _loading && _busyWith == 'apple'
+                ? FilledButton(
+                    onPressed: null,
+                    style: FilledButton.styleFrom(backgroundColor: Colors.white, disabledBackgroundColor: Colors.white,
+                        shape: const StadiumBorder()),
+                    child: const Padding(padding: EdgeInsets.symmetric(vertical: 12),
+                        child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))),
+                  )
+                : SignInWithAppleButton(
+                    onPressed: _loading ? () {} : () => _apple(),
+                    style: SignInWithAppleButtonStyle.white,
+                    borderRadius: const BorderRadius.all(Radius.circular(20)),
+                  ),
           ),
           const SizedBox(height: 12),
         ],
@@ -256,7 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
         FilledButton(
           onPressed: _loading ? null : _google,
           child: Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-              child: _loading
+              child: _loading && _busyWith == 'google'
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.account_circle), const SizedBox(width: 8), Text(context.l10n.signInWithGoogle)])),
         ),

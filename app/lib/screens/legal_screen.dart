@@ -34,6 +34,16 @@ class Legal {
     }
   }
 
+  /// The placeholder values the server sent with the legal text (version, operator, contact).
+  static Map<String, String> valuesOf(Map<String, dynamic> doc) {
+    final v = (doc['values'] as Map?) ?? const {};
+    return {
+      'version': '${doc['version'] ?? ''}',
+      'operator': '${v['operator'] ?? ''}',
+      'contact': '${v['contact'] ?? ''}',
+    };
+  }
+
   static Future<String?> accepted() async => (await SharedPreferences.getInstance()).getString('legal_accepted');
 
   /// Let the server know this account accepted (kept as proof; harmless to repeat).
@@ -67,7 +77,7 @@ class Legal {
           appBar: AppBar(toolbarHeight: 36, title: Text(privacy ? context.l10n.privacyPolicy : context.l10n.termsOfUse)),
           body: doc == null
               ? Center(child: Text(context.l10n.couldNotReachTheServer, style: TextStyle(color: AppColors.t54)))
-              : LegalPane(kind: privacy ? 'privacy' : 'terms', english: doc[privacy ? 'privacy' : 'terms'] as String),
+              : LegalPane(kind: privacy ? 'privacy' : 'terms', english: doc[privacy ? 'privacy' : 'terms'] as String, values: Legal.valuesOf(doc)),
         )));
   }
 }
@@ -90,8 +100,8 @@ class _AcceptScreen extends StatelessWidget {
             bottom: TabBar(tabs: [Tab(text: context.l10n.termsOfUse), Tab(text: context.l10n.privacyPolicy)]),
           ),
           body: TabBarView(children: [
-            LegalPane(kind: 'terms', english: doc['terms'] as String),
-            LegalPane(kind: 'privacy', english: doc['privacy'] as String),
+            LegalPane(kind: 'terms', english: doc['terms'] as String, values: Legal.valuesOf(doc)),
+            LegalPane(kind: 'privacy', english: doc['privacy'] as String, values: Legal.valuesOf(doc)),
           ]),
           bottomNavigationBar: SafeArea(
             child: Padding(
@@ -121,11 +131,17 @@ class _AcceptScreen extends StatelessWidget {
 class LegalPane extends StatefulWidget {
   final String kind;
   final String english;
-  const LegalPane({super.key, required this.kind, required this.english});
+  final Map<String, String> values;     // {version, operator, contact}: the translations' placeholders
+  const LegalPane({super.key, required this.kind, required this.english, required this.values});
 
   @override
   State<LegalPane> createState() => _LegalPaneState();
 }
+
+String _fill(String text, Map<String, String> v) => text
+    .replaceAll('{version}', v['version'] ?? '')
+    .replaceAll('{operator}', v['operator'] ?? '')
+    .replaceAll('{contact}', v['contact'] ?? '');
 
 class _LegalPaneState extends State<LegalPane> {
   late final Future<String?> _translation = Legal.translated(widget.kind);
@@ -136,7 +152,7 @@ class _LegalPaneState extends State<LegalPane> {
     return FutureBuilder<String?>(
       future: _translation,
       builder: (context, snap) {
-        final tr = snap.data;
+        final tr = snap.data == null ? null : _fill(snap.data!, widget.values);
         final showEnglish = _english || tr == null;
         return Column(children: [
           if (tr != null)
