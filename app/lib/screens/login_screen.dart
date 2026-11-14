@@ -245,12 +245,13 @@ class _LoginScreenState extends State<LoginScreen> {
         if (AppleAuth.enabled) ...[
           SizedBox(
             width: double.infinity,
+            height: 50,                                  // the same height as the Google button below
             child: _loading && _busyWith == 'apple'
                 ? FilledButton(
                     onPressed: null,
                     style: FilledButton.styleFrom(backgroundColor: Colors.white, disabledBackgroundColor: Colors.white,
                         shape: const StadiumBorder()),
-                    child: const Padding(padding: EdgeInsets.symmetric(vertical: 12),
+                    child: const Center(
                         child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))),
                   )
                 : SignInWithAppleButton(
@@ -262,12 +263,15 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 12),
         ],
         // owner 2026-11-13: while Google signs in, the spinner sits in the middle of this button
-        FilledButton(
-          onPressed: _loading ? null : _google,
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-              child: _loading && _busyWith == 'google'
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.account_circle), const SizedBox(width: 8), Text(context.l10n.signInWithGoogle)])),
+        SizedBox(
+          height: 50,                                    // the same height as the Apple button above
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _loading ? null : _google,
+            child: _loading && _busyWith == 'google'
+                ? const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)))
+                : Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.account_circle), const SizedBox(width: 8), Text(context.l10n.signInWithGoogle)]),
+          ),
         ),
         if (PlayGames.enabled) ...[
           const SizedBox(height: 12),
