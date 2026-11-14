@@ -48,12 +48,10 @@ class IosPush {
         await Future.delayed(const Duration(seconds: 1));
       }
       final token = await fm.getToken();
-      debugPrint('OpenResPush token: ${token == null ? 'none' : 'got one'}');
       if (token != null) await _register(token);
       await fetch();
     } catch (e) {
-      // push is never a reason for the game not to work; the reason goes to the console
-      debugPrint('OpenResPush start failed: $e');
+      // push is never a reason for the game not to work
     }
   }
 
@@ -85,7 +83,6 @@ class IosPush {
       }
       if (next > after) await prefs.setInt('ios_notify_after', next);
     } catch (e) {
-      debugPrint('OpenResPush fetch failed: $e');
     }
   }
 }
