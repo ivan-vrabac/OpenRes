@@ -8,6 +8,9 @@ import 'server_text.dart';
 /// in reach (static helpers, top-level functions, constants read at build time).
 final GlobalKey<NavigatorState> appNavKey = GlobalKey<NavigatorState>();
 
+/// Set by main: the session was refused, so the player goes back to the sign-in screen (owner 2026-11-14).
+void Function()? sessionRefused;
+
 /// The translations in the language now in use: `tr.someKey`. Prefer context.l10n inside widgets;
 /// use tr where there is no context.
 AppLocalizations get tr {

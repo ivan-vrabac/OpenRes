@@ -65,7 +65,10 @@ class GameApi {
       final bytes = r.bodyBytes;
       final m = bytes.length > _bigAnswer ? await Isolate.run(() => _decode(bytes)) : _decode(bytes);
       if ((m['err'] ?? 0) != 0) {
-        return ApiResult(m, code: (m['code'] ?? 'error').toString(),
+        final code = (m['code'] ?? 'error').toString();
+        // the session is refused (signed out elsewhere, or the device key is not the one on the account): sign in again
+        if (code == 'auth' || code == 'assertion') sessionRefused?.call();
+        return ApiResult(m, code: code,
             message: ServerText.message(m, (m['msg'] ?? tr.couldNotDoThat).toString()));
       }
       // sliding session (owner 2026-11-14): the server sends a fresh session when the old one is due

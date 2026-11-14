@@ -6,6 +6,7 @@ import 'widgets/picture_cache.dart';
 import 'branding.dart';
 import 'models/player_provider.dart';
 import 'screens/settings_screen.dart' show loadNumDecimalsPrefs, appThemeNotifier;
+import 'screens/login_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/notification_service.dart';
 import 'services/screen_mode.dart';
@@ -62,7 +63,15 @@ class _PreloadObserver with WidgetsBindingObserver {
   }
 }
 
+DateTime? _sessionRefusedAt;
+
 void main() async {
+  sessionRefused = () {
+    if (_sessionRefusedAt != null && DateTime.now().difference(_sessionRefusedAt!) < const Duration(seconds: 5)) return;
+    _sessionRefusedAt = DateTime.now();
+    appNavKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+  };
   WidgetsFlutterBinding.ensureInitialized();
   WidgetsBinding.instance.addObserver(_PreloadObserver());
   // no limit on how many pictures are kept (owner 2026-11-06), only on their memory: the cache's 100 MB cap
