@@ -257,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 : SignInWithAppleButton(
                     onPressed: _loading ? () {} : () => _apple(),
                     style: SignInWithAppleButtonStyle.white,
-                    borderRadius: const BorderRadius.all(Radius.circular(20)),
+                          borderRadius: const BorderRadius.all(Radius.circular(25)),
                   ),
           ),
           const SizedBox(height: 12),
@@ -267,6 +267,7 @@ class _LoginScreenState extends State<LoginScreen> {
           height: 50,                                    // the same height as the Apple button above
           width: double.infinity,
           child: FilledButton(
+            style: FilledButton.styleFrom(shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(25)))),
             onPressed: _loading ? null : _google,
             child: _loading && _busyWith == 'google'
                 ? const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)))
