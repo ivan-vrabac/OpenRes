@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import '../branding.dart';
@@ -64,6 +65,20 @@ Future<void> rewarmGamePictures(BuildContext context) async {
 
 const _group = 24;   // pictures loaded at the same time
 
+/// The pictures that did not finish in time (their names are kept on the phone for a check).
+final stuckPictures = <String>[];
+
+/// One picture, but never longer than 3 seconds: a picture that does not finish must not hold up the others.
+Future<void> _pinOrSkip(String path, ImageProvider provider, BuildContext context) async {
+  final done = await pinPicture(provider, context).timeout(const Duration(seconds: 3), onTimeout: () {
+    stuckPictures.add(path);
+  }).then((_) => true, onError: (_) => true);
+  if (!done) stuckPictures.add(path);
+  if (stuckPictures.isNotEmpty) {
+    SharedPreferences.getInstance().then((p) => p.setString('startup_stuck', stuckPictures.join(' ')));
+  }
+}
+
 Future<void> warmGamePictures(BuildContext context) async {
   if (_warm) return;
   _warm = true;
@@ -74,7 +89,7 @@ Future<void> warmGamePictures(BuildContext context) async {
       if (!context.mounted) return;
       await Future.wait([
         for (final path in paths.skip(i).take(_group))
-          pinPicture(path.startsWith('assets/game/campus/')
+          _pinOrSkip(path, path.startsWith('assets/game/campus/')
               ? ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path))
               : AssetImage(path), context),
       ]);
@@ -84,7 +99,7 @@ Future<void> warmGamePictures(BuildContext context) async {
       if (!context.mounted) return;
       await Future.wait([
         for (final path in flags.skip(i).take(_group))
-          pinPicture(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)), context),
+          _pinOrSkip(path, ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)), context),
       ]);
     }
     if (!context.mounted) return;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import '../branding.dart';
 import '../services/storage_service.dart';
@@ -33,6 +34,8 @@ class _SplashScreenState extends State<SplashScreen> {
   void _mark(String step) {
     if (!mounted) return;
     setState(() => _timing.add('$step ${_clock.elapsedMilliseconds} ms'));
+    // also kept on the phone, so the times can be read after the screen has gone
+    SharedPreferences.getInstance().then((p) => p.setString('startup_timing', _timing.join(' | ')));
   }
 
   @override
