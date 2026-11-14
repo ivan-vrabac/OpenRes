@@ -264,23 +264,30 @@ def keys_of(conn, hid: str) -> list:
 def request_data(path: str, form: dict) -> bytes:
     """What the phone signs for a request: the path and the request's fields, in a fixed order (the same on both
     sides). The signature fields themselves are not part of it."""
-    keys = sorted(k for k in form if k not in ("assertion", "assertion_key"))
+    keys = sorted(k for k in form if k not in ("assertion", "assertion_key", "assertion_digest"))
     return (path + "\n" + "&".join(f"{k}={form[k]}" for k in keys)).encode()
 
 
 def check_request(conn, hid: str, path: str, form: dict, app_id: str) -> bool:
     """True when the request carries a valid signature of one of the company's device keys (and its counter goes up).
     Returns False when the signature is missing or wrong; the caller decides whether that refuses the request."""
+    import logging
+    log = logging.getLogger("appattest")
     key_id = form.get("assertion_key", "")
     keys = {k: (point, counter) for k, point, counter in keys_for_checks(conn, hid)}
     if key_id not in keys:
+        log.warning("no such device key for this company (keys: %d)", len(keys))
         return False
     point, counter = keys[key_id]
+    digest = form.get("assertion_digest", "")
+    if digest and digest != hashlib.sha256(request_data(path, form)).hexdigest():
+        log.warning("signed text differs: the phone signed other text than the server reads (%s)", path)
     try:
         import base64
         assertion = base64.b64decode(form.get("assertion", ""))
         new_counter = verify_assertion(assertion, request_data(path, form), point, app_id, counter)
-    except (AttestError, ValueError, TypeError):
+    except (AttestError, ValueError, TypeError) as e:
+        log.warning("refused: %s (counter %s) %s", e, counter, path)
         return False
     set_counter(conn, key_id, new_counter)
     return True

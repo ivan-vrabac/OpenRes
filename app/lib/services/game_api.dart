@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import '../constants.dart';
 import '../l10n/server_text.dart';
@@ -46,6 +47,8 @@ class GameApi {
         if (sig != null) {
           body['assertion'] = sig;
           body['assertion_key'] = keyId;
+          // a fingerprint of the signed text (not secret): the server compares it, to find any difference
+          body['assertion_digest'] = sha256.convert(data).toString();
         }
       }
       final r = await http
