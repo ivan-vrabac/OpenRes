@@ -33,11 +33,8 @@ class AppAttest {
       try {
         final sig = await _channel.invokeMethod<String>('assert', {'keyId': keyId, 'clientData': clientData});
         if (sig != null) return sig;
-      } catch (e) {
-        // TEST (2026-11-14): the last error is kept on the phone for a check
-        try {
-          (await SharedPreferences.getInstance()).setString('attest_last_error', 'assert: $e');
-        } catch (_) {}
+      } catch (_) {
+        // a failed signature is tried once more below
       }
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
