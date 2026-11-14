@@ -119,7 +119,8 @@ class _LoginScreenState extends State<LoginScreen> {
     await StorageService.saveSignedOut(false);
     IosPush.start(sid);                                  // iPhone push (no-op on Android)
     GameCenter.signIn();                                 // iPhone: Game Center (no-op on Android)
-    await AppAttest.attestOnce(sid);                      // the device key before the first game request (owner 2026-11-14)
+    // the device key before the first game request; a step that does not answer does not hold the sign-in (owner 2026-11-14)
+    await AppAttest.attestOnce(sid).timeout(const Duration(seconds: 10), onTimeout: () {});
     // the spinner stays while the company data is fetched again: a refused or failed request is tried again
     Player? player;
     for (var attempt = 0; attempt < 5 && player == null; attempt++) {

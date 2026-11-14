@@ -55,7 +55,7 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     // the device key first: the server refuses a request without it once the company has one (owner 2026-11-14)
-    await AppAttest.attestOnce(sid);
+    await AppAttest.attestOnce(sid).timeout(const Duration(seconds: 10), onTimeout: () {});
     final player = await ApiService.getPlayerData(sid);
     if (player == null || !mounted) {
       _go(const LoginScreen());
