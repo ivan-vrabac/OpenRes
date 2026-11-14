@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'services/ios_push.dart';
 import 'package:provider/provider.dart';
 import 'services/mock_guard.dart';
 import 'widgets/picture_cache.dart';
@@ -66,6 +69,8 @@ class _PreloadObserver with WidgetsBindingObserver {
 DateTime? _sessionRefusedAt;
 
 void main() async {
+  // Android: a push while the app is closed fetches the new notifications (owner 2026-11-14)
+  if (Platform.isAndroid) FirebaseMessaging.onBackgroundMessage(openResBackgroundMessage);
   sessionRefused = () {
     if (_sessionRefusedAt != null && DateTime.now().difference(_sessionRefusedAt!) < const Duration(seconds: 5)) return;
     _sessionRefusedAt = DateTime.now();

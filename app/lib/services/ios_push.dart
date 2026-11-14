@@ -9,12 +9,13 @@ import '../branding.dart';
 import 'api_service.dart';
 import 'game_api.dart';
 import 'notification_service.dart';
+import 'storage_service.dart';
 
 /// iPhone push (owner 2026-11-12). The server sends Firebase a "something new" for the iPhone, which shows a
 /// generic alert. The app then fetches the notification from the inbox and shows it itself, so the game's
 /// text never passes through Apple or Google. Android has its own service (PushService).
 class IosPush {
-  static bool get enabled => !kIsWeb && Platform.isIOS && Branding.firebaseApiKey.isNotEmpty;
+  static bool get enabled => !kIsWeb && (Platform.isIOS || Platform.isAndroid) && Branding.firebaseApiKey.isNotEmpty;   // Android too (owner 2026-11-14)
 
   static bool _listening = false;
   static String? _sid;
@@ -63,8 +64,10 @@ class IosPush {
 
   /// The inbox since the last time: each new notification is shown on the phone. The first fetch only
   /// remembers where the inbox is, so an old backlog is not shown all at once (as on Android).
-  static Future<void> fetch() async {
-    final sid = _sid;
+  static Future<void> fetch() => fetchWith(_sid);
+
+  /// The same, for a given session (also used when a push arrives with the app closed).
+  static Future<void> fetchWith(String? sid) async {
     if (sid == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -85,5 +88,28 @@ class IosPush {
     } catch (e) {
       // a failed fetch is tried again at the next start
 }
+  }
+}
+
+/// A push that arrives while the app is closed (Android): the phone fetches the inbox and shows the new notifications.
+/// Runs without the game screen, so it starts what it needs itself (owner 2026-11-14).
+@pragma('vm:entry-point')
+Future<void> openResBackgroundMessage(RemoteMessage message) async {
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: Branding.firebaseApiKey,
+          appId: Branding.firebaseAppId,
+          messagingSenderId: Branding.firebaseSenderId,
+          projectId: Branding.firebaseProjectId,
+        ),
+      );
+    }
+    await NotificationService.init();
+    final sid = await StorageService.getSid();
+    await IosPush.fetchWith(sid);
+  } catch (_) {
+    // quiet: the next start fetches the inbox
   }
 }
