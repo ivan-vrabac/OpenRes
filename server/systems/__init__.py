@@ -19,6 +19,8 @@ import weakref
 import anyio
 from fastapi import Request
 
+from auth import session_due_renewal as _session_due
+
 import procs
 import reqstats
 
@@ -164,7 +166,11 @@ class Api:
                                 except Exception:
                                     pass
                             return e.resp()
-                return await anyio.to_thread.run_sync(work, limiter=_db_limiter())
+                out = await anyio.to_thread.run_sync(work, limiter=_db_limiter())
+                # sliding window (owner 2026-11-14): an older session gets a fresh one with a good answer
+                if hid and isinstance(out, dict) and not out.get("err") and _session_due(form.get("sid", "")):
+                    out["sid"] = h.make_sid(hid)
+                return out
             handler.__name__ = fn.__name__
             self.app.add_api_route(path, handler, methods=["POST"])
             return fn

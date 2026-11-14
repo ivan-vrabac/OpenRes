@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../constants.dart';
 import '../l10n/server_text.dart';
 import '../l10n/app_global.dart';
+import 'storage_service.dart';
 
 /// Result of a call to one of the newer system endpoints (`/api/v1/...`).
 class ApiResult {
@@ -48,6 +49,13 @@ class GameApi {
       if ((m['err'] ?? 0) != 0) {
         return ApiResult(m, code: (m['code'] ?? 'error').toString(),
             message: ServerText.message(m, (m['msg'] ?? tr.couldNotDoThat).toString()));
+      }
+      // sliding session (owner 2026-11-14): the server sends a fresh session when the old one is due
+      final fresh = m['sid'];
+      if (fresh is String && fresh.isNotEmpty) {
+        try {
+          await StorageService.renewSid(fresh);
+        } catch (_) {}
       }
       return ApiResult(m);
     } catch (_) {

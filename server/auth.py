@@ -166,6 +166,23 @@ def make_session(hid: str) -> str:
     return base64.b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode().rstrip("=")
 
 
+RENEW_AFTER_S = 7 * 86400      # a session older than this gets a fresh one on its next use (owner 2026-11-14)
+
+
+def session_due_renewal(sid: str) -> bool:
+    """True when a signed session is older than RENEW_AFTER_S. Sliding window: the session lasts SESSION_TTL_S
+    from its last renewal, so a player who plays at least once a week never has to sign in again."""
+    if not secure():
+        return False
+    try:
+        padded = sid + "=" * (-len(sid) % 4)
+        raw = (base64.urlsafe_b64decode(padded) if ("-" in sid or "_" in sid) else base64.b64decode(padded))
+        iat = json.loads(raw.decode()).get("iat")
+    except Exception:
+        return False
+    return isinstance(iat, int) and iat + RENEW_AFTER_S < time.time()
+
+
 def hid_from_sid(sid: str) -> str:
     """Return the player ID for a session, or "" if it is missing, malformed, forged, expired or the
     company is banned (any kind of session)."""

@@ -25,6 +25,12 @@ class StorageService {
     return p.getString(_keySid);
   }
 
+  /// A fresh session from the server (sliding window): the same player, a later date. Kept for the next start.
+  static Future<void> renewSid(String sid) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_keySid, sid);
+  }
+
   static Future<void> saveSession(String hid, String sid) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_keyHid, hid);

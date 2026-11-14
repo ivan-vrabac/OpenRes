@@ -153,6 +153,28 @@ def verify_attestation(att_obj: bytes, challenge: bytes, key_id: str, app_id: st
     return point
 
 
+def verify_assertion(assertion: bytes, client_data: bytes, point: bytes, app_id: str, last_counter: int) -> int:
+    """Checks one assertion from a request (the device key signs the request's data). Returns the new counter.
+    The counter must go up, so a copied request can't be sent again. Raises AttestError on any failure."""
+    doc = cbor_loads(assertion)
+    if not isinstance(doc, dict):
+        raise AttestError("assertion")
+    sig, auth = doc.get("signature"), doc.get("authenticatorData")
+    if not isinstance(sig, bytes) or not isinstance(auth, bytes) or len(auth) < 37:
+        raise AttestError("assertion")
+    if auth[:32] != hashlib.sha256(app_id.encode()).digest():
+        raise AttestError("app id")
+    counter = struct.unpack(">I", auth[33:37])[0]
+    if counter <= last_counter:
+        raise AttestError("replay")
+    key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point)
+    try:
+        key.verify(sig, auth + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256()))
+    except Exception:
+        raise AttestError("signature")
+    return counter
+
+
 def _b64url_to_bytes(s: str) -> bytes:
     import base64
     s = s.strip()
@@ -180,6 +202,23 @@ CREATE TABLE IF NOT EXISTS app_attest_keys (
 );
 CREATE INDEX IF NOT EXISTS app_attest_keys_hid ON app_attest_keys(hid);
 """
+
+
+def _ensure_counter(conn) -> None:
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(app_attest_keys)")}
+    if "counter" not in cols:
+        conn.execute("ALTER TABLE app_attest_keys ADD COLUMN counter INTEGER NOT NULL DEFAULT 0")
+
+
+def keys_for_checks(conn, hid: str) -> list:
+    """(key_id, point, counter) of every device key of the company."""
+    ensure_schema(conn)
+    _ensure_counter(conn)
+    return conn.execute("SELECT key_id, point, counter FROM app_attest_keys WHERE hid=?", (hid,)).fetchall()
+
+
+def set_counter(conn, key_id: str, counter: int) -> None:
+    conn.execute("UPDATE app_attest_keys SET counter=? WHERE key_id=?", (counter, key_id))
 
 
 def ensure_schema(conn) -> None:

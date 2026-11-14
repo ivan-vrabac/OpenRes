@@ -137,3 +137,40 @@ def test_challenge_is_single_use_and_expires():
     assert aa.take_challenge(c, token, now + 2) is None            # used once
     old = aa.issue_challenge(c, now)
     assert aa.take_challenge(c, old, now + aa.CHALLENGE_SECONDS + 1) is None   # expired
+
+
+def _assertion(app=APP, counter=5, key=None, client_data=b"request", sign_with=None):
+    key = key or ec.generate_private_key(ec.SECP256R1())
+    auth = hashlib.sha256(app.encode()).digest() + b"\x01" + struct.pack(">I", counter)
+    signer = sign_with or key
+    sig = signer.sign(auth + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256()))
+    doc = _cbor_map([(_cbor_text("signature"), _cbor_bytes(sig)), (_cbor_text("authenticatorData"), _cbor_bytes(auth))])
+    point = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    return doc, point
+
+
+def test_good_assertion_is_accepted_and_counts_up():
+    doc, point = _assertion(counter=5)
+    assert aa.verify_assertion(doc, b"request", point, APP, last_counter=4) == 5
+
+
+def test_replayed_assertion_is_refused():
+    doc, point = _assertion(counter=5)
+    with pytest.raises(aa.AttestError) as e:
+        aa.verify_assertion(doc, b"request", point, APP, last_counter=5)
+    assert str(e.value) == "replay"
+
+
+def test_changed_request_is_refused():
+    doc, point = _assertion(counter=6, client_data=b"original")
+    with pytest.raises(aa.AttestError) as e:
+        aa.verify_assertion(doc, b"tampered", point, APP, last_counter=0)
+    assert str(e.value) == "signature"
+
+
+def test_assertion_from_another_key_is_refused():
+    other = ec.generate_private_key(ec.SECP256R1())
+    doc, point = _assertion(counter=7, sign_with=other)
+    with pytest.raises(aa.AttestError) as e:
+        aa.verify_assertion(doc, b"request", point, APP, last_counter=0)
+    assert str(e.value) == "signature"
