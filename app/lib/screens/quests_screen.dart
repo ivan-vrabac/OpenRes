@@ -11,6 +11,9 @@ import '../services/kept.dart';
 import '../constants.dart' show fmtNum;
 import '../v3/company.dart';
 import '../v3/streak.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/server_text.dart';
+import '../l10n/app_global.dart';
 /// The Rewards tab (owner 2026-11-06): the daily reward with the game's only streak on top, then today's
 /// quests, a side hustle: each one pays when it is done, and they end at midnight (UTC). One of them is
 /// always quick.
@@ -62,15 +65,14 @@ class _QuestsScreenState extends State<QuestsScreen> {
     if (!mounted) return;
     setState(() => _claiming = null);
     if (!r.ok) {
-      AppNotify.show(context, r.message ?? 'Could not claim the reward. Try again.', isError: true);
+      AppNotify.show(context, r.message ?? context.l10n.couldNotClaimTheRewardTry, isError: true);
     } else {
       final ms = (r.data['milestones'] as List? ?? const []).cast<Map<String, dynamic>>();
       final extra = ms.isEmpty
           ? ''
-          : ' · Streak: ${fmtCredits(ms.fold<num>(0, (a, m) => a + (m['credits'] as num? ?? 0)))}';
+          : tr.streakAmount(fmtCredits(ms.fold<num>(0, (a, m) => a + (m['credits'] as num? ?? 0))));
       final books = (r.data['books'] as num? ?? 0);
-      AppNotify.show(context, 'Reward: ${fmtCredits(r.data['credits'] as num)}'
-          '${books > 0 ? ' and ${books.round()} books' : ''}$extra');
+      AppNotify.show(context, '${context.l10n.rewardAmount(fmtCredits(r.data['credits'] as num))}${books > 0 ? tr.rewardBooksSuffix(books.round()) : ''}$extra');
       context.read<PlayerProvider>().refresh();
       context.read<Company>().refresh();
     }
@@ -84,11 +86,10 @@ class _QuestsScreenState extends State<QuestsScreen> {
     if (!mounted) return;
     setState(() => _shipping = null);
     if (!r.ok) {
-      AppNotify.show(context, r.message ?? 'Could not ship the goods. Try again.', isError: true);
+      AppNotify.show(context, r.message ?? context.l10n.couldNotShipTheGoodsTry, isError: true);
     } else {
       final books = (r.data['books'] as num? ?? 0);
-      AppNotify.show(context, 'Delivered: ${fmtCredits(r.data['credits'] as num)}'
-          '${books > 0 ? ' and ${books.round()} books' : ''}');
+      AppNotify.show(context, '${context.l10n.deliveredAmount(fmtCredits(r.data['credits'] as num))}${books > 0 ? tr.rewardBooksSuffix(books.round()) : ''}');
       context.read<PlayerProvider>().refresh();
       context.read<Company>().refresh();
     }
@@ -98,14 +99,14 @@ class _QuestsScreenState extends State<QuestsScreen> {
   String _daysLeft(String iso) {
     final d = DateTime.parse('${iso}Z').difference(DateTime.now().toUtc());
     if (d.isNegative) return 'ended';
-    if (d.inDays >= 1) return '${d.inDays} d left';
-    return d.inHours >= 1 ? '${d.inHours} h left' : '${d.inMinutes} min left';
+    if (d.inDays >= 1) return context.l10n.dLeft('${d.inDays}');
+    return d.inHours >= 1 ? context.l10n.hLeft('${d.inHours}') : context.l10n.minLeft('${d.inMinutes}');
   }
 
   String _left(String iso) {
     final d = DateTime.parse('${iso}Z').difference(DateTime.now().toUtc());
     if (d.isNegative) return 'expired';
-    return d.inHours >= 1 ? '${d.inHours} h left' : '${d.inMinutes} min left';
+    return d.inHours >= 1 ? context.l10n.hLeft('${d.inHours}') : context.l10n.minLeft('${d.inMinutes}');
   }
 
   /// Each kind of quest has its own icon and colour.
@@ -149,18 +150,17 @@ class _QuestsScreenState extends State<QuestsScreen> {
               }),
             const SizedBox(height: 16),
             Row(children: [
-              Text("TODAY'S QUESTS", style: TextStyle(fontSize: 11, color: AppColors.t38, letterSpacing: 1.2)),
+              Text(tr.todaysQuests, style: TextStyle(fontSize: 11, color: AppColors.t38, letterSpacing: 1.2)),
               const Spacer(),
-              Text('$done of $ofToday done', style: TextStyle(fontSize: 12, color: AppColors.t54)),
+              Text(context.l10n.ofDone('$done', '$ofToday'), style: TextStyle(fontSize: 12, color: AppColors.t54)),
             ]),
             const SizedBox(height: 8),
             if (qs.isEmpty)
               Padding(padding: const EdgeInsets.all(24),
-                  child: Center(child: Text('No quests right now', style: TextStyle(color: AppColors.t54)))),
+                  child: Center(child: Text(context.l10n.noQuestsRightNow, style: TextStyle(color: AppColors.t54)))),
             for (final q in qs) _questCard(q, reward, books),
             const SizedBox(height: 10),
-            Text('Quests are extra: each one pays when you finish it, and one is always quick. They end at '
-                'midnight (UTC) and new ones come every day. They don\'t affect your streak.',
+            Text(context.l10n.questsAreExtraEachOnePays2,
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.t38)),
             ..._deliverySection(d, co),
           ]),
@@ -178,22 +178,20 @@ class _QuestsScreenState extends State<QuestsScreen> {
     return [
       const SizedBox(height: 18),
       Row(children: [
-        Text('DELIVERY QUESTS', style: TextStyle(fontSize: 11, color: AppColors.t38, letterSpacing: 1.2)),
+        Text(context.l10n.deliveryQuests, style: TextStyle(fontSize: 11, color: AppColors.t38, letterSpacing: 1.2)),
         const Spacer(),
         if (orders.isNotEmpty)
-          Text('${orders.where((o) => o['delivered'] == true).length} of ${orders.length} delivered',
+          Text(tr.deliveredOfCount('${orders.where((o) => o['delivered'] == true).length}', '${orders.length}'),
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
       ]),
       const SizedBox(height: 8),
       if (orders.isEmpty)
         Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(
-            'Delivery quests open at Campus level ${from.toInt()}', style: TextStyle(color: AppColors.t54)))),
+            context.l10n.deliveryQuestsOpenAtCampusLevel('${from.toInt()}'), style: TextStyle(color: AppColors.t54)))),
       for (final o in orders) _deliveryCard(o, co),
       if (orders.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text('Make the goods in your plants or buy them on the Market, then ship them from Central Storage. '
-            'A delivery pays 10 to 50 % more than the goods are worth. A finished quest is followed by a new one the '
-            'next day.',
+        Text(context.l10n.makeTheGoodsInYourPlants2,
             textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ],
     ];
@@ -226,12 +224,12 @@ class _QuestsScreenState extends State<QuestsScreen> {
           ])),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Deliver ${fmtNum(qty.round())} ${(o['name'] as String).toLowerCase()}',
+            Text(context.l10n.deliver(fmtNum(qty.round()), ServerText.term('items', o['item'] as String, o['name'] as String).toLowerCase()),
                 style: TextStyle(fontWeight: FontWeight.w600, color: done ? AppColors.t54 : null)),
             const SizedBox(height: 2),
             Text(done
-                ? 'Finished. A new quest comes tomorrow.'
-                : '${fmtNum(have.round())} of ${fmtNum(qty.round())} in storage · ${_daysLeft(o['expiresAt'] as String)}',
+                ? context.l10n.finishedANewQuestComesTomorrow
+                : context.l10n.ofInStorage(fmtNum(have.round()), fmtNum(qty.round()), _daysLeft(o['expiresAt'] as String)),
                 style: TextStyle(fontSize: 11, color: AppColors.t54)),
             if (!done)
               Padding(
@@ -240,7 +238,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                   if (books > 0) Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.menu_book_outlined, size: 13, color: Colors.amber),
                     const SizedBox(width: 3),
-                    Text('+${fmtNum(books.round())} books', style: const TextStyle(fontSize: 12, color: Colors.amber)),
+                    Text(context.l10n.books2(fmtNum(books.round())), style: const TextStyle(fontSize: 12, color: Colors.amber)),
                   ]),
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     const CreditsIcon(size: 13, color: Colors.greenAccent),
@@ -258,7 +256,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
               onPressed: o['canShip'] == true && _shipping == null ? () => _ship(o) : null,
               child: _shipping == o['id']
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Ship'),
+                  : Text(context.l10n.ship),
             ),
         ]),
       ),
@@ -287,13 +285,13 @@ class _QuestsScreenState extends State<QuestsScreen> {
           ])),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(q['title'] as String, style: TextStyle(fontWeight: FontWeight.w600,
+            Text(questTitle(q['code'] as String, (q['target'] as num).toInt(), q['title'] as String), style: TextStyle(fontWeight: FontWeight.w600,
                 color: claimed ? AppColors.t54 : null)),
             const SizedBox(height: 2),
             // a finished quest says so (owner 2026-11-10), like a finished delivery quest
             Text(claimed
-                ? 'Finished. A new quest comes tomorrow.'
-                : '${progress.toInt()} of ${target.toInt()} · ${_left(q['expiresAt'] as String)}',
+                ? context.l10n.finishedANewQuestComesTomorrow
+                : context.l10n.progressOf('${progress.toInt()}', '${target.toInt()}', _left(q['expiresAt'] as String)),
                 style: TextStyle(fontSize: 11, color: AppColors.t54)),
             // both rewards together under the title (owner 2026-11-07), the button only says Claim
             if (!claimed && (books > 0 || reward > 0))
@@ -303,7 +301,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                   if (books > 0) Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.menu_book_outlined, size: 13, color: Colors.amber),
                     const SizedBox(width: 3),
-                    Text('+${fmtNum(books.round())} books', style: const TextStyle(fontSize: 12, color: Colors.amber)),
+                    Text(context.l10n.books2(fmtNum(books.round())), style: const TextStyle(fontSize: 12, color: Colors.amber)),
                   ]),
                   if (reward > 0) Row(mainAxisSize: MainAxisSize.min, children: [
                     const CreditsIcon(size: 13, color: Colors.greenAccent),
@@ -321,7 +319,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
               onPressed: _claiming == null ? () => _claim(q) : null,
               child: _claiming == q['id']
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Claim'),
+                  : Text(context.l10n.claim),
             ),
         ]),
       ),

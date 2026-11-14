@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../branding.dart';
@@ -25,7 +25,7 @@ class IosPush {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
-          options: FirebaseOptions(
+          options: const FirebaseOptions(
             apiKey: Branding.firebaseApiKey,
             appId: Branding.firebaseAppId,
             messagingSenderId: Branding.firebaseSenderId,
@@ -48,12 +48,12 @@ class IosPush {
         await Future.delayed(const Duration(seconds: 1));
       }
       final token = await fm.getToken();
-      print('OpenResPush token: ${token == null ? 'none' : 'got one'}');
+      debugPrint('OpenResPush token: ${token == null ? 'none' : 'got one'}');
       if (token != null) await _register(token);
       await fetch();
     } catch (e) {
       // push is never a reason for the game not to work; the reason goes to the console
-      print('OpenResPush start failed: $e');
+      debugPrint('OpenResPush start failed: $e');
     }
   }
 
@@ -85,7 +85,7 @@ class IosPush {
       }
       if (next > after) await prefs.setInt('ios_notify_after', next);
     } catch (e) {
-      print('OpenResPush fetch failed: $e');
+      debugPrint('OpenResPush fetch failed: $e');
     }
   }
 }

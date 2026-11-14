@@ -1,7 +1,7 @@
 name: openres
 description: OpenRes, a location-based business game (client)
 publish_to: 'none'
-version: 0.6.3+2
+version: 0.7.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
   http: ^1.2.0
   crypto: ^3.0.8
   shared_preferences: ^2.3.0
@@ -30,6 +33,7 @@ dev_dependencies:
   flutter_lints: ^4.0.0
 
 flutter:
+  generate: true
   uses-material-design: true
 
   assets:
@@ -41,6 +45,8 @@ flutter:
     - assets/game/ui/
     - assets/images_countryflags/
     - assets/credits/
+    - assets/legal/
+    - assets/i18n/
   fonts:
     - family: NotoSans
       fonts:

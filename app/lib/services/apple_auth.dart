@@ -5,6 +5,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'game_api.dart';
 import 'store_proof.dart';
+import '../l10n/app_global.dart';
 
 /// Sign in with Apple (owner 2026-11-11): on iPhone and iPad only. The server checks Apple's token.
 class AppleAuth {
@@ -34,5 +35,5 @@ class AppleAuth {
     });
   }
 
-  static String errorText(Object e) => 'Sign in with Apple failed. Please try again.';
+  static String errorText(Object e) => tr.appleSignInFailed;
 }

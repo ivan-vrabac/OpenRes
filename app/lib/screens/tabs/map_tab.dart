@@ -17,7 +17,6 @@ import '../../ring_looks.dart';
 import '../../screens/settings_screen.dart' show kCloudOpacity,
     kGpsIntervalSeconds,
     kHeatmapScheme,
-    kMapPanelOpacity,
     heatmapSchemeNotifier,
     mapPanelOpacityNotifier;
 import '../../services/game_api.dart';
@@ -39,9 +38,10 @@ import '../../v3/hex_sheet.dart';
 
 import '../../app_colors.dart';
 import '../../widgets/popups.dart';
-import '../../services/storage_service.dart';
 import '../../models/tab_config.dart';
 import '../../widgets/tutorial.dart';
+import '../../l10n/l10n_ext.dart';
+import '../../l10n/app_global.dart';
 
 part 'map_actions.dart';
 part 'map_buttons.dart';
@@ -212,7 +212,9 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
 
   void _onPaletteChanged() {
     if (_survey != null && mounted) {
-      for (final img in _colorizedImages.values) img.dispose();
+      for (final img in _colorizedImages.values) {
+        img.dispose();
+      }
       _colorizedImages = {};
       _colorizeAndRebuild();
     }
@@ -279,7 +281,9 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
     _crosshairDist.dispose();
     heatmapSchemeNotifier.removeListener(_onPaletteChanged);
     mapPanelOpacityNotifier.removeListener(_onPanelOpacityChanged);
-    for (final img in _colorizedImages.values) img.dispose();
+    for (final img in _colorizedImages.values) {
+      img.dispose();
+    }
     super.dispose();
   }
 
@@ -291,17 +295,11 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
             canPop: false,
             child: AlertDialog(
               icon: Icon(Icons.location_on, size: 40, color: AppColors.accent),
-              title: const Text('Your location'),
-              content: const Text(
-                  'OpenRes is played on a real map, so it uses your location while the app is open: to show '
-                  'the map around you and to check distances when you survey, build or visit your Campus.\n\n'
-                  'Your position is sent to the game server only with those actions. It is never used for '
-                  'ads or sold, and it is not collected while the app is closed. Other players see only the '
-                  'hexes and campuses you place, not where you are.\n\n'
-                  'More in More › Privacy policy.'),
+              title: Text(context.l10n.yourLocation),
+              content: Text(tr.gpsPrivacyText),
               actions: [
-                TextButton(onPressed: () => popIfCurrent(ctx, false), child: const Text('Not now')),
-                FilledButton(onPressed: () => popIfCurrent(ctx, true), child: const Text('Continue')),
+                TextButton(onPressed: () => popIfCurrent(ctx, false), child: Text(context.l10n.notNow)),
+                FilledButton(onPressed: () => popIfCurrent(ctx, true), child: Text(context.l10n.tContinue)),
               ],
             ),
           ),
@@ -513,17 +511,17 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
       if (d <= 15 && d < bestD) { best = m; bestD = d; }
     }
     if (best != null) {
-      _snack('${_co.itemName(best['item'] as String? ?? '')} · ${_co.opName(best['op'] as String? ?? '')} of another company');
+      _snack(context.l10n.itemOpOfAnotherCompany(_co.itemName(best['item'] as String? ?? ''), _co.opName(best['op'] as String? ?? '')));
       return;
     }
     if (_showCampuses && _mapCtrl.camera.zoom >= kHexZoom) {
       for (final m in _world.moves) {
         final d = _distM(tapped, LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()));
-        if (d <= 40) { _snack('${m['name']} · Campus moving here'); return; }
+        if (d <= 40) { _snack(context.l10n.campusMovingHere('${m['name']}')); return; }
       }
       for (final h in _world.campuses) {
         final d = _distM(tapped, LatLng((h['lat'] as num).toDouble(), (h['lng'] as num).toDouble()));
-        if (d <= 40) { _snack('${h['name']} · Campus level ${h['level']}'); return; }
+        if (d <= 40) { _snack(context.l10n.campusLevel('${h['name']}', '${h['level']}')); return; }
       }
     }
   }
@@ -554,7 +552,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
   }
 
   static String _entryName(Company co, String key) =>
-      key == 'solar_farm' ? 'Solar farm' : key == 'wind_farm' ? 'Wind farm' : co.itemName(key);
+      key == 'solar_farm' ? tr.solarFarm : key == 'wind_farm' ? tr.windFarm : co.itemName(key);
 
   static String _hexImage(Map<String, dynamic> m) {
     final item = m['item'] as String? ?? '';
@@ -603,8 +601,12 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
           onPositionChanged: (camera, hasGesture) {
             double lat = camera.center.latitude;
             double lng = camera.center.longitude;
-            while (lng >  180) lng -= 360;
-            while (lng < -180) lng += 360;
+            while (lng >  180) {
+              lng -= 360;
+            }
+            while (lng < -180) {
+              lng += 360;
+            }
             _mapCenter = LatLng(lat, lng);
             if (_pos != null) {
               _crosshairDist.value = _distM(_here!, _mapCenter!);
@@ -623,7 +625,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
             if (c == null) { _onMapTap(latLng); return; }
             setState(() => _following = false);
             _mapCtrl.move(LatLng((c['lat'] as num).toDouble(), (c['lng'] as num).toDouble()), 16);
-            _snack('${c['name']} · Campus level ${c['level']}');
+            _snack(context.l10n.campusLevel('${c['name']}', '${c['level']}'));
           },
         ),
         children: [
@@ -771,7 +773,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   if (!_showClouds && _survey == null) return;
                   setState(() { _showClouds = !_showClouds; _rebuildHeatmapOverlays(); });
                 },
-                active: _showClouds, tip: 'Heatmap',
+                active: _showClouds, tip: context.l10n.heatmap,
               ),
               const SizedBox(width: 4),
               // hexes and Campuses (a Campus is a hex too) shown or hidden together
@@ -785,7 +787,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   final p = await SharedPreferences.getInstance();
                   await p.setBool('map_show_mines', _showMines);
                 },
-                active: _showMines, tip: 'Hexes and Campuses',
+                active: _showMines, tip: context.l10n.hexesAndCampuses,
               ),
               ])),
               // the top bar hidden: the credits sit here, where spending starts (owner 2026-11-03)
@@ -804,18 +806,18 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
               _mapBtn(Icons.my_location, () {
                 setState(() => _following = true);
                 if (_pos != null) _mapCtrl.move(_pos!, 15);
-              }, active: _following, tip: 'My location'),
+              }, active: _following, tip: context.l10n.myLocation),
               const SizedBox(width: 8),
               // Zoom
               _mapBtn(Icons.add, () {
                 final z = (_mapCtrl.camera.zoom + 1).clamp(3.0, 19.0);
                 _mapCtrl.move(_mapCtrl.camera.center, z);
-              }, tip: 'Zoom in'),
+              }, tip: context.l10n.zoomIn),
               const SizedBox(width: 4),
               _mapBtn(Icons.remove, () {
                 final z = (_mapCtrl.camera.zoom - 1).clamp(3.0, 19.0);
                 _mapCtrl.move(_mapCtrl.camera.center, z);
-              }, tip: 'Zoom out'),
+              }, tip: context.l10n.zoomOut),
               const SizedBox(width: 4),
             ],
           ),
@@ -831,14 +833,14 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
             child: ValueListenableBuilder<double>(
               valueListenable: _crosshairDist,
               builder: (ctx, dist, _) => Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Theme.of(ctx).colorScheme.surface.withValues(alpha: kMapPanelOpacity.clamp(0.0, 1.0)),
-                  borderRadius: BorderRadius.circular(4),
+                  color: Theme.of(ctx).colorScheme.surface.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(3),
                 ),
                 child: Text(
                   _fmtDist(dist),
-                  style: TextStyle(color: AppColors.t70, fontSize: 11),
+                  style: TextStyle(color: AppColors.t54, fontSize: 9),
                 ),
               ),
             ),
@@ -856,7 +858,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                 color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(3),
               ),
-              child: Text((_tiles['attribution'] as String?) ?? '© OpenStreetMap contributors',
+              child: Text((_tiles['attribution'] as String?) ?? context.l10n.openstreetmapContributors,
                   style: TextStyle(color: AppColors.t54, fontSize: 9)),
             ),
           ),
@@ -909,7 +911,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(_kCategoryIcon[_category], size: 20, color: AppColors.accent),
                       const SizedBox(height: 2),
-                      Text(_category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      Text(catLabel(_category), maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 9, color: AppColors.t54)),
                     ]),
                   ),
@@ -935,8 +937,8 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                     final same = _movingCampus && at != null && now != null &&
                         _distM(at, LatLng((now['lat'] as num).toDouble(), (now['lng'] as num).toDouble())) < 1;
                     return SlideToConfirm(
-                      label: _movingCampus ? 'Move here' : 'Place here',
-                      sublabel: _pos == null ? 'No location yet' : !inReach ? 'Too far' : same ? 'Already here' : '7 hexes',
+                      label: _movingCampus ? context.l10n.moveHere : context.l10n.placeHere,
+                      sublabel: _pos == null ? context.l10n.noLocationYet : !inReach ? context.l10n.tooFar : same ? context.l10n.alreadyHere : '7 hexes',
                       icon: Icons.apartment,
                       enabled: inReach && !same,
                       radius: _innerR,
@@ -947,7 +949,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                   // a survey can go anywhere (at the crosshair)
                   // slide to survey (a safety switch: a stray tap can't spend credits; owner 2026-10-31)
                   return SlideToConfirm(
-                    label: 'Survey here',
+                    label: context.l10n.surveyHere,
                     sublabel: 'ꞓ${fmtNum(scanCost)}',
                     icon: Icons.satellite_alt,
                     enabled: !_scanning,
@@ -974,7 +976,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                       Icon(_movingCampus ? Icons.close : Icons.tune, size: 20,
                           color: co.hasCampus ? AppColors.accent : Colors.white24),
                       const SizedBox(height: 2),
-                      Text(_movingCampus ? 'Cancel'
+                      Text(_movingCampus ? context.l10n.cancel
                           : scanRadius >= 1000 ? '${trimDec((scanRadius / 1000).toStringAsFixed(1))} km' : '${scanRadius.round()} m',
                           style: TextStyle(fontSize: 9, color: AppColors.t54)),
                     ]),
@@ -998,7 +1000,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                         final coords =
                             '${pos.latitude.toStringAsFixed(6)},${pos.longitude.toStringAsFixed(6)}';
                         Clipboard.setData(ClipboardData(text: coords));
-                        _snack('Copied');
+                        _snack(context.l10n.copied);
                       },
                       child: Container(
                         height: 26,

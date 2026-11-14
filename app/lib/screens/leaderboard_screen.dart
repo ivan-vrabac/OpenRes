@@ -12,6 +12,8 @@ import '../widgets/picture_cache.dart';
 import 'profile_screen.dart';
 
 import '../app_colors.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 /// Leaderboards (server: systems/rankings.py): overall (company value, weighed by how often the company plays),
 /// Campus level, countries, Tantalum-180m, and output per hour (one item, or everything at prices). The
 /// activity share itself is not shown (owner 2026-11-06).
@@ -24,16 +26,18 @@ class LeaderboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: !embedded && ModalRoute.of(context)?.canPop == true ? AppBar(toolbarHeight: 36) : null,
-      body: const DefaultTabController(
-        length: 5,
+      body: DefaultTabController(
+        length: 4,
         child: Column(children: [
-          TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+          TabBar(tabs: [
             // owner 2026-11-07: no Hexes board (everyone ends at the same 10 000); Production says it better
-            Tab(text: 'Overall'), Tab(text: 'Campus'), Tab(text: 'Countries'), Tab(text: 'Tantalum'),
-            Tab(text: 'Production'),
+            // owner 2026-11-13: no Campus board (the far map shows the biggest Campus of every country)
+            // owner 2026-11-13: each label shrinks to fit its share of the width, so all four show on every phone
+            for (final t in [context.l10n.overall, context.l10n.tabProduction, context.l10n.tabTantalum, context.l10n.tabCountries])
+              Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t))),
           ]),
-          Expanded(child: TabBarView(children: [
-            _OverallBoard(), _CampusBoard(), _CountryBoard(), _LuxuryBoard(), _ResourceBoard(),
+          const Expanded(child: TabBarView(children: [
+            _OverallBoard(), _ResourceBoard(), _LuxuryBoard(), _CountryBoard(),
           ])),
         ]),
       ),
@@ -58,7 +62,7 @@ void _openProfile(BuildContext context, Map<String, dynamic> r) {
 /// The rank: a medal for the first three.
 Widget _rankMark(Map<String, dynamic> r, bool isMe) {
   if (r['rank'] == null) {                     // not on this board (yet): owner 2026-11-06
-    return Text('N/A', textAlign: TextAlign.right, style: TextStyle(color: AppColors.accent, fontSize: 11,
+    return Text(tr.notAvailable, textAlign: TextAlign.right, style: TextStyle(color: AppColors.accent, fontSize: 11,
         fontWeight: FontWeight.bold));
   }
   final n = (r['rank'] as num).toInt();
@@ -107,7 +111,6 @@ Widget _row(BuildContext context, Map<String, dynamic> r, {Widget? middle, requi
 }
 
 // The flags as the boards show them: decoded this wide (the image cache knows them by path and width).
-const _rowFlagW = 54, _countryFlagW = 72;
 var _flagsWarm = false;
 
 /// Decode every flag once, at the sizes the leaderboards use, and keep them (widgets/picture_cache.dart), so
@@ -118,9 +121,7 @@ Future<void> warmFlags(BuildContext context) async {
   try {
     for (final path in await assetsIn(const ['assets/images_countryflags/'])) {
       if (!context.mounted) return;
-      for (final w in const [_rowFlagW, _countryFlagW]) {
-        await pinPicture(ResizeImage.resizeIfNeeded(w, null, AssetImage(path)), context);
-      }
+      await pinPicture(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)), context);
     }
   } catch (_) {
     _flagsWarm = false;                       // try again next time
@@ -134,18 +135,18 @@ Widget _flag(String? cc) => cc == null || cc.isEmpty
         padding: const EdgeInsets.only(right: 6),
         child: ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.asset(
             'assets/images_countryflags/${cc.toLowerCase()}.png', width: 18, height: 12, fit: BoxFit.cover,
-            cacheWidth: _rowFlagW, gaplessPlayback: true,       // decoded small: shows at once, stays cached
+            cacheWidth: kFlagPicturePx, gaplessPlayback: true,       // decoded small: shows at once, stays cached
             errorBuilder: (_, __, ___) => const SizedBox.shrink())),
       );
 
 /// Column titles above a board (owner 2026-10-24): Rank · Player · middle column · value.
-Widget _infoRow(String middle, String value, {String who = 'Company'}) => Container(
+Widget _infoRow(String middle, String value, {String who = ''}) => Container(
       height: 26,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(children: [
-        SizedBox(width: 38, child: Text('Rank', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: AppColors.t54))),
+        SizedBox(width: 38, child: Text(tr.rank, textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: AppColors.t54))),
         const SizedBox(width: 8),
-        Expanded(flex: 5, child: Text(who, style: TextStyle(fontSize: 11, color: AppColors.t54))),
+        Expanded(flex: 5, child: Text(who.isEmpty ? tr.tabCompany : who, style: TextStyle(fontSize: 11, color: AppColors.t54))),
         Expanded(flex: 4, child: Text(middle, style: TextStyle(fontSize: 11, color: AppColors.t54))),
         SizedBox(width: 92, child: Text(value, textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: AppColors.t54))),
       ]),
@@ -221,12 +222,12 @@ abstract class _BoardState<T extends StatefulWidget> extends State<T> with Autom
       child: Row(children: [
         if (hasCountry)
           FilterChip(
-            label: const Text('My country', style: TextStyle(fontSize: 11)),
+            label: Text(context.l10n.myCountry, style: const TextStyle(fontSize: 11)),
             selected: country, visualDensity: VisualDensity.compact,
             onSelected: (v) { setState(() => country = v); load(); },
           ),
         const SizedBox(width: 8),
-        Expanded(child: Text(note ?? 'Top ${d['top'] ?? 100} · updates every 5 minutes',
+        Expanded(child: Text(note ?? context.l10n.topUpdates('${d['top'] ?? 100}'),
             style: TextStyle(color: AppColors.t54, fontSize: 12), overflow: TextOverflow.ellipsis)),
       ]),
     );
@@ -273,8 +274,8 @@ class _OverallBoardState extends _BoardState<_OverallBoard> {
       return list(rows, (r) => _row(context, r, value: _short(r['score'] as num)),
           header: Column(mainAxisSize: MainAxisSize.min, children: [
             controls(),
-            _note('Score: your company value (credits, storage and everything built).'),
-            _infoRow('', 'Score'),
+            _note(context.l10n.scoreYourCompanyValueCreditsStorage),
+            _infoRow('', context.l10n.score),
           ]));
     });
   }
@@ -295,12 +296,12 @@ class _CampusBoardState extends _BoardState<_CampusBoard> {
     super.build(context);
     return AsyncView(loading: loading && data == null, error: error, onRetry: load, builder: () {
       final rows = (data!['rows'] as List).cast<Map<String, dynamic>>();
-      return list(rows, (r) => _row(context, r, value: 'Campus ${r['level']}'),
-          gapText: (g) => g == 1 ? '1 level' : '${g.round()} levels',
+      return list(rows, (r) => _row(context, r, value: context.l10n.campusLevelNum('${r['level']}')),
+          gapText: (g) => g == 1 ? tr.oneLevel : tr.levelsCount('${g.round()}'),
           header: Column(mainAxisSize: MainAxisSize.min, children: [
             controls(),
-            _note('Ranked by Campus level.'),
-            _infoRow('', 'Campus'),
+            _note(context.l10n.rankedByCampusLevel),
+            _infoRow('', context.l10n.tabCampus),
           ]));
     });
   }
@@ -333,10 +334,10 @@ class _CountryBoardState extends _BoardState<_CountryBoard> {
             const SizedBox(width: 8),
             ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.asset(
                 'assets/images_countryflags/$cc.png', width: 24, height: 16, fit: BoxFit.cover,
-                cacheWidth: _countryFlagW, gaplessPlayback: true,
+                cacheWidth: kFlagPicturePx, gaplessPlayback: true,
                 errorBuilder: (_, __, ___) => const SizedBox(width: 24))),
             const SizedBox(width: 8),
-            Expanded(flex: 4, child: Text(cc == 'zz' ? 'Intl. waters' : cc.toUpperCase(), style: TextStyle(fontSize: 13,
+            Expanded(flex: 4, child: Text(cc == 'zz' ? context.l10n.intlWaters : cc.toUpperCase(), style: TextStyle(fontSize: 13,
                 color: isMe ? AppColors.accent : AppColors.fg, fontWeight: isMe ? FontWeight.bold : FontWeight.normal))),
             Expanded(flex: 4, child: Text('${r['companies']}', style: TextStyle(color: AppColors.t70, fontSize: 12))),
             SizedBox(width: 92, child: Text(_short(r['score'] as num), textAlign: TextAlign.right,
@@ -346,10 +347,10 @@ class _CountryBoardState extends _BoardState<_CountryBoard> {
       }, header: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Text('Top ${data!['top'] ?? 100} · updates every 5 minutes', style: TextStyle(color: AppColors.t54, fontSize: 12)),
+          child: Text(context.l10n.topUpdatesEvery5Minutes('${data!['top'] ?? 100}'), style: TextStyle(color: AppColors.t54, fontSize: 12)),
         ),
-        _note('The overall scores of every company of a country added up.'),
-        _infoRow('Companies', 'Score', who: 'Country'),
+        _note(context.l10n.theOverallScoresOfEveryCompany),
+        _infoRow(context.l10n.companies, context.l10n.score, who: context.l10n.country),
       ]));
     });
   }
@@ -374,7 +375,7 @@ class _LuxuryBoardState extends _BoardState<_LuxuryBoard> {
       return list(rows, gapText: (g) => fmtMass(g), (r) => _row(context, r, value: fmtMass(r['mg'] as num)),
           header: Column(mainAxisSize: MainAxisSize.min, children: [
         controls(),
-        _infoRow('', 'In research'),
+        _infoRow('', context.l10n.inResearch),
       ]));
     });
   }
@@ -387,7 +388,7 @@ class _ResourceBoard extends StatefulWidget {
 }
 
 class _ResourceBoardState extends _BoardState<_ResourceBoard> {
-  String _kind = 'all';
+  final String _kind = 'all';
   String? _item;
   @override
   String get path => '/api/v1/rank/resource';
@@ -399,51 +400,13 @@ class _ResourceBoardState extends _BoardState<_ResourceBoard> {
     super.build(context);
     return AsyncView(loading: loading && data == null, error: error, onRetry: load, builder: () {
       final rows = (data!['rows'] as List).cast<Map<String, dynamic>>();
-      final all = _kind == 'all';
-      final options = all ? const <String>[] : ((data!['options'] as Map)[_kind] as List).cast<String>();
-      final names = (data!['names'] as Map? ?? const {}).cast<String, dynamic>();
-      final item = data!['item'] as String? ?? '';
-      return list(rows, gapText: (g) => all ? 'ꞓ${_short(g)} an hour' : '${_short(g.round())} an hour', (r) => _row(context, r,
-          value: all ? 'ꞓ${_short(r['perHour'] as num)}' : _short((r['perHour'] as num).round())),
+      return list(rows, gapText: (g) => context.l10n.anHour(_short(g)), (r) => _row(context, r,
+          value: 'ꞓ${_short(r['perHour'] as num)}'),
           header: Column(mainAxisSize: MainAxisSize.min, children: [
-          // owner 2026-11-06: the buttons never move: no check mark, fixed width, and the item list's place is kept
-          SizedBox(height: 52, child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-            child: Row(children: [
-              SizedBox(width: 210, child: SegmentedButton<String>(
-                segments: const [ButtonSegment(value: 'all', label: Text('All')),
-                  ButtonSegment(value: 'raw', label: Text('Hexes')), ButtonSegment(value: 'product', label: Text('Plants'))],
-                selected: {_kind},
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                onSelectionChanged: (v) { setState(() { _kind = v.first; _item = null; }); load(); },
-              )),
-              const SizedBox(width: 8),
-              if (all) const Expanded(child: SizedBox.shrink()) else Expanded(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  isDense: true,                       // fits the fixed row (owner 2026-11-06: it was cut off)
-                  // a small scrolling menu at the button, not the whole screen (owner 2026-11-06)
-                  menuMaxHeight: MediaQuery.sizeOf(context).height * 0.4,
-                  borderRadius: BorderRadius.circular(12),
-                  hint: const Text('Choose an item'),
-                  value: options.contains(item) ? item : null,
-                  items: [
-                    for (final o in options)
-                      DropdownMenuItem(value: o, child: Row(children: [
-                        GameItemIcon(o, size: 22, hex: _kind == 'raw'), const SizedBox(width: 6),
-                        Flexible(child: Text(names[o] as String? ?? o, overflow: TextOverflow.ellipsis)),
-                      ])),
-                  ],
-                  onChanged: (v) { setState(() => _item = v); load(); },
-                ),
-              ),
-            ]),
-          )),
+          // owner 2026-11-13: one board only, the total value per hour (no hexes or plants split, lighter on the server)
           controls(),
-          if (all) _note('Everything a company makes in an hour (hexes and plants), valued at market prices.'),
-          // owner 2026-11-07: just what they make; hexes and levels are on the company's profile
-          _infoRow('', all ? 'Value / h' : 'Output / h'),
+          _note(context.l10n.everythingACompanyMakesInAn),
+          _infoRow('', context.l10n.valueH),
           ]));
     });
   }

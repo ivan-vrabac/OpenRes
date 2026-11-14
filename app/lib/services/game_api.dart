@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:isolate';
 import 'package:http/http.dart' as http;
 import '../constants.dart';
+import '../l10n/server_text.dart';
+import '../l10n/app_global.dart';
 
 /// Result of a call to one of the newer system endpoints (`/api/v1/...`).
 class ApiResult {
@@ -37,7 +39,7 @@ class GameApi {
           .post(Uri.parse('$kBaseUrl$path'), body: body)
           .timeout(const Duration(seconds: 20));
       if (r.statusCode != 200) {
-        return ApiResult(const {}, code: 'http_${r.statusCode}', message: 'Server error (${r.statusCode})');
+        return ApiResult(const {}, code: 'http_${r.statusCode}', message: tr.serverError('${r.statusCode}'));
       }
       // a big answer (the map in a built-up city) is unpacked off the screen's thread, so the app never
       // freezes while it reads one (owner 2026-11-06)
@@ -45,11 +47,11 @@ class GameApi {
       final m = bytes.length > _bigAnswer ? await Isolate.run(() => _decode(bytes)) : _decode(bytes);
       if ((m['err'] ?? 0) != 0) {
         return ApiResult(m, code: (m['code'] ?? 'error').toString(),
-            message: (m['msg'] ?? 'Could not do that. Try again.').toString());
+            message: ServerText.message(m, (m['msg'] ?? tr.couldNotDoThat).toString()));
       }
       return ApiResult(m);
     } catch (_) {
-      return const ApiResult({}, code: 'network', message: 'Could not reach the server. Check your connection.');
+      return ApiResult({}, code: 'network', message: tr.couldNotReachServer);
     }
   }
 

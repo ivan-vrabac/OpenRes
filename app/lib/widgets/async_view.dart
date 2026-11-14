@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../app_colors.dart';
 import '../constants.dart' show suffixed, trimDec;
 import 'hex_tiles.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 
 /// Clips to the flat-top hex of the map's hexes (centred; a square box shows it full width).
 class HexClipper extends CustomClipper<Path> {
@@ -32,9 +34,8 @@ class GamePicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final side = width == null && height == null ? null : [width ?? 0, height ?? 0].reduce((a, b) => a > b ? a : b);
-    return Image.asset(path, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: errorBuilder,
-        cacheWidth: side == null ? null : pictureCacheWidth(side * MediaQuery.devicePixelRatioOf(context)));
+    // one decoded size for every widget (owner 2026-11-13): it matches the copy picture_cache.dart keeps
+    return Image.asset(path, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: errorBuilder);
   }
 }
 
@@ -53,7 +54,6 @@ class HexPicture extends StatelessWidget {
         child: ClipPath(
           clipper: const HexClipper(),
           child: Transform.scale(scale: 1.1, child: Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true,
-              cacheWidth: pictureCacheWidth(size * 1.1 * MediaQuery.devicePixelRatioOf(context)),
               errorBuilder: (_, __, ___) => Icon(Icons.hexagon_outlined, size: size * 0.8, color: AppColors.t38))),
         ),
       ),
@@ -89,7 +89,7 @@ class AsyncView extends StatelessWidget {
     required this.builder,
     this.error,
     this.empty = false,
-    this.emptyText = 'Nothing here yet',
+    this.emptyText = '',
     this.emptyIcon = Icons.inbox_outlined,
     this.onRetry,
   });
@@ -108,7 +108,7 @@ class AsyncView extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Retry')),
+                  label: Text(context.l10n.retry)),
             ],
           ]),
         ),
@@ -119,7 +119,7 @@ class AsyncView extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(emptyIcon, color: Colors.white24, size: 48),
           const SizedBox(height: 12),
-          Text(emptyText, textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)),
+          Text(emptyText.isEmpty ? tr.nothingHereYet : emptyText, textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)),
         ]),
       );
     }
@@ -147,7 +147,7 @@ class TaIcon extends StatelessWidget {
             padding: const EdgeInsets.only(top: 1),
             child: Text('180m', style: TextStyle(fontSize: 8, height: 1, fontWeight: FontWeight.w700, color: c)),
           ),
-          Text('Ta', style: TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w800, color: c)),
+          Text(context.l10n.ta, style: TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w800, color: c)),
         ]),
       ),
     );
@@ -164,11 +164,14 @@ class GameItemIcon extends StatelessWidget {
   Widget build(BuildContext context) => item == 'electricity'
       // electricity is a lightning bolt everywhere (owner 2026-10-31), not a picture
       ? SizedBox(width: size, height: size, child: Icon(Icons.bolt, size: size, color: Colors.amberAccent))
-      : hex ? HexPicture('assets/game/items/$item.png', size: size) : Image.asset(
-        'assets/game/items/$item.png',
-        width: size, height: size, fit: BoxFit.contain, gaplessPlayback: true,
-        cacheWidth: pictureCacheWidth(size * MediaQuery.devicePixelRatioOf(context)),
-        errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: size * 0.8, color: AppColors.t38),
+      // owner 2026-11-13: goods that are not made on hexes are squares with rounded edges (hexes stay hexes)
+      : hex ? HexPicture('assets/game/items/$item.png', size: size) : ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: Image.asset(
+          'assets/game/items/$item.png',
+          width: size, height: size, fit: BoxFit.contain, gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: size * 0.8, color: AppColors.t38),
+        ),
       );
 }
 

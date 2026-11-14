@@ -7,6 +7,8 @@ import '../widgets/async_view.dart';
 import '../widgets/cards.dart';
 
 import '../app_colors.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 /// Achievements: three stars each, progress to the next star (all computed by the server).
 class AchievementsScreen extends StatefulWidget {
   /// Another player's achievements (public); null = your own.
@@ -38,7 +40,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 40, title: Text(widget.name == null ? 'Achievements' : '${widget.name}: achievements')),
+      appBar: AppBar(toolbarHeight: 40, title: Text(widget.name == null ? context.l10n.achievements : tr.achievementsOf(widget.name ?? ''))),
       body: AsyncView(
         loading: _loading,
         error: _error,
@@ -54,7 +56,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                   const Icon(Icons.star, color: Colors.amber, size: 34),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('${_d!['stars']} of ${_d!['maxStars']} stars',
+                    Text(context.l10n.ofStars('${_d!['stars']}', '${_d!['maxStars']}'),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
                     ClipRRect(
@@ -83,18 +85,17 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final next = a['next'] as num?;
     final prev = stars == 0 ? 0 : tiers[stars - 1];
     final frac = next == null ? 1.0 : ((value - prev) / (next - prev)).clamp(0.0, 1.0).toDouble();
-    final unit = (a['unit'] as String? ?? '');
     return Panel(
       padding: const EdgeInsets.all(12),
       color: next == null ? Colors.amber.withValues(alpha: 0.07) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(a['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold))),
+          Expanded(child: Text(achTitle(a['key'] as String), style: const TextStyle(fontWeight: FontWeight.bold))),
           for (var i = 0; i < 3; i++)
             Icon(i < stars ? Icons.star : Icons.star_border, size: 20,
                 color: i < stars ? Colors.amber : Colors.white24),
         ]),
-        Text(a['description'] as String, style: TextStyle(fontSize: 12, color: AppColors.t54)),
+        Text(achDesc(a['key'] as String), style: TextStyle(fontSize: 12, color: AppColors.t54)),
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
@@ -102,7 +103,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               color: next == null ? Colors.amber : AppColors.accent),
         ),
         const SizedBox(height: 4),
-        Text('${a['label'] ?? unit}: ${fmtNum(value)} / ${fmtNum(next ?? tiers.last)}',
+        Text('${achLabel(a['key'] as String)}: ${fmtNum(value)} / ${fmtNum(next ?? tiers.last)}',
             style: TextStyle(fontSize: 11, color: AppColors.t60)),
       ]),
     );

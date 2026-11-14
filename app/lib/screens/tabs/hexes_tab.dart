@@ -14,6 +14,8 @@ import '../../widgets/slide_confirm.dart';
 import '../../widgets/top_banner.dart';
 import '../../widgets/tutorial.dart';
 import '../../models/tab_config.dart' show GameTabId;
+import '../../l10n/l10n_ext.dart';
+import '../../l10n/app_global.dart';
 
 /// Hexes (0.2.3 redo, owner 2026-10-31; the 1.2.3 mine list followed the original game): a summary,
 /// the leases that end soon with one slide to renew them, then a honeycomb of your resources. A
@@ -45,8 +47,8 @@ Future<bool> _renew(BuildContext context, List<Hex> hexes) async {
   final prov = context.read<PlayerProvider>();
   final r = await GameApi.call('/api/v3/hex/renew', prov.sid, {'ids': ids.join(',')});
   if (!context.mounted) return false;
-  AppNotify.show(context, r.ok ? 'Renewed ${ids.length} lease${ids.length == 1 ? '' : 's'}: 90 days each'
-      : (r.message ?? 'Could not renew'), isError: !r.ok);
+  AppNotify.show(context, r.ok ? tr.renewedLeases(ids.length)
+      : (r.message ?? context.l10n.couldNotRenew), isError: !r.ok);
   context.read<Company>().refresh();
   await prov.loadMines();
   return r.ok;
@@ -80,11 +82,11 @@ class _HexesTabState extends State<HexesTab> {
       onRefresh: prov.loadMines,
       child: ListView(padding: tabPadding(context, 12), children: [
         Row(children: [
-          Expanded(child: _stat('Hexes', fmtNum(all.length), Icons.hexagon_outlined)),
+          Expanded(child: _stat(context.l10n.hexes, fmtNum(all.length), Icons.hexagon_outlined)),
           const SizedBox(width: 8),
-          Expanded(child: _stat('Worth / hour', 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
+          Expanded(child: _stat(context.l10n.valueH, 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
           const SizedBox(width: 8),
-          Expanded(child: _stat('Resources', fmtNum(groups.length), Icons.category_outlined)),
+          Expanded(child: _stat(context.l10n.resources, fmtNum(groups.length), Icons.category_outlined)),
         ]),
         if (due.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -96,16 +98,16 @@ class _HexesTabState extends State<HexesTab> {
               Row(children: [
                 const Icon(Icons.timer_outlined, color: Colors.redAccent, size: 18),
                 const SizedBox(width: 6),
-                Expanded(child: Text('${due.length} lease${due.length == 1 ? ' ends' : 's end'} within $_kDueDays days',
+                Expanded(child: Text(tr.leasesEndWithin(due.length, _kDueDays),
                     style: const TextStyle(fontWeight: FontWeight.bold))),
               ]),
               const SizedBox(height: 4),
-              Text('A hex whose lease runs out is lost. Renewing sets it back to 90 days.',
+              Text(context.l10n.aHexWhoseLeaseRunsOut,
                   style: TextStyle(fontSize: 12, color: AppColors.t54)),
               if (dueNow.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 SlideToConfirm(
-                  label: 'Renew ${dueNow.length}',
+                  label: context.l10n.renew('${dueNow.length}'),
                   sublabel: 'ꞓ${fmtNum(dueCost)}',
                   icon: Icons.autorenew,
                   height: 56,
@@ -121,7 +123,7 @@ class _HexesTabState extends State<HexesTab> {
         if (all.isEmpty)
           Padding(
             padding: const EdgeInsets.all(32),
-            child: Text('No hexes yet. Survey on the map, then build where the colours are hot.',
+            child: Text(context.l10n.noHexesYetSurveyOnThe,
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)),
           )
         else
@@ -166,7 +168,7 @@ class _ResourceHex extends StatelessWidget {
   Widget build(BuildContext context) {
     final rate = hexes.fold<double>(0, (s, m) => s + m.rateHr) * co.outputFactor;   // visit and research included
     final soon = hexes.any((m) => m.leaseDays < _kDueDays);
-    final unit = item == 'electricity' ? ' kWh' : '';
+    final unit = item == 'electricity' ? ' ${tr.unitKwh}' : '';
     final perHour = item == 'electricity' ? rate / 1000 : rate;
     return GestureDetector(
       onTap: onTap,
@@ -182,9 +184,10 @@ class _ResourceHex extends StatelessWidget {
           Positioned(
             bottom: 2,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              // owner 2026-11-13: the same size as the Production badges (Lv, status)
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
-              child: Text('×${hexes.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+              child: Text('×${hexes.length}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
             ),
           ),
         ]),
@@ -225,7 +228,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
         final prov = context.read<PlayerProvider>();
         final r = await GameApi.call(path, prov.sid, p);
         if (!mounted) return;
-        AppNotify.show(context, r.ok ? ok : (r.message ?? 'Could not do that. Check your connection and try again.'), isError: !r.ok);
+        AppNotify.show(context, r.ok ? ok : (r.message ?? context.l10n.couldNotDoThatCheckYour), isError: !r.ok);
         context.read<Company>().refresh();
         await prov.loadMines();
       });
@@ -241,7 +244,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
 
   static String _lease(double days) {
     final d = days.floor(), h = ((days - d) * 24).floor();
-    return d > 0 ? '$d d $h h' : '$h h';
+    return d > 0 ? tr.leaseDH('$d', '$h') : tr.leaseH('$h');
   }
 
   @override
@@ -262,7 +265,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
     final waitH = hexes.isEmpty ? 0.0 : hexes.map((m) => m.renewInHours).reduce((a, b) => a < b ? a : b);
     final chosen = hexes.where((m) => _selected.contains(m.id)).toList();
     final refund = chosen.fold<int>(0, (s, m) => s + m.cancelRefund);
-    final unit = widget.item == 'electricity' ? ' kWh' : '';
+    final unit = widget.item == 'electricity' ? ' ${tr.unitKwh}' : '';
     double shown(double r) => widget.item == 'electricity' ? r / 1000 : r;
     final steps = (co.catalog['education'] as List?) ?? const [];
     // the tutorial's Appoint: the back button waits for it too
@@ -270,22 +273,21 @@ class _HexGroupPageState extends State<_HexGroupPage> {
     return PopScope(canPop: !_tour || appointed, child: Stack(children: [Scaffold(
       appBar: AppBar(
         toolbarHeight: 40,
-        title: Text(choosing ? '${_selected.length} chosen' : co.itemName(widget.item)),
+        title: Text(choosing ? tr.chosenCount('${_selected.length}') : co.itemName(widget.item)),
         leading: choosing ? IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_selected.clear)) : null,
         actions: [
           if (choosing)
-            TextButton(onPressed: () => setState(() => _selected.addAll(hexes.map((m) => m.id))), child: const Text('All')),
+            TextButton(onPressed: () => setState(() => _selected.addAll(hexes.map((m) => m.id))), child: Text(context.l10n.all)),
         ],
       ),
       bottomNavigationBar: !choosing ? null : SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('The hexes are given back and anyone can build there. You get ꞓ${fmtNum(refund)} back '
-              '(30 % of what is left of their leases).', textAlign: TextAlign.center,
+          Text(context.l10n.theHexesAreGivenBackAnd(fmtNum(refund)), textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           const SizedBox(height: 8),
           SlideToConfirm(
-            label: 'Cancel ${chosen.length} lease${chosen.length == 1 ? '' : 's'}',
+            label: tr.cancelLeases(chosen.length),
             sublabel: '+ꞓ${fmtNum(refund)}',
             icon: Icons.delete_outline,
             height: 56,
@@ -293,21 +295,21 @@ class _HexGroupPageState extends State<_HexGroupPage> {
             enabled: !_busy,
             busy: _busy,
             onConfirm: () => _call('/api/v3/hex/cancel', {'ids': chosen.map((m) => m.id).join(',')},
-                'Cancelled ${chosen.length} lease${chosen.length == 1 ? '' : 's'}: ꞓ${fmtNum(refund)} back')
+                tr.cancelledLeases(chosen.length, 'ꞓ${fmtNum(refund)}'))
                 .then((_) { if (mounted) setState(_selected.clear); }),
           ),
         ]),
       )),
       body: hexes.isEmpty
-          ? Center(child: Text('No hexes left here.', style: TextStyle(color: AppColors.t54)))
+          ? Center(child: Text(context.l10n.noHexesLeftHere, style: TextStyle(color: AppColors.t54)))
           : ListView(padding: const EdgeInsets.all(14), children: [
               Row(children: [
                 HexPicture(_picture(hexes.first), size: 64),
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${hexes.length} hex${hexes.length == 1 ? '' : 'es'}',
+                  Text(tr.hexesCount(hexes.length),
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text('${fmtNum(shown(hexes.fold<double>(0, (s, m) => s + m.rateHr) * co.outputFactor))}$unit per hour · '
+                  Text('${tr.perHourAmount('${fmtNum(shown(hexes.fold<double>(0, (s, m) => s + m.rateHr) * co.outputFactor))}$unit')} · '
                       '${hexes.where((m) => m.edu != null).length} with a supervisor',
                       style: TextStyle(fontSize: 12, color: AppColors.t54)),
                 ])),
@@ -318,12 +320,11 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                     ? Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(14)),
-                        child: Text('Renew all: a lease can be renewed a day after it was built or last renewed '
-                            '(next in ${waitH.ceil()} h).', textAlign: TextAlign.center,
+                        child: Text(context.l10n.renewAllALeaseCanBe('${waitH.ceil()}'), textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12, color: AppColors.t54)),
                       )
                     : SlideToConfirm(
-                        label: 'Renew all ${renewable.length}',
+                        label: context.l10n.renewAll('${renewable.length}'),
                         sublabel: 'ꞓ${fmtNum(cost)}',
                         icon: Icons.autorenew,
                         height: 56,
@@ -334,7 +335,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                       ),
               const SizedBox(height: 10),
               Row(children: [
-                for (final (s, label) in const [(_Sort.lease, 'Lease'), (_Sort.quality, 'Quality'), (_Sort.output, 'Output')])
+                for (final (s, label) in [(_Sort.lease, context.l10n.sortLease), (_Sort.quality, context.l10n.sortQuality), (_Sort.output, context.l10n.sortOutput)])
                   Padding(padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
                         label: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -345,7 +346,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                         onSelected: (_) => _pickSort(s))),
                 const Spacer(),
                 if (!choosing)
-                  Text('Hold to select', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+                  Text(context.l10n.holdToSelect, style: TextStyle(fontSize: 11, color: AppColors.t38)),
               ]),
               const SizedBox(height: 8),
               for (final m in hexes) _hexCard(co, m, steps, unit, shown, choosing, first: identical(m, hexes.first)),
@@ -354,12 +355,11 @@ class _HexGroupPageState extends State<_HexGroupPage> {
       if (_tour)
         TutorialOverlay(
           guided: true,
-          finish: 'Back to Hexes',
+          finish: context.l10n.backToHexes,
           onDone: () => Navigator.of(context).maybePop(),
           steps: [
-            TutorialStep('Appoint',
-                'A supervisor runs a hex better, so it makes more: +25 % even untrained, up to +200 % with a Master\'s. '
-                'Tap Appoint: it always sends your best free supervisor.',
+            TutorialStep(context.l10n.appoint,
+                context.l10n.aSupervisorRunsAHexBetter,
                 target: tutorialAppointKey, tab: GameTabId.mines, done: () => hexes.any((m) => m.edu != null) ||
                     (context.read<PlayerProvider>().mines ?? const <Hex>[]).any((m) => m.item == widget.item && m.edu != null)),
           ],
@@ -370,7 +370,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
   Widget _hexCard(Company co, Hex m, List steps, String unit, double Function(double) shown, bool choosing,
       {bool first = false}) {
     final lc = _leaseColor(m.leaseDays);
-    final sup = m.edu == null ? null : (m.edu! < steps.length ? steps[m.edu!]['name'] as String : 'Supervisor');
+    final sup = m.edu == null ? null : (m.edu! < steps.length ? stepName(steps[m.edu!]) : context.l10n.supervisor);
     final picked = _selected.contains(m.id);
     void toggle() => setState(() => picked ? _selected.remove(m.id) : _selected.add(m.id));
     return Padding(
@@ -395,14 +395,14 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                       color: picked ? Colors.redAccent : AppColors.t38),
                   const SizedBox(width: 8),
                 ],
-                Text('Q ${m.quality}%', style: TextStyle(fontWeight: FontWeight.bold,
+                Text(tr.qualityShort('${m.quality}'), style: TextStyle(fontWeight: FontWeight.bold,
                     color: m.quality > 70 ? Colors.greenAccent : m.quality > 40 ? Colors.amber : Colors.orange)),
                 const SizedBox(width: 10),
                 Text('${fmtNum(shown(m.rateHr * co.outputFactor))}$unit/h', style: TextStyle(color: AppColors.t70, fontSize: 13)),
                 const Spacer(),
                 Icon(Icons.person_outline, size: 15, color: sup == null ? AppColors.t38 : Colors.purpleAccent),
                 const SizedBox(width: 3),
-                Text(sup ?? 'No supervisor', style: TextStyle(fontSize: 12,
+                Text(sup ?? context.l10n.noSupervisor, style: TextStyle(fontSize: 12,
                     color: sup == null ? AppColors.t38 : Colors.purpleAccent)),
               ]),
               const SizedBox(height: 8),
@@ -420,10 +420,10 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                 Row(children: [
                   Expanded(child: OutlinedButton.icon(
                     onPressed: _busy || m.renewInHours > 0 ? null
-                        : () => _call('/api/v3/hex/renew', {'ids': m.id}, 'Lease renewed: 90 days'),
+                        : () => _call('/api/v3/hex/renew', {'ids': m.id}, tr.leaseRenewed90),
                     icon: const Icon(Icons.autorenew, size: 16),
-                    label: FittedBox(child: Text(m.renewInHours > 0 ? 'In ${m.renewInHours.ceil()} h'
-                        : 'Renew ꞓ${fmtNum(m.renewPrice)}')),
+                    label: FittedBox(child: Text(m.renewInHours > 0 ? context.l10n.inH('${m.renewInHours.ceil()}')
+                        : context.l10n.renew2(fmtNum(m.renewPrice)))),
                   )),
                   const SizedBox(width: 8),
                   Expanded(child: OutlinedButton.icon(
@@ -433,7 +433,7 @@ class _HexGroupPageState extends State<_HexGroupPage> {
                         ? _call('/api/v3/supervisors/assign', {'hex': m.id}, 'Supervisor appointed')
                         : _call('/api/v3/supervisors/unassign', {'hex': m.id}, 'The supervisor went back to the Campus'),
                     icon: Icon(m.edu == null ? Icons.person_add_alt : Icons.person_remove_alt_1_outlined, size: 16),
-                    label: Text(m.edu == null ? 'Appoint' : 'Recall'),
+                    label: Text(m.edu == null ? context.l10n.appoint : context.l10n.recall),
                   )),
                 ]),
               ],

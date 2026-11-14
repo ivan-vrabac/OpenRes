@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:openres/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openres/widgets/tutorial.dart';
 
@@ -8,6 +11,8 @@ void main() {
 
   Future<void> show(WidgetTester t, void Function() done, {GlobalKey? target}) async {
     await t.pumpWidget(MaterialApp(
+  localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+  supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: Stack(children: [
         Align(key: target, alignment: Alignment.bottomCenter, child: const SizedBox(width: 50, height: 50)),
         TutorialOverlay(onDone: done, steps: [
@@ -46,8 +51,10 @@ void main() {
     final far = GlobalKey();
     final list = ScrollController();
     await t.pumpWidget(MaterialApp(
+  localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+  supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: Stack(children: [
-        ListView(controller: list, cacheExtent: 5000, children: [
+        ListView(controller: list, scrollCacheExtent: const ScrollCacheExtent.pixels(5000), children: [
           const SizedBox(height: 1500),
           SizedBox(key: far, height: 100),
           const SizedBox(height: 800),
@@ -68,6 +75,8 @@ void main() {
     final onPage = GlobalKey();
     final pages = PageController(initialPage: 1);
     await t.pumpWidget(MaterialApp(
+  localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+  supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: Stack(children: [
         PageView(controller: pages, children: [
           const SizedBox(),
@@ -95,6 +104,8 @@ void main() {
       placed = ValueNotifier(false);
       mapTaps = tabTaps = topTaps = 0;
       await t.pumpWidget(MaterialApp(
+  localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+  supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: Stack(children: [
           Positioned.fill(child: GestureDetector(onTap: () => mapTaps++, behavior: HitTestBehavior.opaque)),
           Positioned(left: 0, right: 0, top: 0, height: 40,
@@ -144,7 +155,9 @@ void main() {
 
     testWidgets('read from Settings a task is a plain card', (t) async {
       placed = ValueNotifier(false);
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: Stack(children: [
+      await t.pumpWidget(MaterialApp(
+  localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+  supportedLocales: AppLocalizations.supportedLocales,home: Scaffold(body: Stack(children: [
         SizedBox(key: target, width: 50, height: 50),
         TutorialOverlay(onDone: () {}, steps: [
           TutorialStep('Place', 'slide', target: target, done: () => placed.value),

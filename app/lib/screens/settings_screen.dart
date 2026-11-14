@@ -15,17 +15,18 @@ import '../services/game_api.dart';
 import '../services/google_auth.dart';
 import '../services/apple_auth.dart';
 import '../services/store_proof.dart';
-import '../services/play_games.dart';
 import '../models/player_provider.dart';
 import '../models/tab_config.dart';
 import '../services/location_service.dart';
 import '../constants.dart' show fmtNum;
-import 'game_screen.dart' show tabMeta;
+import 'game_screen.dart' show tabLabel, tabMeta;
 
 import '../widgets/glass.dart';
 import '../widgets/popups.dart';
 import '../widgets/tutorial.dart';
 import '../ring_looks.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 // ── Notification settings ──────────────────────────────────────────────────────
 bool kNotifEnabled       = true;
 bool kNoFpsLimit         = false;
@@ -114,7 +115,11 @@ double kCloudOpacity = 0.55;
 
 
 const List<String> kHeatmapSchemes      = ['classic', 'cold', 'contrast'];
-const List<String> kHeatmapSchemeLabels = ['Classic', 'Cold', 'Contrast'];
+String heatmapSchemeLabel(int i) => switch (i) {
+  0 => tr.heatmapClassic,
+  1 => tr.heatmapCold,
+  _ => tr.heatmapContrast,
+};
 String kHeatmapScheme = 'classic';
 
 // Notifier so the map tab re-renders the heatmap immediately on palette change.
@@ -131,32 +136,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 36, title: const Text('Settings')),
+      appBar: AppBar(toolbarHeight: 36, title: Text(context.l10n.settings)),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 16), children: [
-        const SectionLabel('Look'),
+        Text(context.l10n.look),
         RowGroup([
-          _tile(Icons.tab, 'Bottom bar',
-              '${widget.config.bottomTabs.length} tab${widget.config.bottomTabs.length == 1 ? '' : 's'} pinned',
+          _tile(Icons.tab, context.l10n.bottomBar,
+              tr.tabsPinned(widget.config.bottomTabs.length),
               () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => _BottomBarSettings(config: widget.config, onSave: widget.onSave)))),
-          _tile(Icons.palette_outlined, 'App Appearance', 'Colors · map panels · full screen',
+          _tile(Icons.palette_outlined, context.l10n.appAppearance, context.l10n.colorsMapPanelsFullScreen,
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AppAppearancePage()))),
-          _tile(Icons.satellite_alt, 'Survey Heatmap', 'Opacity · palette',
+          _tile(Icons.satellite_alt, context.l10n.surveyHeatmap, context.l10n.opacityPalette,
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _ScanHeatmapPage()))),
         ]),
         const SizedBox(height: 16),
-        const SectionLabel('Game'),
+        Text(context.l10n.game),
         RowGroup([
-          _tile(Icons.notifications_outlined, 'Notifications', 'What the game tells you about',
+          _tile(Icons.notifications_outlined, context.l10n.notifications, context.l10n.whatTheGameTellsYouAbout,
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _NotificationsPage()))),
-          _tile(Icons.school_outlined, 'Tutorial', 'See the first steps again', () => tutorialAsked.value = true),
-          _tile(Icons.speed, 'Performance', 'Frame rate · GPS',
+          _tile(Icons.school_outlined, context.l10n.tutorial, context.l10n.seeTheFirstStepsAgain, () => tutorialAsked.value = true),
+          _tile(Icons.speed, context.l10n.performance, context.l10n.frameRateGps,
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _PerformancePage()))),
         ]),
         const SizedBox(height: 16),
-        const SectionLabel('Account'),
+        Text(context.l10n.account),
         RowGroup([
-          _tile(Icons.manage_accounts_outlined, 'Account', 'Company name · connected accounts · delete',
+          _tile(Icons.manage_accounts_outlined, context.l10n.account, context.l10n.companyNameConnectedAccountsDelete,
               () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _AccountPage()))),
         ]),
       ]),
@@ -180,7 +185,6 @@ class _AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<_AccountPage> {
   Map<String, dynamic>? _status;
-  bool _games = false;
   bool _busy = false;
 
   String get _sid => context.read<PlayerProvider>().sid;
@@ -195,35 +199,9 @@ class _AccountPageState extends State<_AccountPage> {
     final r = await GameApi.call('/api/v1/auth/status', _sid, {});
     if (!mounted || !r.ok) return;
     setState(() => _status = r.data);
-    final token = await PlayGames.idToken();
-    if (token != null) await _checkGames(token);
   }
 
-  /// Is the phone's Play Games profile the Google account of this company?
-  Future<bool> _checkGames(String token) async {
-    final r = await GameApi.call('/api/v1/auth/status', _sid, {'id_token': token});
-    final same = r.ok && r.data['match'] == true;
-    if (mounted) setState(() => _games = same);
-    return same;
-  }
 
-  Future<void> _connect(Future<String?> Function() token, String failed, {bool games = false}) async {
-    setState(() => _busy = true);
-    try {
-      final t = await token();
-      if (!mounted) return;
-      if (t == null) {
-        AppNotify.show(context, failed, isError: true);
-      } else if (_status?['google'] != true) {
-        AppNotify.show(context, 'This company can not connect an account. Contact us through the website.', isError: true);
-      } else if (games && !await _checkGames(t) && mounted) {
-        AppNotify.show(context, 'This Play Games profile uses a different Google account than your company.', isError: true);
-      }
-    } catch (e) {
-      if (mounted) AppNotify.show(context, GoogleAuth.errorText(e), isError: true);
-    }
-    if (mounted) setState(() => _busy = false);
-  }
 
   /// Link (not linked) or unlink (linked) one sign-in method (owner 2026-11-12).
   Future<void> _link(String provider) async {
@@ -241,25 +219,25 @@ class _AccountPageState extends State<_AccountPage> {
       final r = await GameApi.call('/api/v1/auth/$provider/link', _sid,
           {'id_token': token, if (password != null) 'password': password, ...proof});
       if (!mounted) return;
-      AppNotify.show(context, r.ok ? 'Linked: you can sign in with this account now.' : (r.message ?? 'Please try again.'), isError: !r.ok);
+      AppNotify.show(context, r.ok ? context.l10n.linkedYouCanSignInWith : (r.message ?? context.l10n.pleaseTryAgain), isError: !r.ok);
       if (r.ok) await _load();
     } catch (e) {
-      if (mounted) AppNotify.show(context, 'Linking did not work. Please try again.', isError: true);
+      if (mounted) AppNotify.show(context, context.l10n.linkingDidNotWorkPleaseTry, isError: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _unlink(String provider) async {
-    final name = provider == 'apple' ? 'Apple' : 'Google';
+    final name = provider == 'apple' ? tr.providerApple : tr.providerGoogle;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Unlink $name?'),
-        content: const Text('You can link it again later. The company must keep another way to sign in.'),
+        title: Text(context.l10n.unlink2(name)),
+        content: Text(context.l10n.youCanLinkItAgainLater),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Unlink')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.unlink)),
         ],
       ),
     );
@@ -267,7 +245,7 @@ class _AccountPageState extends State<_AccountPage> {
     setState(() => _busy = true);
     final r = await GameApi.call('/api/v1/auth/unlink', _sid, {'provider': provider});
     if (!mounted) return;
-    AppNotify.show(context, r.ok ? '$name unlinked.' : (r.message ?? 'Please try again.'), isError: !r.ok);
+    AppNotify.show(context, r.ok ? context.l10n.unlinked(name) : (r.message ?? context.l10n.pleaseTryAgain), isError: !r.ok);
     await _load();
     if (mounted) setState(() => _busy = false);
   }
@@ -277,12 +255,12 @@ class _AccountPageState extends State<_AccountPage> {
     final pw = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Your password'),
+        title: Text(context.l10n.yourPassword),
         content: TextField(controller: ctrl, obscureText: true, autofocus: true,
-            decoration: const InputDecoration(labelText: 'Current password')),
+            decoration: InputDecoration(labelText: context.l10n.currentPassword)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Continue')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(context.l10n.tContinue)),
         ],
       ),
     );
@@ -295,7 +273,7 @@ class _AccountPageState extends State<_AccountPage> {
       NavRow(
         icon: Icon(icon, color: on ? Colors.greenAccent : AppColors.accent),
         title: title,
-        subtitle: on ? (onUnlink != null ? 'Connected. Tap to unlink' : 'Connected') : off,
+        subtitle: on ? (onUnlink != null ? tr.connectedTapToUnlink : tr.connected) : off,
         arrow: !on || onUnlink != null,
         onTap: _busy ? () {} : (on ? (onUnlink ?? () {}) : onConnect),
       );
@@ -306,43 +284,44 @@ class _AccountPageState extends State<_AccountPage> {
     final email = (s?['email'] as String?) ?? '';
     final appleEmail = (s?['appleEmail'] as String?) ?? '';
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 36, title: const Text('Account')),
+      appBar: AppBar(toolbarHeight: 36, title: Text(context.l10n.account)),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 16), children: [
-        const SectionLabel('Company'),
+        Text(context.l10n.tabCompany),
         RowGroup([
-          NavRow(icon: Icon(Icons.badge_outlined, color: AppColors.accent), title: 'Change company name',
-              subtitle: 'First change free, then credits',
+          NavRow(icon: Icon(Icons.badge_outlined, color: AppColors.accent), title: context.l10n.changeCompanyName,
+              subtitle: context.l10n.firstChangeFreeThenCredits,
               onTap: () => showAppDialog(context: context, builder: (_) => const _RenameDialog())),
         ]),
         const SizedBox(height: 16),
-        const SectionLabel('Connected accounts'),
+        Text(context.l10n.connectedAccounts),
         if (s == null)
           const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
         else
           RowGroup([
             if (GoogleAuth.enabled)
-              _connection(Icons.account_circle, s['google'] == true && email.isNotEmpty ? 'Google: $email' : 'Google',
-                  s['google'] == true, 'Link your Google account',
-                  () => _link('google'), onUnlink: () => _unlink('google')),
+              _connection(Icons.account_circle, s['google'] == true && email.isNotEmpty ? 'Google: $email' : tr.providerGoogle,
+                  s['google'] == true, tr.linkGoogleAccount,
+                  () => _link('google'),
+                  // owner 2026-11-13: unlink only when another way in remains (Apple linked)
+                  onUnlink: s['google'] == true && s['apple'] == true ? () => _unlink('google') : null),
             // Apple is linked on an iPhone only; an Android phone still shows the link and can unlink it (owner 2026-11-12)
             if (AppleAuth.enabled || s['apple'] == true)
-              _connection(Icons.apple, s['apple'] == true && appleEmail.isNotEmpty ? 'Apple: $appleEmail' : 'Apple',
-                  s['apple'] == true, 'Link your Apple account on an iPhone',
+              _connection(Icons.apple, s['apple'] == true && appleEmail.isNotEmpty ? 'Apple: $appleEmail' : tr.providerApple,
+                  s['apple'] == true, tr.linkAppleAccount,
                   AppleAuth.enabled
                       ? () => _link('apple')
-                      : () => AppNotify.show(context, 'Apple is linked on an iPhone. Sign in with Google here instead.'),
-                  onUnlink: () => _unlink('apple')),
-            if (PlayGames.enabled)
-              _connection(Icons.sports_esports, 'Google Play Games', _games, 'Achievements and quick sign-in',
-                  () => _connect(() => PlayGames.idToken(ask: true), 'Play Games sign-in did not work', games: true)),
+                      : () => AppNotify.show(context, context.l10n.appleIsLinkedOnAnIphone),
+                  // owner 2026-11-13: unlink only when another way in remains (Google linked)
+                  onUnlink: s['apple'] == true && s['google'] == true ? () => _unlink('apple') : null),
+            // owner 2026-11-13: no Play Games row here (it is always the Google account); the login button stays
           ]),
         const SizedBox(height: 16),
         RowGroup([
           NavRow(
             icon: const Icon(Icons.delete_forever_outlined, color: Colors.redAccent),
-            title: 'Delete account',
+            title: context.l10n.deleteAccount,
             titleColor: Colors.redAccent,
-            subtitle: 'Remove this company and all its data',
+            subtitle: context.l10n.removeThisCompanyAndAllIts,
             onTap: () => showAppDialog(context: context, builder: (_) => const _DeleteAccountDialog()),
           ),
         ]),
@@ -395,9 +374,9 @@ class _ScanHeatmapPageState extends State<_ScanHeatmapPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 36, title: const Text('Survey Heatmap')),
+      appBar: AppBar(toolbarHeight: 36, title: Text(context.l10n.surveyHeatmap)),
       body: ListView(children: [
-        _settingsSectionHeader('Opacity'),
+        _settingsSectionHeader(context.l10n.opacity),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -421,7 +400,7 @@ class _ScanHeatmapPageState extends State<_ScanHeatmapPage> {
             ]),
           ]),
         ),
-        _settingsSectionHeader('Color Palette'),
+        _settingsSectionHeader(context.l10n.colorPalette),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -452,7 +431,7 @@ class _ScanHeatmapPageState extends State<_ScanHeatmapPage> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(kHeatmapSchemeLabels[i], style: TextStyle(
+                    Text(heatmapSchemeLabel(i), style: TextStyle(
                       fontSize: 13,
                       color: _heatmapScheme == kHeatmapSchemes[i] ? AppColors.accent : AppColors.t70,
                     )),
@@ -463,7 +442,7 @@ class _ScanHeatmapPageState extends State<_ScanHeatmapPage> {
                 ),
               ),
             ],
-            Text('Updates the current heatmap immediately.',
+            Text(context.l10n.updatesTheCurrentHeatmapImmediately,
                 style: TextStyle(fontSize: 11, color: AppColors.t38)),
           ]),
         ),
@@ -482,31 +461,31 @@ class _InterfaceSection extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: UiLook.all,
         builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _settingsSectionHeader('Interface'),
+          _settingsSectionHeader(context.l10n.interface),
           SwitchListTile(
-            title: const Text('Top bar'),
-            subtitle: Text(UiLook.showHud.value ? 'Company name, Campus level and credits'
-                : UiLook.hideBalance.value ? 'Hidden' : 'Hidden: your credits show in the middle of the map buttons',
+            title: Text(context.l10n.topBar),
+            subtitle: Text(UiLook.showHud.value ? context.l10n.companyNameCampusLevelAndCredits
+                : UiLook.hideBalance.value ? context.l10n.hidden : context.l10n.hiddenYourCreditsShowInThe,
                 style: TextStyle(fontSize: 12, color: AppColors.t54)),
             value: UiLook.showHud.value,
             onChanged: (v) => UiLook.set(hud: v),
           ),
           if (UiLook.showHud.value)
             SwitchListTile(
-              title: const Text('Tap the top bar to open Company'),
-              subtitle: Text('Your company card with its stats', style: TextStyle(fontSize: 12, color: AppColors.t54)),
+              title: Text(context.l10n.tapTheTopBarToOpen),
+              subtitle: Text(context.l10n.yourCompanyCardWithItsStats, style: TextStyle(fontSize: 12, color: AppColors.t54)),
               value: UiLook.hudOpensCompany.value,
               onChanged: (v) => UiLook.set(hudOpens: v),
             ),
           SwitchListTile(
-            title: const Text('Hide balance'),
-            subtitle: Text('Your credits are not shown on the top bar or the map', style: TextStyle(fontSize: 12, color: AppColors.t54)),
+            title: Text(context.l10n.hideBalance),
+            subtitle: Text(context.l10n.yourCreditsAreNotShownOn, style: TextStyle(fontSize: 12, color: AppColors.t54)),
             value: UiLook.hideBalance.value,
             onChanged: (v) => UiLook.set(hideCredits: v),
           ),
           SwitchListTile(
-            title: const Text('See-through tab bar on the map'),
-            subtitle: Text('The map shows under the bottom tabs; other pages bring their own background',
+            title: Text(context.l10n.seeThroughTabBarOnThe),
+            subtitle: Text(context.l10n.theMapShowsUnderTheBottom,
                 style: TextStyle(fontSize: 12, color: AppColors.t54)),
             value: UiLook.clearTabs.value,
             onChanged: (v) => UiLook.set(clear: v),
@@ -541,13 +520,12 @@ class _MapPanelsSectionState extends State<_MapPanelsSection> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _settingsSectionHeader('Map Panels'),
+        _settingsSectionHeader(context.l10n.mapPanels),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              'How see-through the panels over the map are (survey buttons, resource picker, top bar). '
-              'At 100% the panels match the bottom navigation bar exactly.',
+              context.l10n.howSeeThroughThePanelsOver,
               style: TextStyle(fontSize: 12, color: AppColors.t54),
             ),
             const SizedBox(height: 12),
@@ -573,7 +551,7 @@ class _MapPanelsSectionState extends State<_MapPanelsSection> {
             OutlinedButton.icon(
               onPressed: () => _setPanelOpacity(0.2),
               icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Reset to default'),
+              label: Text(context.l10n.resetToDefault),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.accent,
                 side: BorderSide(color: AppColors.accent),
@@ -623,26 +601,25 @@ class _PerformancePageState extends State<_PerformancePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 36, title: const Text('Performance')),
+      appBar: AppBar(toolbarHeight: 36, title: Text(context.l10n.performance)),
       body: ListView(children: [
-        _settingsSectionHeader('Display'),
+        _settingsSectionHeader(context.l10n.display),
         SwitchListTile(
-          title: const Text('No FPS limit'),
-          subtitle: Text('Run at the fastest refresh rate of the screen'
-              '${_maxHz == null ? '' : ' (${_maxHz!.round()} Hz)'}. Smoother, uses more battery.',
+          title: Text(context.l10n.noFpsLimit),
+          subtitle: Text(tr.fastestRefreshRate(_maxHz == null ? '' : ' (${_maxHz!.round()} Hz)'),
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           value: kNoFpsLimit,
           onChanged: _setNoFpsLimit,
         ),
-        _settingsSectionHeader('GPS'),
+        _settingsSectionHeader(context.l10n.gps),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('GPS refresh interval',
+            Text(context.l10n.gpsRefreshInterval,
                 style: TextStyle(fontSize: 13, color: AppColors.t70)),
             const SizedBox(height: 4),
             Text(
-              '$_gpsInterval second${_gpsInterval == 1 ? '' : 's'}, '
+              '${tr.gpsSeconds(_gpsInterval)}, '
               '${_gpsInterval <= 2 ? "very frequent" : _gpsInterval <= 4 ? "balanced (recommended)" : _gpsInterval <= 9 ? "power saving" : "minimal updates"}',
               style: TextStyle(fontSize: 12, color: AppColors.accent),
             ),
@@ -660,10 +637,7 @@ class _PerformancePageState extends State<_PerformancePage> {
               Text('10s', style: TextStyle(color: AppColors.t38, fontSize: 11)),
             ]),
             Text(
-              'How often the phone reads your location (GPS, Wi-Fi, cell towers and motion sensors '
-              'combined, like Google Maps). 1 s is the most precise and uses the most battery; '
-              'longer saves battery, the dot still glides in between. No GPS at all while the app is '
-              'in the background. For the best fix keep Google Location Accuracy and Wi-Fi scanning on.',
+              context.l10n.howOftenThePhoneReadsYour,
               style: TextStyle(fontSize: 11, color: AppColors.t38),
             ),
           ]),
@@ -772,25 +746,25 @@ class _AppAppearancePageState extends State<_AppAppearancePage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 36, title: const Text('App Appearance')),
+      appBar: AppBar(toolbarHeight: 36, title: Text(context.l10n.appAppearance)),
       body: ListView(children: [
-        _settingsSectionHeader('Background Colour'),
+        _settingsSectionHeader(context.l10n.backgroundColour),
         _swatches(AppColors.bg, _kBgPresetColors, (c) { AppColors.background = c; _apply(); }),
         if (!AppColors.isBlack) ...[
-          _slider('Subtle', 'Strong', kBgStrength, 0.6, (v) { kBgStrength = v; _apply(); }),
-          _slider('Darker', 'Lighter', kSurfaceTone, 1.0, (v) { kSurfaceTone = v; _apply(); }),
+          _slider(context.l10n.subtle, context.l10n.strong, kBgStrength, 0.6, (v) { kBgStrength = v; _apply(); }),
+          _slider(context.l10n.darker, context.l10n.lighter, kSurfaceTone, 1.0, (v) { kSurfaceTone = v; _apply(); }),
         ] else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Black: true black screens (saves battery on OLED displays).',
+            child: Text(context.l10n.blackTrueBlackScreensSavesBattery,
                 style: TextStyle(fontSize: 11, color: AppColors.t54)),
           ),
-        _settingsSectionHeader('Text Colour'),
+        _settingsSectionHeader(context.l10n.textColour),
         _swatches(AppColors.fg, _kTextPresetColors, (c) { AppColors.text = c; _apply(); }),
-        _settingsSectionHeader('Icon & Symbol Colour'),
+        _settingsSectionHeader(context.l10n.iconSymbolColour),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('Icons, buttons, sliders and highlights.', style: TextStyle(fontSize: 11, color: AppColors.t54)),
+          child: Text(context.l10n.iconsButtonsSlidersAndHighlights, style: TextStyle(fontSize: 11, color: AppColors.t54)),
         ),
         _swatches(AppColors.accent, _kIconPresetColors, (c) { AppColors.icon = c; _apply(); }),
         const SizedBox(height: 12),
@@ -799,7 +773,7 @@ class _AppAppearancePageState extends State<_AppAppearancePage> {
           child: OutlinedButton.icon(
             onPressed: _reset,
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('Reset to Default'),
+            label: Text(context.l10n.resetToDefault2),
             style: OutlinedButton.styleFrom(
               foregroundColor: cs.primary,
               side: BorderSide(color: cs.primary),
@@ -828,24 +802,24 @@ class _FullScreenSectionState extends State<_FullScreenSection> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _settingsSectionHeader('Full Screen'),
+        _settingsSectionHeader(context.l10n.fullScreen),
         SwitchListTile(
-          title: const Text('Hide navigation bar'),
-          subtitle: Text('The gesture pill or the back/home buttons. Swipe up from the bottom edge to use them.',
+          title: Text(context.l10n.hideNavigationBar),
+          subtitle: Text(context.l10n.theGesturePillOrTheBack,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           value: ScreenMode.hideNav,
           onChanged: (v) async { await ScreenMode.set(nav: v); if (mounted) setState(() {}); },
         ),
         SwitchListTile(
-          title: const Text('Hide status bar'),
-          subtitle: Text('Clock, battery and notification icons. Swipe down from the top edge to see them.',
+          title: Text(context.l10n.hideStatusBar),
+          subtitle: Text(context.l10n.clockBatteryAndNotificationIconsSwipe,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           value: ScreenMode.hideStatus,
           onChanged: (v) async { await ScreenMode.set(status: v); if (mounted) setState(() {}); },
         ),
         SwitchListTile(
-          title: const Text('Map behind the status bar'),
-          subtitle: Text('When the status bar shows, the map runs behind it instead of a solid strip.',
+          title: Text(context.l10n.mapBehindTheStatusBar),
+          subtitle: Text(context.l10n.whenTheStatusBarShowsThe,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           value: UiLook.underStatusBar.value,
           onChanged: (v) async { await UiLook.set(underStatus: v); if (mounted) setState(() {}); },
@@ -912,11 +886,11 @@ class _NotificationsPageState extends State<_NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 36, title: const Text('Notifications')),
+      appBar: AppBar(toolbarHeight: 36, title: Text(context.l10n.notifications)),
       body: ListView(children: [
         SwitchListTile(
-          title: const Text('Enable notifications'),
-          subtitle: Text('Master on/off for all game alerts',
+          title: Text(context.l10n.enableNotifications),
+          subtitle: Text(context.l10n.masterOnOffForAllGame,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           value: _enabled,
           onChanged: (v) async {
@@ -924,29 +898,29 @@ class _NotificationsPageState extends State<_NotificationsPage> {
             await _set('notif_enabled', v);
           },
         ),
-        _settingsSectionHeader('Event Types'),
+        _settingsSectionHeader(context.l10n.eventTypes),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-          child: Text('Each kind can be switched off and limited per day (or Unlimited).',
+          child: Text(context.l10n.eachKindCanBeSwitchedOff,
               style: TextStyle(fontSize: 11, color: AppColors.t38)),
         ),
         for (final k in _kinds)
           ListTile(
             dense: true,
-            title: Text(k['label'] as String),
+            title: Text(notifKindLabel(k['kind'] as String, k['label'] as String)),
             subtitle: Row(children: [
-              Text('Per day: ', style: TextStyle(fontSize: 11, color: AppColors.t54)),
+              Text(context.l10n.perDay, style: TextStyle(fontSize: 11, color: AppColors.t54)),
               DropdownButton<int>(
                 isDense: true,
                 value: (k['maxPerDay'] as num).toInt(),
-                items: [for (final c in _choices) DropdownMenuItem(value: c, child: Text(c == 0 ? 'Unlimited' : '$c',
+                items: [for (final c in _choices) DropdownMenuItem(value: c, child: Text(c == 0 ? tr.unlimited : '$c',
                     style: const TextStyle(fontSize: 12)))],
                 onChanged: !_enabled || k['enabled'] != true ? null
                     : (v) => _setKind(k['kind'] as String, true, v ?? 0),
               ),
               if (k['kind'] == 'storage_high') ...[
                 const SizedBox(width: 12),
-                Text('Above: ', style: TextStyle(fontSize: 11, color: AppColors.t54)),
+                Text(context.l10n.above, style: TextStyle(fontSize: 11, color: AppColors.t54)),
                 DropdownButton<int>(
                   isDense: true,
                   value: _storageHigh,
@@ -1015,7 +989,7 @@ Color paletteColorAt(int v, String palette) {
   }
   // Cold is a genuine reversal of Classic: dark red at low quality, dark blue at high.
   final lookupV = palette == 'cold' ? (256 - v).clamp(1, 255) : v;
-  final stops = _kClassicStops;
+  const stops = _kClassicStops;
   for (int i = 1; i < stops.length; i++) {
     if (lookupV <= stops[i][0] || i == stops.length - 1) {
       final v0 = stops[i-1][0], r0 = stops[i-1][1], g0 = stops[i-1][2], b0 = stops[i-1][3];
@@ -1083,7 +1057,7 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
   late List<GameTabId> _overflow;
 
   // Tabs that must always be in the bottom bar and cannot be moved to overflow.
-  static const _kFixed = {GameTabId.map, GameTabId.warehouse};
+  static const _kFixed = {GameTabId.map};
   // Tabs that should never appear in the configurable list at all.
 
   @override
@@ -1094,6 +1068,9 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
     for (final id in _kFixed) {
       if (!_bottom.contains(id)) _bottom.insert(0, id);
     }
+    // owner 2026-11-13: Map is always the first tab, far left
+    _bottom.remove(GameTabId.map);
+    _bottom.insert(0, GameTabId.map);
     _overflow = GameTabId.values
         .where((t) => tabMeta.containsKey(t) && !_bottom.contains(t))
         .toList();
@@ -1126,21 +1103,22 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
     return Scaffold(
       appBar: AppBar(toolbarHeight: 36),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _sectionHeader('Pinned tabs (drag to reorder)'),
+        _sectionHeader(context.l10n.pinnedTabsDragToReorder),
         if (_bottom.isEmpty)
           Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No tabs pinned: all appear in More',
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(context.l10n.noTabsPinnedAllAppearIn,
                 style: TextStyle(color: AppColors.t38)),
           ),
         ReorderableListView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          onReorder: (oldIndex, newIndex) {
+          onReorderItem: (oldIndex, newIndex) {
             setState(() {
-              if (newIndex > oldIndex) newIndex--;
+              // owner 2026-11-13: Map always stays first (far left), it cannot be dragged
+              if (_bottom[oldIndex] == GameTabId.map) return;
               final item = _bottom.removeAt(oldIndex);
-              _bottom.insert(newIndex, item);
+              _bottom.insert(newIndex.clamp(1, _bottom.length), item);
             });
           },
           children: [
@@ -1149,9 +1127,9 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
                 key: ValueKey(id),
                 leading: tabMeta[id]?.iconWidget(color: AppColors.accent) ??
                     Icon(Icons.circle_outlined, color: AppColors.accent),
-                title: Text(tabMeta[id]?.label ?? id.name),
+                title: Text(tabLabel(context, id)),
                 subtitle: _kFixed.contains(id)
-                    ? Text('Required', style: TextStyle(fontSize: 10, color: AppColors.accent))
+                    ? Text(context.l10n.tRequired, style: TextStyle(fontSize: 10, color: AppColors.accent))
                     : null,
                 trailing: _kFixed.contains(id)
                     ? const Icon(Icons.lock_outline, size: 18, color: Colors.white24)
@@ -1160,7 +1138,7 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
                         IconButton(
                           icon: Icon(Icons.arrow_downward, size: 18,
                               color: AppColors.t54),
-                          tooltip: 'Remove from bar',
+                          tooltip: context.l10n.removeFromBar,
                           onPressed: () => _moveToOverflow(id),
                         ),
                       ]),
@@ -1168,22 +1146,22 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
           ],
         ),
         const SizedBox(height: 8),
-        _sectionHeader('More / overflow'),
+        _sectionHeader(context.l10n.moreOverflow),
         ..._overflow.map((id) => ListTile(
           leading: tabMeta[id]?.iconWidget(color: AppColors.t38) ?? Icon(Icons.circle_outlined, color: AppColors.t38),
-          title: Text(tabMeta[id]?.label ?? id.name),
+          title: Text(tabLabel(context, id)),
           trailing: IconButton(
             icon: Icon(Icons.arrow_upward, size: 18, color: AppColors.accent),
-            tooltip: 'Pin to bar',
+            tooltip: context.l10n.pinToBar,
             onPressed: () => _moveToBottom(id),
           ),
         )),
         const SizedBox(height: 8),
-        _sectionHeader('Always present'),
+        _sectionHeader(context.l10n.alwaysPresent),
         ListTile(
           leading: Icon(Icons.menu, color: AppColors.t38),
-          title: const Text('More'),
-          subtitle: Text('Profile, settings & overflow',
+          title: Text(context.l10n.more),
+          subtitle: Text(context.l10n.profileSettingsOverflow,
               style: TextStyle(color: AppColors.t38, fontSize: 11)),
         ),
         const SizedBox(height: 16),
@@ -1191,7 +1169,7 @@ class _BottomBarSettingsState extends State<_BottomBarSettings> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: FilledButton(
             onPressed: _save,
-            child: const Text('Save'),
+            child: Text(context.l10n.save),
           ),
         ),
         const SizedBox(height: 8),
@@ -1246,7 +1224,7 @@ class _RenameDialogState extends State<_RenameDialog> {
     }
     context.read<PlayerProvider>().refresh();
     popIfCurrent(context);
-    AppNotify.show(context, 'Your company is now called ${r.data['name']}');
+    AppNotify.show(context, context.l10n.yourCompanyIsNowCalled('${r.data['name']}'));
   }
 
   @override
@@ -1254,23 +1232,22 @@ class _RenameDialogState extends State<_RenameDialog> {
     final cost = (_info?['renameCost'] as num? ?? 0).toInt();
     final have = (_info?['credits'] as num? ?? 0).toInt();
     return AlertDialog(
-      title: const Text('Change company name'),
+      title: Text(context.l10n.changeCompanyName),
       content: _info == null && _error == null
           ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
           : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(cost == 0 ? 'Your first name change is free.'
-                  : 'This change costs ꞓ${fmtNum(cost)} (you have ꞓ${fmtNum(have)}). '
-                    'Every further change costs ꞓ${fmtNum(100000)} more.'),
+              Text(cost == 0 ? tr.firstNameChangeFree
+                  : context.l10n.thisChangeCostsYouHaveEvery(fmtNum(cost), fmtNum(have), fmtNum(100000))),
               const SizedBox(height: 8),
               Text(_info?['rules'] as String? ?? '', style: TextStyle(fontSize: 12, color: AppColors.t60)),
               const SizedBox(height: 12),
               TextField(controller: _ctl, maxLength: 25,
-                  decoration: const InputDecoration(labelText: 'New company name', border: OutlineInputBorder())),
+                  decoration: InputDecoration(labelText: context.l10n.newCompanyName, border: const OutlineInputBorder())),
               if (_error != null) Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
             ]),
       actions: [
-        TextButton(onPressed: () => popIfCurrent(context), child: const Text('Cancel')),
-        FilledButton(onPressed: _busy || _info == null ? null : _go, child: const Text('Change name')),
+        TextButton(onPressed: () => popIfCurrent(context), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: _busy || _info == null ? null : _go, child: Text(context.l10n.changeName)),
       ],
     );
   }
@@ -1308,8 +1285,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
     } else {
       popIfCurrent(context);
-      AppNotify.show(context, 'Your company will be deleted on ${(r.data['deleteAt'] as String).substring(0, 10)}. '
-          'Sign in before then to cancel.');
+      AppNotify.show(context, context.l10n.yourCompanyWillBeDeletedOn((r.data['deleteAt'] as String).substring(0, 10)));
     }
   }
 
@@ -1318,25 +1294,33 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final delayed = _info?['deletionDelayed'] == true;
     final at = _info?['deleteAt'] as String?;
     return AlertDialog(
-      title: const Text('Delete account'),
+      title: Text(context.l10n.deleteAccount),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (at != null)
-          Text('Your company is already scheduled for deletion on ${at.substring(0, 10)}. Signing in again cancels it.')
+          Text(context.l10n.yourCompanyIsAlreadyScheduledFor(at.substring(0, 10)))
         else
           Text(delayed
-              ? 'Your company and all its data (Campus, hexes, plants, storage) will be deleted in '
-                '${_info?['delayDays'] ?? 30} days. Signing in during that time cancels the deletion. '
-                'The company name becomes free again.'
-              : 'Your company and all its data (Campus, hexes, plants, storage) will be deleted now. '
-                'This cannot be undone. The company name becomes free again.'),
+              ? context.l10n.yourCompanyAndAllItsData('${_info?['delayDays'] ?? 30}')
+              : context.l10n.yourCompanyAndAllItsData2),
         if (_error != null) Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
         const SizedBox(height: 16),
-        if (_info != null && at == null) HoldFilledButton(label: 'Hold 5 s to delete', onTriggered: _delete),
+        if (_info != null && at == null) HoldFilledButton(label: context.l10n.hold5SToDelete, onTriggered: _delete),
       ]),
-      actions: [TextButton(onPressed: () => popIfCurrent(context), child: const Text('Cancel'))],
+      actions: [TextButton(onPressed: () => popIfCurrent(context), child: Text(context.l10n.cancel))],
     );
   }
 }
 
 
 
+
+/// The name of a notification kind in the app's language (the server's English is the fallback).
+String notifKindLabel(String kind, String english) => switch (kind) {
+      'order_filled' => tr.notifOrderFilled,
+      'education_done' => tr.notifEducationDone,
+      'lease_ending' => tr.notifLeasesEnding,
+      'campus_arrived' => tr.notifCampusMoved,
+      'storage_high' => tr.notifStorageFilling,
+      'storage_full' => tr.notifStorageFull,
+      _ => english,
+    };

@@ -27,9 +27,8 @@ const List<GameTabId> kDefaultBottomTabs = [
   GameTabId.specialBuildings,
   GameTabId.factories,
   GameTabId.quests,
-  GameTabId.leaderboard,
-  GameTabId.luxury,
 ];
+// owner 2026-11-13: Leaderboard and Tantalum are not in the bottom bar by default; they are under More
 
 class TabConfig {
   /// Tabs shown in the bottom bar (excluding the implicit "More" button)
@@ -50,6 +49,9 @@ class TabConfig {
       if (id != null && !ids.contains(id)) ids.add(id);
     }
     if (ids.isEmpty) return const TabConfig(kDefaultBottomTabs);
+    // owner 2026-11-13: Map is always the first tab, far left
+    ids.remove(GameTabId.map);
+    ids.insert(0, GameTabId.map);
     return TabConfig(ids);
   }
 

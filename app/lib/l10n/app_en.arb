@@ -1,0 +1,1132 @@
+{
+  "@@locale": "en",
+  "aHexWhoseLeaseRunsOut": "A hex whose lease runs out is lost. Renewing sets it back to 90 days.",
+  "aSupervisorOnAHexMakes2": "A supervisor on a hex makes it produce more, and education makes them better. Every Campus level brings 10 more. Education needs books and credits, and each step starts from the one before.",
+  "aSupervisorRunsAHexBetter": "A supervisor runs a hex better, so it makes more: +25 % even untrained, up to +200 % with a Master's. Tap Appoint: it always sends your best free supervisor.",
+  "above": "Above: ",
+  "account": "Account",
+  "achievements": "Achievements",
+  "achievementsOutOf": "Achievements: {p1} out of {p2}",
+  "active": "ACTIVE",
+  "activityLog": "Activity log",
+  "addsOfValuePerHour": "Adds ꞓ{p1} of value per hour",
+  "addsOfValuePerHourAt": "Adds ꞓ{p1} of value per hour at level 1",
+  "all": "All",
+  "allLevels": "All levels",
+  "allowLocation": "Allow location",
+  "allowPreciseLocation": "Allow precise location",
+  "alongTheTopTheSatelliteHides": "Along the top: the satellite hides or shows the survey colours, and the hexagon hides or shows hexes and Campuses. On the right: back to your location, zoom in and zoom out. Two fingers zoom too.",
+  "alreadyHere": "Already here",
+  "alwaysPresent": "Always present",
+  "anHour": "ꞓ{p1} an hour",
+  "anotherCompany": "another company",
+  "appAppearance": "App Appearance",
+  "appleIsLinkedOnAnIphone": "Apple is linked on an iPhone. Sign in with Google here instead.",
+  "appoint": "Appoint",
+  "appointed": "Appointed",
+  "atTheBestPrice": "At the best price",
+  "back": "Back",
+  "backToHexes": "Back to Hexes",
+  "backgroundColour": "Background Colour",
+  "beforeYouBuildYouSeeThe": "Before you build you see the quality, the Value / h, the build price and the 90 day lease. {p1}",
+  "beforeYouPlay": "Before you play",
+  "bestPriceBuys": "Best price {p1}{p2}: {p3} buys {p4}",
+  "blackTrueBlackScreensSavesBattery": "Black: true black screens (saves battery on OLED displays).",
+  "books": "{p1} · {p2} books · {p3}",
+  "books2": "+{p1} books",
+  "booksOnAHex": "{p1} · {p2} books · {p3} · +{p4} % on a hex",
+  "bottomBar": "Bottom bar",
+  "boughtQtyName": "Bought {qty} × {name}",
+  "build": "Build",
+  "buildAPlant": "Build a plant",
+  "buildFailed": "Build failed",
+  "buildHere": "Build here",
+  "buildYourFirstHex": "Build your first hex",
+  "buildingFailedTheHexIsOut": "Building failed: the hex is out of range.",
+  "built": "{p1} built!",
+  "buyOrder": "Buy order",
+  "byTappingIAgreeYouAccept": "By tapping \"I agree\" you accept the Terms of use and the Privacy policy.",
+  "campus": "Campus",
+  "campus2": "Campus {p1}",
+  "campusLevel": "{p1} · Campus level {p2}",
+  "campusLevelNum": "Campus {level}",
+  "campusLevelShort": "Level {lv}",
+  "campusLevels": "Campus levels",
+  "campusMoveStarted24Hours": "Campus move started: 24 hours",
+  "campusMovingHere": "{p1} · Campus moving here",
+  "campusPlacedWelcomeToOpenres": "Campus placed. Welcome to OpenRes!",
+  "cancel": "Cancel",
+  "cancelFullRefund": "Cancel, full refund",
+  "cancelLease": "Cancel lease?",
+  "cancelLease2": "Cancel lease",
+  "cancelMove": "Cancel move",
+  "cancelledBooksAndBack": "Cancelled: {p1} books and {p2} back",
+  "centralStorage": "Central Storage",
+  "centralStorageIsEmptyBuildHexes": "Central Storage is empty.\nBuild hexes on the map to produce raw materials.",
+  "centralStorageLevel": "Central Storage level {p1}",
+  "changeCompanyName": "Change company name",
+  "changeName": "Change name",
+  "cheatingNotAllowed": "Cheating Not Allowed",
+  "checkYourInternetConnectionAndTry": "Check your internet connection and try again.",
+  "choosePlace": "Choose place",
+  "claim": "Claim",
+  "claimOnceADayTheReward2": "Claim once a day. The reward grows on days 7, 14 and 30, with a bonus every 7th and 30th day. One missed day is forgiven, two in a row start again from day 1.",
+  "claimTheDailyRewardEveryDay": "Claim the daily reward every day for a streak: it grows, with a bonus every 7th and 30th day. One missed day is forgiven, two start it again. Below it are 3 quests a day, each paid when done; one is always quick.",
+  "claimTodaySReward": "Claim today's reward",
+  "clockBatteryAndNotificationIconsSwipe": "Clock, battery and notification icons. Swipe down from the top edge to see them.",
+  "close": "Close",
+  "colorPalette": "Color Palette",
+  "colorsMapPanelsFullScreen": "Colors · map panels · full screen",
+  "comeWithin200MOnceA2": "Come within 200 m once a week. Every missed week costs 10 % of everything your company makes (never below 30 %).",
+  "comingSoon": "Coming soon!",
+  "companies": "Companies",
+  "companiesThatBuildWithin30S": "Companies that build within 30 s of each other share a hex.",
+  "company": "Company",
+  "companyName": "Company name",
+  "companyNameCampusLevelAndCredits": "Company name, Campus level and credits",
+  "companyNameConnectedAccountsDelete": "Company name · connected accounts · delete",
+  "confirm": "Confirm",
+  "connected": "Connected",
+  "connectedAccounts": "Connected accounts",
+  "connectedTapToUnlink": "Connected. Tap to unlink",
+  "copied": "Copied",
+  "couldNotCancel": "Could not cancel. Try again.",
+  "couldNotClaim": "Could not claim",
+  "couldNotClaimTheRewardTry": "Could not claim the reward. Try again.",
+  "couldNotDoThatCheckYour": "Could not do that. Check your connection and try again.",
+  "couldNotGetYourLocation": "Could not get your location",
+  "couldNotLoad": "Could not load",
+  "couldNotLoadThePrices": "Could not load the prices",
+  "couldNotLoadYourPlants": "Could not load your plants.",
+  "couldNotMoveItTryAgain": "Could not move it. Try again.",
+  "couldNotPlaceIt": "Could not place it",
+  "couldNotReachTheServer": "Could not reach the server.",
+  "couldNotRenew": "Could not renew",
+  "couldNotSell": "Could not sell",
+  "couldNotSendTheReport": "Could not send the report",
+  "couldNotShipTheGoodsTry": "Could not ship the goods. Try again.",
+  "couldNotSupplyThatTryAgain": "Could not supply that. Try again.",
+  "country": "Country",
+  "create": "Create",
+  "credits": "Credits",
+  "currentPassword": "Current password",
+  "dLeft": "{p1} d left",
+  "dailyReward": "Daily reward",
+  "darkMatter": "Dark matter",
+  "darker": "Darker",
+  "day": "Day {p1}",
+  "dayAdded": "Day {p1}: ꞓ{p2} added",
+  "deleteAccount": "Delete account",
+  "deliver": "Deliver {p1} {p2}",
+  "deliveredAmount": "Delivered: {amount}",
+  "deliveryQuests": "DELIVERY QUESTS",
+  "deliveryQuestsOpenAtCampusLevel": "Delivery quests open at Campus level {p1}",
+  "display": "Display",
+  "dragTheMapUntilTheCrosshair": "Drag the map until the crosshair is on a hot spot inside the circle around you. This button lights up when the hex is in range: tap it.",
+  "dueNow": "Due now",
+  "eachKindCanBeSwitchedOff": "Each kind can be switched off and limited per day (or Unlimited).",
+  "editMyOrder": "Edit my order",
+  "educationLabel": "Education",
+  "educationQueue": "Education queue",
+  "efficiency": "Efficiency",
+  "efficiency2": "+{p1} % Efficiency",
+  "empty": "Empty",
+  "enableNotifications": "Enable notifications",
+  "enterCompanyName": "Enter your company name",
+  "enterPassword": "Enter a password",
+  "errorWith": "Error: {error}",
+  "eventTypes": "Event Types",
+  "everyCampusLevelGives10Supervisors": "Every Campus level gives 10 supervisors. Send one to a Course with your books: tap Train. Higher steps give a bigger boost. A supervisor in training keeps working on its hex at its old level, and gets the new boost when it finishes. Appoint always sends the best free one, so recall and appoint again to put a newly trained one on a hex.",
+  "everyoneHasTheHighestEducation": "Everyone has the highest education.",
+  "everyoneQueued": "Everyone who can be trained is already in the queue",
+  "everythingACompanyMakesInAn": "Everything a company makes in an hour (hexes and plants), valued at market prices.",
+  "everythingYouLeaseIsHereA": "Everything you lease is here. A lease lasts 90 days: renew it in time, or the hex is gone. New hexes are cheap at first and reach the full price at Campus 10, so build plenty early.\n\nA supervisor runs a hex better, so it makes more: +25 % even untrained, up to +200 % with a Master's. Tap your sugar beet to appoint one.",
+  "findAPictureOrAuthor": "Find a picture or author",
+  "findAnItem": "Find an item",
+  "findTheBestSpot": "Find the best spot",
+  "findingYou": "Finding you",
+  "finishedANewQuestComesTomorrow": "Finished. A new quest comes tomorrow.",
+  "firstChangeFreeThenCredits": "First change free, then credits",
+  "firstNameChangeFree": "Your first name change is free.",
+  "frameRateGps": "Frame rate · GPS",
+  "freePlace": "Free place",
+  "freeStartATrainingOnThe": "Free: start a training on the Campus page",
+  "full": "Full",
+  "fullScreen": "Full Screen",
+  "game": "Game",
+  "goodsComeFromCentralStorageAny2": "Goods come from Central Storage. Any of a need's goods fill its bar, by their value; what does not fit stays in storage.",
+  "gps": "GPS",
+  "gpsEmulatorWarning": "A GPS emulator or location spoofer has been detected.\n\nTurn it off and the game opens again.",
+  "gpsRefreshInterval": "GPS refresh interval",
+  "hLeft": "{p1} h left",
+  "hMin": "{p1} h {p2} min",
+  "heatmap": "Heatmap",
+  "hereYouBuyWhatYouNeed": "Here you buy what you need and sell what you make. Buying is tax-free; sellers pay 5 to 25 % sales tax, lowest on items few companies make. You can also place buy orders and let other companies sell to you.\n\nSupervisors learn from books. Tap Books to buy some.",
+  "hexNotFound": "Hex not found",
+  "hexes": "Hexes",
+  "hexesAndCampuses": "Hexes and Campuses",
+  "hexesOnThisSpot": "Hexes on this spot",
+  "hidden": "Hidden",
+  "hiddenYourCreditsShowInThe": "Hidden: your credits show in the middle of the map buttons",
+  "hideBalance": "Hide balance",
+  "hideNavigationBar": "Hide navigation bar",
+  "hideStatusBar": "Hide status bar",
+  "hold5SToDelete": "Hold 5 s to delete",
+  "holdToSelect": "Hold to select",
+  "howOftenThePhoneReadsYour": "How often the phone reads your location (GPS, Wi-Fi, cell towers and motion sensors combined, like Google Maps). 1 s is the most precise and uses the most battery; longer saves battery, the dot still glides in between. No GPS at all while the app is in the background. For the best fix keep Google Location Accuracy and Wi-Fi scanning on.",
+  "howSeeThroughThePanelsOver": "How see-through the panels over the map are (survey buttons, resource picker, top bar). At 100% the panels match the bottom navigation bar exactly.",
+  "howSupervisorsWork": "How supervisors work",
+  "iAgree": "I agree",
+  "iconSymbolColour": "Icon & Symbol Colour",
+  "iconsButtonsSlidersAndHighlights": "Icons, buttons, sliders and highlights.",
+  "idle": "IDLE",
+  "imageCredits": "Image credits",
+  "inH": "In {p1} h",
+  "inResearch": "In research",
+  "inTheAppSSettingsOpen": "In the app's settings, open Permissions, Location, choose Allow only while using the app and turn on Use precise location.",
+  "inTraining": "In training",
+  "inTraining2": "In training · {p1}",
+  "interface": "Interface",
+  "intlWaters": "Intl. waters",
+  "isItWorthIt": "Is it worth it?",
+  "itemOfAnotherCompany": "{item} of another company",
+  "itemOpOfAnotherCompany": "{item} · {op} of another company",
+  "keepIt": "Keep it",
+  "kwhMakingH": "kWh making / h",
+  "kwhUsingH": "kWh using / h",
+  "language": "Language",
+  "languageDevice": "Device language",
+  "later": "Later",
+  "laterWithABiggerCampus": "Later, with a bigger Campus",
+  "leaseExpiresIn": "Lease expires in: {p1}",
+  "leaseNinetyRenew": "Lease 90 days, renew",
+  "level": "Level {p1}",
+  "levelOfTotal": "Level {lv} / {total}",
+  "levelShort": "Lv {level}",
+  "lighter": "Lighter",
+  "linkAppleAccount": "Link your Apple account on an iPhone",
+  "linkCopied": "Link copied",
+  "linkGoogleAccount": "Link your Google account",
+  "linkedYouCanSignInWith": "Linked: you can sign in with this account now.",
+  "linkingDidNotWorkPleaseTry": "Linking did not work. Please try again.",
+  "location": "Location",
+  "logABuyer": "a buyer",
+  "logBought": "Bought {qty} {name} for {cost}",
+  "logBoughtFrom": "Bought {qty} {name} for {cost} from {seller}",
+  "logBuiltHex": "Built a {name} hex (quality {quality}) for {cost}",
+  "logCampusMove": "Campus move started",
+  "logCampusMoveCancelled": "Campus move cancelled",
+  "logCampusMoved": "Campus moved",
+  "logCampusPlaced": "Campus placed",
+  "logCampusUpgrade": "Campus level {level} for {cost}",
+  "logCampusVisit": "Campus visited",
+  "logDailyReward": "Daily reward, day {day}: {credits}",
+  "logDarkMatter": "Dark matter research level {level}",
+  "logEducation": "A supervisor started a {step} ({cost}, {books} books)",
+  "logGaveUpHex": "Gave up a {name} hex ({refund} back)",
+  "logGaveUpHexes": "Gave up {n} hexes ({refund} back)",
+  "logIn": "Log in",
+  "logOut": "Log out",
+  "logPlantFirst": "Built a {name} for {cost}",
+  "logPlantLevel": "{name} level {level} for {cost}",
+  "logRename": "Renamed the company to {name}",
+  "logRenewedHex": "Renewed the lease of a {name} hex for {cost}",
+  "logRenewedLeases": "Renewed {n} leases for {cost}",
+  "logSold": "Sold {qty}{unit} {name} for {credits}",
+  "logSoldTo": "Sold {qty} {name} to {buyer} for {earned}",
+  "logStorageUpgrade": "Central Storage level {level} for {cost}",
+  "logSurvey": "Government survey, {radius} m, for {cost}",
+  "logSwitchedHex": "Switched a hex to {name} (quality {quality}) for {cost}",
+  "logToday": "Today",
+  "logYesterday": "Yesterday",
+  "look": "Look",
+  "lv": "Lv {p1}",
+  "makeTheGoodsInYourPlants2": "Make the goods in your plants or buy them on the Market, then ship them from Central Storage. A delivery pays 10 to 50 % more than the goods are worth. A finished quest is followed by a new one the next day.",
+  "makesHour": "Makes / hour",
+  "mapBehindTheStatusBar": "Map behind the status bar",
+  "mapPanels": "Map Panels",
+  "market": "Market",
+  "marketAboveAsk": "Above the system ASK price.",
+  "marketAuthorization": "Authorization: {amount}",
+  "marketAuthorizationLabel": "Authorization:",
+  "marketBackToMarket": "Back to the Market",
+  "marketBelowBid": "Below the system BID price.",
+  "marketBuyFromSystem": "Buy from the system",
+  "marketBuyOrderPlaced": "Buy order placed",
+  "marketBuyOrderUpdated": "Buy order updated",
+  "marketBuyOrders": "Buy orders",
+  "marketEditBuyOrder": "Edit buy order",
+  "marketEscrowNote": "Authorization reserves that amount for filling the market order, like escrow. Unfilled quantity is refunded on cancel or after 2 days. Editing the price puts the order behind older ones at the same price.",
+  "marketNoBuyOrders": "No buy orders from players yet.",
+  "marketNoneInStorage": "None in storage",
+  "marketNoneToSell": "You don't have any to sell.",
+  "marketNotEnoughCreditsOrRoom": "Not enough credits or room in Central Storage.",
+  "marketNothingToSell": "Nothing to sell",
+  "marketOrderCancelled": "Order cancelled, credits returned",
+  "marketOrderFailed": "The order did not go through. Try again.",
+  "marketPlaceBuyOrder": "Place buy order",
+  "marketPlayerPays": "a player pays",
+  "marketPricePerUnit": "Price per unit",
+  "marketQuantity": "Quantity: {qty}",
+  "marketSalesTax": "Sales tax",
+  "marketSellUpTo": "Sell · up to {amount}",
+  "marketSellingFills": "Selling fills the best orders first, then the system. The seller pays the sales tax; buying is tax-free. At equal prices the older order is served first.",
+  "marketSortAtoZ": "A to Z",
+  "marketSortLowestTax": "Lowest tax",
+  "marketSortYouOwn": "You own",
+  "marketSystemPays": "the system pays",
+  "marketTaxNote": "Sellers pay a sales tax of {minPct} to {maxPct} %, lowest on items few companies make. Buying is tax-free.",
+  "marketTaxShort": "tax",
+  "marketTheSystem": "The system",
+  "marketTutBuyBody": "The system always sells at this price, and buying is tax-free. Tap here and buy the 10 books your first Course needs.",
+  "marketYouHave": "You have {amount}",
+  "marketYouHaveRoom": "You have {owned} · room for {space}{unit}",
+  "marketYourBuyOrder": "Your buy order: {qty} at {price}",
+  "marketYourBuyOrders": "Your buy orders",
+  "masterOnOffForAllGame": "Master on/off for all game alerts",
+  "maximumHelper": "Maximum: {max}",
+  "memberSince": "Member since {p1}",
+  "minLeft": "{p1} min left",
+  "more": "More",
+  "moreOverflow": "More / overflow",
+  "moreWaiting": "{p1} more waiting",
+  "moreWith": "+{p1} % more with {p2}",
+  "mostEverMade": "Most ever made",
+  "moveHere": "Move here",
+  "moveYourCampus": "Move your Campus",
+  "moveYourCampusHere": "Move your Campus here?",
+  "movedInYourPlantsPauseUntil": "Moved in {p1}. Your plants pause until then.",
+  "myCountry": "My country",
+  "myLocation": "My location",
+  "nameMustBe20CharactersOr": "Name must be 20 characters or less",
+  "nameYourCompany": "Name your company",
+  "needsBooksYouHave": "Needs {p1} books, you have {p2}",
+  "needsCredits": "Needs {amount}",
+  "newCompanyName": "New company name",
+  "next": "Next",
+  "nextBonusOnDay": "Next bonus on day {p1}",
+  "nextLevel": "Next level",
+  "noAtThisSpot": "No {p1} at this spot.",
+  "noCampusYet": "No Campus yet",
+  "noFpsLimit": "No FPS limit",
+  "noHexesLeftHere": "No hexes left here.",
+  "noHexesYetSurveyOnThe": "No hexes yet. Survey on the map, then build where the colours are hot.",
+  "noLocationYet": "No location yet",
+  "noOneHasMadeAnyYet": "No one has made any yet. Be the first.",
+  "noPriceData": "No price data",
+  "noQuestsRightNow": "No quests right now",
+  "noSupervisor": "No supervisor",
+  "noTabsPinnedAllAppearIn": "No tabs pinned: all appear in More",
+  "notAvailable": "N/A",
+  "notEnoughCredits": "Not enough credits",
+  "notEnoughCreditsYet": "Not enough credits yet",
+  "notEnoughYet": "Not enough yet",
+  "notForSaleForDarkMatter": "Not for sale: for dark matter research",
+  "notNow": "Not now",
+  "nothingFound": "Nothing found",
+  "nothingYet": "Nothing yet",
+  "notifications": "Notifications",
+  "nowYouHaveOf": "Now +{p1} % · you have {p2} of {p3}",
+  "ofDone": "{p1} of {p2} done",
+  "ofInStorage": "{p1} of {p2} in storage · {p3}",
+  "ofStars": "{p1} of {p2} stars",
+  "ofUnits": "{p1} of {p2} units ({p3} %)",
+  "onceAMonthLikePlacingA": "Once a month, like placing a hex: within 100 m of you. Takes 24 hours.",
+  "oneLevel": "1 level",
+  "onePlaceInClass": "one more place in class",
+  "oneSupervisorTrainsInTheTraining": "One supervisor trains in the training slot, the others wait in the queue; more queue places come with Campus levels. Drag the waiting ones to change their order, and cancel one to get everything back. Tap here to see yours.",
+  "oneTrainsInTheTrainingSlot2": "One trains in the training slot, the others wait in the queue; more queue places come with the Campus level. Drag to change the order; cancelling a waiting one gives back everything. The one in training can't be cancelled.",
+  "onlyLettersAllowed": "Only letters, digits, spaces and . , [ ] ( ) - allowed",
+  "opOwnerLine": "{op} · {owner}",
+  "opacity": "Opacity",
+  "opacityPalette": "Opacity · palette",
+  "openAppSettings": "Open app settings",
+  "openLocationSettings": "Open location settings",
+  "openresIsPlayedOnAReal": "OpenRes is played on a real map, so it uses your location while the app is open: to show the map around you and to check distances when you survey, build or visit your Campus.\n\nYour position is sent to the game server only with those actions. It is never used for ads or sold, and it is not collected while the app is closed. Other players see only the hexes and campuses you place, not where you are.\n\nMore in More › Privacy policy.",
+  "openresIsPlayedOnTheReal": "OpenRes is played on the real map, so the phone's location has to be on.",
+  "openresIsPlayedOnTheReal2": "OpenRes is played on the real map, so it needs your exact position while the app is open.",
+  "openresNeedsYourExactPositionHexes": "OpenRes needs your exact position: hexes and surveys depend on where you really stand. Approximate location can be kilometres off.",
+  "opensAtCampusLevel": "Opens at Campus level {p1}",
+  "openstreetmapContributors": "© OpenStreetMap contributors",
+  "other": "Other",
+  "outOfEfficiency": "+{p1} % out of +{p2} % Efficiency",
+  "overall": "Overall",
+  "password": "Password",
+  "perDay": "Per day: ",
+  "perUnit": "{p1} per unit{p2}",
+  "perUnitInclTax": "{p1} per unit incl. {p2}% tax",
+  "performance": "Performance",
+  "pinToBar": "Pin to bar",
+  "pinnedTabsDragToReorder": "Pinned tabs (drag to reorder)",
+  "placeHere": "Place here",
+  "placeIt": "Place it",
+  "placeOrder": "Place order",
+  "placeYourCampus": "Place your Campus",
+  "placeYourCampusHere": "Place your Campus here?",
+  "placeYourCampusOnTheMap": "Place your Campus on the map first: the plants are built inside it.",
+  "plants": "Plants",
+  "plantsSitInsideYourCampusAnd": "Plants sit inside your Campus and turn raw materials into goods worth more, like wood into lumber into furniture. They need their inputs and electricity in Storage, so make power with solar farms, wind farms or a power plant.",
+  "playGamesFailed": "Play Games sign-in did not work. Please use Sign in with Google.",
+  "player": "Player",
+  "playersPaidDailyAverageDashed": "Players paid (daily average, dashed)",
+  "pleaseTryAgain": "Please try again.",
+  "priceHistory": "Price history",
+  "privacyPolicy": "Privacy policy",
+  "production": "Production",
+  "productionLabel": "Production",
+  "profileSettingsOverflow": "Profile, settings & overflow",
+  "progressOf": "{p1} of {p2} · {p3}",
+  "providerApple": "Apple",
+  "providerGoogle": "Google",
+  "putTantalum180mIntoResearchEvery": "Put Tantalum-180m into research: every level adds 1 % to everything your company makes, for good.",
+  "quality": "Quality",
+  "quality2": "{p1} · quality {p2} %",
+  "qualityIsLow": "Quality is low. Check the survey: hotter colours are better.",
+  "qualityLease": "Quality {quality} % · {lease}",
+  "quantity": "Quantity",
+  "questsAreExtraEachOnePays2": "Quests are extra: each one pays when you finish it, and one is always quick. They end at midnight (UTC) and new ones come every day. They don't affect your streak.",
+  "queue": "Queue:",
+  "radiusM": "Radius: {p1} m",
+  "rank": "Rank",
+  "rankedByCampusLevel": "Ranked by Campus level.",
+  "reachCampusLevelToSeeWhat": "Reach Campus level {p1} to see what comes next",
+  "recall": "Recall",
+  "removeFromBar": "Remove from bar",
+  "removeThisCompanyAndAllIts": "Remove this company and all its data",
+  "renew": "Renew {p1}",
+  "renew2": "Renew ꞓ{p1}",
+  "renew3": "Renew: {p1}",
+  "renewAll": "Renew all {p1}",
+  "renewAllALeaseCanBe": "Renew all: a lease can be renewed a day after it was built or last renewed (next in {p1} h).",
+  "renewableInH": "Renewable in {p1} h",
+  "renewingSetsItBackTo902": "Renewing sets it back to 90 days. The price grows with the days used, full from day 30: renewing near the end gives more days for the same price.",
+  "report": "Report",
+  "reportThisCompany": "Report this company",
+  "research": "Research",
+  "resetToDefault": "Reset to default",
+  "resetToDefault2": "Reset to Default",
+  "resources": "Resources",
+  "resourcesLabel": "Resources",
+  "retry": "Retry",
+  "rewardAmount": "Reward: {amount}",
+  "roomForUnitsInAllElectricity": "Room for {p1} units in all. Electricity counts per kWh.",
+  "salesTax": "sales tax",
+  "save": "Save",
+  "score": "Score",
+  "scoreYourCompanyValueCreditsStorage": "Score: your company value (credits, storage and everything built).",
+  "seeTheFirstStepsAgain": "See the first steps again",
+  "seeThroughTabBarOnThe": "See-through tab bar on the map",
+  "sell": "Sell",
+  "sellItem": "Sell {item}",
+  "settings": "Settings",
+  "ship": "Ship",
+  "showOlder": "Show older",
+  "signInWithGoogle": "Sign in with Google",
+  "signInWithPlayGames": "Sign in with Play Games",
+  "signInWithYourGoogleAccount": "Sign in with your Google account to play. New here? You choose a company name next.",
+  "skipTutorial": "Skip tutorial",
+  "slideToInvest": "Slide to invest",
+  "slideToSurveyTheLandAround": "Slide to survey the land around the crosshair. The map fills with colours: hotter colours mean better sugar beet. Drag the map to look around.",
+  "slideToUpgrade": "Slide to upgrade",
+  "soldFor": "Sold for ꞓ{p1}{p2}",
+  "soldQtyName": "Sold {qty} × {name}",
+  "somethingWentWrongHereTapTo": "Something went wrong here. Tap to reload.",
+  "sortLease": "Lease",
+  "sortOutput": "Output",
+  "sortQuality": "Quality",
+  "staffSupplies": "Staff supplies",
+  "staffWhoAreLookedAfterMake": "Staff who are looked after make more of everything: +{p1} % for each need you keep supplied. A full bar lasts {p2} days and the whole boost holds while it is at least half full. A new need opens as your Campus grows.",
+  "stageAtLevel": "{name} at level {level}",
+  "standby": "STANDBY",
+  "staysInStorage": "{p1}{p2} stays in storage",
+  "storage": "Storage",
+  "storageIsFullHexesAndPlants": "Storage is full: hexes and plants stop adding to it",
+  "strong": "Strong",
+  "subtle": "Subtle",
+  "sugarBeet": "Sugar beet",
+  "supervisor": "Supervisor",
+  "supervisor2": "Supervisor: {p1} (+{p2} %)",
+  "supervisors": "Supervisors",
+  "supervisorsAppointed": "supervisors / {p1} appointed",
+  "supplied": "Supplied {p1} {p2}",
+  "supplies": "Supplies",
+  "supply": "Supply",
+  "supplyQty": "Supply {qty}",
+  "surveyFailed": "Survey failed",
+  "surveyHeatmap": "Survey Heatmap",
+  "surveyHere": "Survey here",
+  "surveySettings": "Survey settings",
+  "surveyTax": "Survey tax: ꞓ{p1}",
+  "surveysAreMadeByTheGovernment2": "Surveys are made by the Government. It looks at how advanced your company is and allows bigger surveys as you grow; oddly enough, what it looks at is your Campus.",
+  "switchProduct": "Switch product",
+  "switchProductCostsOneLeaseRenewal": "Switch product (costs one lease renewal)",
+  "switchedOffSwitchItOnTo": "Switched off. Switch it on to work.",
+  "system": "System",
+  "systemBuysAtBid": "System buys at (BID)",
+  "systemPriceNoBuyOrdersAbove": "System price {p1}{p2} (no buy orders above it)",
+  "systemSellsAtAsk": "System sells at (ASK)",
+  "t30D": "30 d",
+  "t325LettersDigitsSpacesAnd": "3-25 letters, digits, spaces and . , [ ] ( ) -",
+  "t365D": "365 d",
+  "t7D": "7 d",
+  "tContinue": "Continue",
+  "tRequired": "Required",
+  "ta": "Ta",
+  "tabCampus": "Campus",
+  "tabCompany": "Company",
+  "tabCountries": "Countries",
+  "tabHexes": "Hexes",
+  "tabLeaderboard": "Leaderboard",
+  "tabMap": "Map",
+  "tabMarket": "Market",
+  "tabProduction": "Production",
+  "tabRewards": "Rewards",
+  "tabStorage": "Storage",
+  "tabTantalum": "Tantalum",
+  "tantalum": "Tantalum",
+  "tantalum180m": "Tantalum-180m",
+  "tantalumRank": "Tantalum rank",
+  "tapTheTopBarToOpen": "Tap the top bar to open Company",
+  "termsOfUse": "Terms of use",
+  "text": "{p1} %",
+  "textColour": "Text Colour",
+  "thankYouAModeratorWillLook": "Thank you. A moderator will look at it.",
+  "theCampusPicturesAndTheSmall2": "The Campus pictures and the small icons were drawn for this game. The other pictures are photos used under the licenses below (cropped and resized). Tap one to copy its source link.",
+  "theEducationQueue": "The education queue",
+  "theGesturePillOrTheBack": "The gesture pill or the back/home buttons. Swipe up from the bottom edge to use them.",
+  "theHexIsDestroyedAndThe": "The hex is destroyed and the spot becomes free. You get back 30 % of the remaining lease: {p1}.",
+  "theHexIsMAwayBuild": "The hex is {p1} m away: build within 100 m.",
+  "theHexesAreGivenBackAnd": "The hexes are given back and anyone can build there. You get ꞓ{p1} back (30 % of what is left of their leases).",
+  "theLast7DaysTapA": "The last 7 days. Tap a place to see it on the map.",
+  "theMapButtons": "The map buttons",
+  "theMapShowsUnderTheBottom": "The map shows under the bottom tabs; other pages bring their own background",
+  "theMoreTabHoldsEveryOther": "The More tab holds every other page, plus Settings. In Settings you can pin your favourite tabs to the bottom bar. You can see this tutorial again any time: More › Settings › Game › Tutorial.",
+  "theOneCompanyThatMadeThe": "The one company that made the most. The Tantalum leaderboard ranks what companies put into research.",
+  "theOverallScoresOfEveryCompany": "The overall scores of every company of a country added up.",
+  "theQueueIsFullWaitFor": "The queue is full: wait for a place",
+  "theRarestNaturalIsotopeWeKnow2": "The rarest natural isotope we know: no one has ever seen it decay. Your isotope lab makes it from tantalum and supercomputers. It can't be sold, only made, and put into dark matter research on the Campus: every level adds 1 % to everything your company makes. Research opens once all 500 supervisors are educated to Master's (Campus level 50).",
+  "theRealWorldIsYourMap": "The real world is your map. You run a company: find good land, lease hexes on it and sell what they make.\n\nYou can see this tutorial again any time in More › Settings › Game › Tutorial.",
+  "thenSlideToBuild": "{p1} Then slide to build.",
+  "thisBuildHasNoThirdParty": "This build has no third-party pictures.",
+  "thisChangeCostsYouHaveEvery": "This change costs ꞓ{p1} (you have ꞓ{p2}). Every further change costs ꞓ{p3} more.",
+  "thisIsWhatYourHexesProduce": "This is what your hexes produce. For a start it is sugar beet: it grows well almost everywhere and every company can use it. Later you pick other resources here, and other categories right next to it.",
+  "thisNeedsPreciseLocation": "This needs precise location",
+  "toReachItCentralStorageLevel": "To reach it: ꞓ{p1}{p2}, Central Storage level {p3}",
+  "todaySRewardIsYoursCome": "Today's reward is yours. Come back tomorrow.",
+  "todayYouGet": "Today you get",
+  "tooFar": "Too far",
+  "topBar": "Top bar",
+  "topUpdates": "Top {top} · updates every 5 minutes",
+  "topUpdatesEvery5Minutes": "Top {p1} · updates every 5 minutes",
+  "train": "Train",
+  "trainASupervisor": "Train a supervisor",
+  "trainingFor": "Training for {p1}",
+  "trainingSlot": "Training slot:",
+  "tryAgain": "Try again",
+  "turnOnLocation": "Turn on location",
+  "turnOnPreciseLocation": "Turn on precise location",
+  "tutorial": "Tutorial",
+  "unitKwh": "kWh",
+  "unitKwhSpaced": " kWh",
+  "unitQa": "Qa",
+  "unitQi": "Qi",
+  "unlimited": "Unlimited",
+  "unlink": "Unlink",
+  "unlink2": "Unlink {p1}?",
+  "unlinked": "{p1} unlinked.",
+  "unlockedAtCampusLevel": "Unlocked at Campus level {p1}",
+  "unlocks": "Unlocks",
+  "unlocksAtCampus": "Unlocks at Campus {p1}",
+  "upToWithEveryNeedCovered": "Up to +{p1} % with every need covered",
+  "update": "Update",
+  "updatedTerms": "Updated terms",
+  "updatesTheCurrentHeatmapImmediately": "Updates the current heatmap immediately.",
+  "upgradeFailed": "Upgrade failed",
+  "upgradeToLevel": "Upgrade to level {level}",
+  "usePreciseLocation": "Use precise location",
+  "valueH": "Value / h",
+  "valuePerHourWithout": "Value / h: {value} without a supervisor",
+  "view": "View",
+  "visit": "Visit",
+  "visitDone": "Visit done: your company works at full speed this week",
+  "visitToGetBackTo100": "Visit to get back to 100 %",
+  "waiting": "Waiting",
+  "waitingForInCentralStorage": "Waiting for {p1} in Central Storage.",
+  "waitingForLocation": "Waiting for your location…",
+  "waitingReadyIn": "Waiting · ready in {p1}",
+  "warning": "## WARNING",
+  "weeklyVisit": "Weekly visit",
+  "welcomeBackTheDeletionOfYour": "Welcome back! The deletion of your company was cancelled.",
+  "welcomeName": "Welcome, {name}!",
+  "welcomeToOpenres": "Welcome to OpenRes",
+  "whatTheGameTellsYouAbout": "What the game tells you about",
+  "whenTheStatusBarShowsThe": "When the status bar shows, the map runs behind it instead of a solid strip.",
+  "whyAreYouReportingItA": "Why are you reporting it? A moderator will take a look, and the company is not told who reported it.",
+  "workingItTakesItsInputsFrom": "Working: it takes its inputs from Central Storage and puts what it makes back.",
+  "worth": "Worth {p1}",
+  "you": "You",
+  "youAreUsingMoreElectricityThan": "You are using more electricity than you produce",
+  "youCanLinkItAgainLater": "You can link it again later. The company must keep another way to sign in.",
+  "youCanMoveAgainOn": "You can move again on {p1}.",
+  "youGotToday": "You got today",
+  "youHave": "You have",
+  "youHave2": "You have {p1}{p2}",
+  "youHaveNoEligibleSupervisorsFor": "You have no eligible supervisors for this training",
+  "youMissedYesterdayYourStreakIs": "You missed yesterday, your streak is still alive. Claim today to keep it.",
+  "youWillPay": "You will pay:",
+  "youWillReceive": "You will receive:",
+  "yourCampusAllowsUpToM": "Your Campus allows up to {p1} m: 100 m for every Campus level (5 km at Campus 50).",
+  "yourCampusHas50LevelsEach": "Your Campus has 50 levels. Each one costs credits and materials from Storage, and unlocks new resources and plants. Visit it once a week, standing within 200 m: every missed week lowers your output by 10 %, down to 30 %.",
+  "yourCampusHighest": "Your Campus is at the highest level",
+  "yourCampusIsYourCompanyS2": "Your Campus is your company's home: 7 hexes that grow from a camp of tents into a corporate campus. Open the map and place it like a hex, within 100 m of you.",
+  "yourCampusIsYourHomeOn": "Your Campus is your home on the map. Move the map until the crosshair is where you want it, inside the circle around you, then slide here to place it.",
+  "yourCampusMovesToThese72": "Your Campus moves to these 7 hexes. The move takes 24 hours. Plants pause until it is finished, hexes keep producing, and you can cancel it at any time before then. The next move is possible 30 days after this one is finished.",
+  "yourCampusTakesThese7Hexes": "Your Campus takes these 7 hexes. You can move it once a month.",
+  "yourCompanyAndAllItsData": "Your company and all its data (Campus, hexes, plants, storage) will be deleted in {p1} days. Signing in during that time cancels the deletion. The company name becomes free again.",
+  "yourCompanyAndAllItsData2": "Your company and all its data (Campus, hexes, plants, storage) will be deleted now. This cannot be undone. The company name becomes free again.",
+  "yourCompanyCardWithItsStats": "Your company card with its stats",
+  "yourCompanyIsAlreadyScheduledFor": "Your company is already scheduled for deletion on {p1}. Signing in again cancels it.",
+  "yourCompanyIsNowCalled": "Your company is now called {p1}",
+  "yourCompanyWillBeDeletedOn": "Your company will be deleted on {p1}. Sign in before then to cancel.",
+  "yourCreditsAreNotShownOn": "Your credits are not shown on the top bar or the map",
+  "yourHexesFillCentralStorageAround": "Your hexes fill Central Storage around the clock. Tap your sugar beet and sell some. Storage has one total for all items and production stops when it is full, so upgrade it as you grow.",
+  "yourLocation": "Your location",
+  "yourPassword": "Your password",
+  "yourPlants": "Your plants",
+  "yours": "yours",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "nextVisitWithin": "Next visit within {duration}",
+  "@nextVisitWithin": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredAmount": "{amount} required",
+  "@requiredAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "achievementsOf": "{name}: achievements",
+  "@achievementsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "levelsCount": "{count} levels",
+  "@levelsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "age": "Age",
+  "daysShort": "{n} d",
+  "@daysShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "overallRank": "Overall rank",
+  "hexesRank": "Hexes rank",
+  "qualityShort": "Q {q}%",
+  "@qualityShort": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "newUpdateAvailable": "New update available",
+  "fastestRefreshRate": "Run at the fastest refresh rate of the screen{hz}. Smoother, uses more battery.",
+  "@fastestRefreshRate": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "newVersionReady": "A new version of {app} is ready on Google Play. Update now for the latest fixes and features.",
+  "@newVersionReady": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "best": "best",
+  "thirtyDayBonus": "30 day bonus",
+  "unlocksAtCampusLevel": "Unlocks at Campus level {level}",
+  "@unlocksAtCampusLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "sevenDayBonus": "7 day bonus",
+  "notifOrderFilled": "Buy order filled",
+  "notifEducationDone": "Education finished",
+  "notifLeasesEnding": "Leases ending within 3 days",
+  "notifCampusMoved": "Campus moved",
+  "notifStorageFilling": "Central Storage filling up",
+  "notifStorageFull": "Central Storage full",
+  "bestPriceOnly": "Best price only",
+  "upToPercentLess": "Up to {pct} % less",
+  "googleNotSetUpVersion": "Google sign-in is not set up for this version of the app yet (error 10).",
+  "noConnectionGoogle": "No connection to Google. Check your internet and try again.",
+  "googleSignInFailedCode": "Google sign-in failed ({code}). Please try again.",
+  "@googleSignInFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "appleSignInFailed": "Sign in with Apple failed. Please try again.",
+  "signInFailed": "Sign-in failed",
+  "couldNotReachServer": "Could not reach the server. Check your connection.",
+  "serverError": "Server error ({code})",
+  "@serverError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotDoThat": "Could not do that. Try again.",
+  "downToSystemPrice": "Down to system price",
+  "reportReasonInsults": "Insults, hate speech, bad words, mocking other people, sexualised words or propaganda",
+  "gameAlerts": "Game alerts",
+  "solarFarm": "Solar farm",
+  "windFarm": "Wind farm",
+  "reasonOffensiveName": "Offensive company name",
+  "reasonCheating": "Cheating",
+  "reasonCheatingDetail": "Faked location, bots or several companies",
+  "reasonSomethingElse": "Something else",
+  "reasonSomethingElseDetail": "Anything else a moderator should look at",
+  "renewedLeases": "{count, plural, =1{Renewed 1 lease: 90 days each} other{Renewed {count} leases: 90 days each}}",
+  "@renewedLeases": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "cancelLeases": "{count, plural, =1{Cancel 1 lease} other{Cancel {count} leases}}",
+  "@cancelLeases": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "cancelledLeases": "{count, plural, =1{Cancelled 1 lease: {refund} back} other{Cancelled {count} leases: {refund} back}}",
+  "@cancelledLeases": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      },
+      "refund": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownAuthor": "Unknown author",
+  "gpsPrivacyText": "OpenRes is played on a real map, so it uses your location while the app is open: to show the map around you and to check distances when you survey, build or visit your Campus.\n\nYour position is sent to the game server only with those actions. It is never used for ads or sold, and it is not collected while the app is closed. Other players see only the hexes and campuses you place, not where you are.\n\nMore in More › Privacy policy.",
+  "noSupervisorBase": "No supervisor: this hex makes the base amount",
+  "supervisorAppointed": "Supervisor appointed",
+  "supervisorWentBack": "The supervisor went back to the Campus",
+  "startPlaying": "Start playing",
+  "nothingHereYet": "Nothing here yet",
+  "heatmapClassic": "Classic",
+  "heatmapCold": "Cold",
+  "heatmapContrast": "Contrast",
+  "suffixDc": "Dc",
+  "suffixNo": "No",
+  "suffixOc": "Oc",
+  "suffixSp": "Sp",
+  "suffixSx": "Sx",
+  "suffixQi": "Qi",
+  "suffixQ": "Q",
+  "suffixT": "T",
+  "suffixB": "B",
+  "suffixM": "M",
+  "suffixK": "K",
+  "worthHelp": "Add the build price and the lease, then divide by Value / h: that is how many hours it takes to earn it back. A lease lasts 2,160 hours, so aim well below that, because sales tax takes a part when you sell.",
+  "catRawOres": "Raw ores",
+  "catForestry": "Forestry",
+  "catAgriculture": "Agriculture",
+  "catLivestock": "Livestock",
+  "catFish": "Fish",
+  "catPower": "Power",
+  "groupRawMaterials": "Raw materials",
+  "groupProducts": "Products",
+  "groupSpecial": "Special",
+  "achTitleCampus": "Campus",
+  "achTitleAge": "Veteran",
+  "achTitleBalance": "Tycoon",
+  "achTitleValue": "High score",
+  "achTitleHexes": "Landowner",
+  "achTitlePlants": "Industrialist",
+  "achTitleMasters": "Academy",
+  "achTitleTantalum": "Isotope hunter",
+  "achTitleDarkMatter": "Dark matter",
+  "achTitleSurveys": "Surveyor",
+  "achTitleTrader": "Trader",
+  "achTitleStorage": "Storekeeper",
+  "achTitleStreak": "Loyal",
+  "achDescCampus": "Reach Campus level",
+  "achDescAge": "Account age",
+  "achDescBalance": "Account balance",
+  "achDescValue": "Company value",
+  "achDescHexes": "Hexes leased",
+  "achDescPlants": "Total plant levels",
+  "achDescMasters": "Supervisors with a Master's",
+  "achDescTantalum": "Tantalum-180m made",
+  "achDescDarkMatter": "Dark matter research level",
+  "achDescSurveys": "Government surveys",
+  "achDescTrader": "Market trades",
+  "achDescStorage": "Central Storage level",
+  "achDescStreak": "Daily reward streak",
+  "achLabelCampus": "Campus level",
+  "achLabelAge": "Days",
+  "achLabelBalance": "Credits",
+  "achLabelValue": "Value",
+  "achLabelHexes": "Hexes",
+  "achLabelPlants": "Plant levels",
+  "achLabelMasters": "Master's",
+  "achLabelTantalum": "mg",
+  "achLabelDarkMatter": "Research level",
+  "achLabelSurveys": "Surveys",
+  "achLabelTrader": "Trades",
+  "achLabelStorage": "Storage level",
+  "achLabelStreak": "Streak days",
+  "highestLevel": " (highest)",
+  "creditGroupFlags": "Flags and app icons",
+  "creditGroupMapData": "Map data",
+  "publicDomain": "Public domain",
+  "durExpired": "expired",
+  "durDaysHours": "{days} days {hours} h",
+  "durDays": "{days} days",
+  "durMinSec": "{min} min {sec} s",
+  "durSec": "{sec} s",
+  "leaseDH": "{days} d {hours} h",
+  "leaseH": "{hours} h",
+  "durMin": "{min} min",
+  "durHours": "{hours} h",
+  "leaseRenewed90": "Lease renewed: 90 days",
+  "buyFromSystemAt": "Buy from the system at {price}",
+  "@durDaysHours": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "@durDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "@durMinSec": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "sec": {
+        "type": "String"
+      }
+    }
+  },
+  "@durSec": {
+    "placeholders": {
+      "sec": {
+        "type": "String"
+      }
+    }
+  },
+  "@leaseDH": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "@leaseH": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "@durMin": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "@durHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "@buyFromSystemAt": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "creditGroupItems": "Items",
+  "creditGroupPlants": "Plants",
+  "creditGroupOperations": "Operations",
+  "creditGroupLand": "Land",
+  "todaysQuests": "TODAY'S QUESTS",
+  "deliveredOfCount": "{done} of {total} delivered",
+  "@deliveredOfCount": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "campusSupervisorsCount": "{count} supervisors",
+  "educationSlots": "{count, plural, =1{1 education slot} other{{count} education slots}}",
+  "trainOneFor": "Train one for {name}",
+  "@campusSupervisorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@educationSlots": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "@trainOneFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tabsPinned": "{count, plural, =1{1 tab pinned} other{{count} tabs pinned}}",
+  "@tabsPinned": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "gpsSeconds": "{count, plural, =1{{count} second} other{{count} seconds}}",
+  "@gpsSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "leasesEndWithin": "{count, plural, =1{1 lease ends within {days} days} other{{count} leases end within {days} days}}",
+  "@leasesEndWithin": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "chosenCount": "{count} chosen",
+  "@chosenCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hexesCount": "{count, plural, =1{1 hex} other{{count} hexes}}",
+  "@hexesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "perHourAmount": "{amount} per hour",
+  "@perHourAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "iDontAgree": "I don't agree",
+  "streakAmount": " · Streak: {amount}",
+  "@streakAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "questBuildHexes": "{count, plural, =1{Lease 1 new hex} other{Lease {count} new hexes}}",
+  "@questBuildHexes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questSurvey": "{count, plural, =1{Make 1 government survey} other{Make {count} government surveys}}",
+  "@questSurvey": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questPlant": "{count, plural, =1{Build or upgrade 1 plant} other{Build or upgrade {count} plants}}",
+  "@questPlant": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questEducate": "{count, plural, =1{Send 1 supervisor to education} other{Send {count} supervisors to education}}",
+  "@questEducate": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questTrade": "{count, plural, =1{Make 1 market trade} other{Make {count} market trades}}",
+  "@questTrade": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questRenew": "{count, plural, =1{Renew 1 hex lease} other{Renew {count} hex leases}}",
+  "@questRenew": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questVisit": "Visit your Campus",
+  "questAppoint": "{count, plural, =1{Appoint 1 supervisor to a hex} other{Appoint {count} supervisors to hexes}}",
+  "@questAppoint": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questBuyOrder": "{count, plural, =1{Place a buy order on the Market} other{Place {count} buy orders on the Market}}",
+  "@questBuyOrder": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "questExplore": "Survey at least 1 km away from your Campus",
+  "questPlaceCampus": "Place your Campus",
+  "surveysDist": "Surveys {dist}",
+  "campusLevelReached": "Campus level {level}!",
+  "@surveysDist": {
+    "placeholders": {
+      "dist": {
+        "type": "String"
+      }
+    }
+  },
+  "@campusLevelReached": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "@perUnit": {
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardBooksSuffix": "{count, plural, =1{ and 1 book} other{ and {count} books}}",
+  "@rewardBooksSuffix": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "compact"
+      }
+    }
+  },
+  "perUnitSuffix": " per {unit}",
+  "@perUnitSuffix": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "restartForLanguage": "Please restart the app for the language change to take effect.",
+  "legalYourLanguage": "Your language",
+  "legalEnglish": "English",
+  "legalEnglishNotice": "The English text is the legally binding version. Translations are for convenience only."
+}

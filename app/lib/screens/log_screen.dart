@@ -8,6 +8,9 @@ import '../models/player_provider.dart';
 import '../services/api_service.dart';
 import '../v3/company.dart';
 import '../widgets/cards.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/app_global.dart';
 
 /// Activity log (Account > Activity log): what your company did in the last 7 days, newest first,
 /// one block per day. Coordinates are links: tapping one shows the place on the map.
@@ -47,10 +50,10 @@ class _LogScreenState extends State<LogScreen> {
     final days = <String, List<(Map<String, dynamic>, DateTime?)>>{};
     for (final e in _entries) {
       final ts = DateTime.tryParse('${e['ts']}Z')?.toLocal();
-      (days[ts == null ? '' : _dayName(ts)] ??= []).add((e, ts));
+      (days[ts == null ? '' : _dayName(context.l10n, ts)] ??= []).add((e, ts));
     }
     return Scaffold(
-      appBar: canPop ? AppBar(toolbarHeight: 40, title: const Text('Activity log')) : null,
+      appBar: canPop ? AppBar(toolbarHeight: 40, title: Text(context.l10n.activityLog)) : null,
       body: _loading && _entries.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -58,13 +61,13 @@ class _LogScreenState extends State<LogScreen> {
               child: ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 16), children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 10),
-                  child: Text('The last 7 days. Tap a place to see it on the map.',
+                  child: Text(context.l10n.theLast7DaysTapA,
                       style: TextStyle(fontSize: 12, color: AppColors.t54)),
                 ),
                 if (_entries.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(32),
-                    child: Center(child: Text('Nothing yet', style: TextStyle(color: AppColors.t54))),
+                    child: Center(child: Text(context.l10n.nothingYet, style: TextStyle(color: AppColors.t54))),
                   ),
                 for (final d in days.entries) ...[
                   SectionLabel(d.key),
@@ -74,20 +77,20 @@ class _LogScreenState extends State<LogScreen> {
                 if (_entries.length < _total)
                   OutlinedButton(
                     onPressed: _loading ? null : () => _load(more: true),
-                    child: const Text('Show older'),
+                    child: Text(context.l10n.showOlder),
                   ),
               ]),
             ),
     );
   }
 
-  static String _dayName(DateTime t) {
+  static String _dayName(AppLocalizations l, DateTime t) {
     final now = DateTime.now();
     final days = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
-    return days == 0 ? 'Today' : days == 1 ? 'Yesterday' : '${t.year}-${_2(t.month)}-${_2(t.day)}';
+    return days == 0 ? l.logToday : days == 1 ? l.logYesterday : '${t.year}-${_two(t.month)}-${_two(t.day)}';
   }
 
-  static String _2(int v) => v.toString().padLeft(2, '0');
+  static String _two(int v) => v.toString().padLeft(2, '0');
 
   Widget _tile(Map<String, dynamic> e, DateTime? ts) {
     final type = e['type'] as String? ?? '';
@@ -99,7 +102,7 @@ class _LogScreenState extends State<LogScreen> {
         SizedBox(width: 24, child: Icon(_icon(type), size: 20, color: _color(type))),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_label(type, data), style: const TextStyle(fontSize: 13)),
+          Text(_label(context.l10n, type, data), style: const TextStyle(fontSize: 13)),
           if (lat != null && lng != null)
             InkWell(
               onTap: () => showOnMap(LatLng(lat, lng)),
@@ -115,44 +118,46 @@ class _LogScreenState extends State<LogScreen> {
             ),
         ])),
         const SizedBox(width: 8),
-        Text(ts == null ? '' : '${_2(ts.hour)}:${_2(ts.minute)}', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+        Text(ts == null ? '' : '${_two(ts.hour)}:${_two(ts.minute)}', style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ]),
     );
   }
 
   static String _c(dynamic v) => 'ꞓ${fmtFull((v as num?) ?? 0)}';
 
-  static String _label(String t, Map<String, dynamic> d) {
+  static String _label(AppLocalizations l, String t, Map<String, dynamic> d) {
+    String s(Object? v) => '${v ?? ''}';
     switch (t) {
-      case 'hex_built': return 'Built a ${d['name']} hex (quality ${d['quality']}) for ${_c(d['cost'])}';
+      case 'hex_built': return l.logBuiltHex(s(d['name']), s(d['quality']), _c(d['cost']));
       case 'hex_renewed':
-        return d['n'] == 1 ? 'Renewed the lease of a ${d['name']} hex for ${_c(d['cost'])}'
-            : 'Renewed ${d['n']} leases for ${_c(d['cost'])}';
+        return d['n'] == 1 ? l.logRenewedHex(s(d['name']), _c(d['cost']))
+            : l.logRenewedLeases(s(d['n']), _c(d['cost']));
       case 'hex_cancelled':
-        return d['n'] == 1 ? 'Gave up a ${d['name']} hex (${_c(d['refund'])} back)'
-            : 'Gave up ${d['n']} hexes (${_c(d['refund'])} back)';
-      case 'hex_switched': return 'Switched a hex to ${d['name']} (quality ${d['quality']}) for ${_c(d['cost'])}';
-      case 'survey': return 'Government survey, ${fmtFull((d['radius'] as num? ?? 0).round())} m, for ${_c(d['cost'])}';
-      case 'campus_placed': return 'Campus placed';
-      case 'campus_visit': return 'Campus visited';
-      case 'campus_move': return 'Campus move started';
-      case 'campus_move_cancelled': return 'Campus move cancelled';
-      case 'campus_moved': return 'Campus moved';
-      case 'campus_upgrade': return 'Campus level ${d['level']} for ${_c(d['cost'])}';
-      case 'storage_upgrade': return 'Central Storage level ${d['level']} for ${_c(d['cost'])}';
-      case 'plant': return d['level'] == 1 ? 'Built a ${d['name']} for ${_c(d['cost'])}'
-          : '${d['name']} level ${d['level']} for ${_c(d['cost'])}';
-      case 'education': return 'A supervisor started a ${d['step']} (${_c(d['cost'])}, ${fmtFull(d['books'] as num? ?? 0)} books)';
-      case 'sold': return 'Sold ${fmtFull(d['qty'] as num? ?? 0)}${d['unit'] == 'kWh' ? ' kWh' : ''} ${d['name']} for ${_c(d['credits'])}';
-      case 'daily_reward': return 'Daily reward, day ${d['day']}: ${_c(d['credits'])}';
-      case 'dark_matter': return 'Dark matter research level ${d['level']}';
+        return d['n'] == 1 ? l.logGaveUpHex(s(d['name']), _c(d['refund']))
+            : l.logGaveUpHexes(s(d['n']), _c(d['refund']));
+      case 'hex_switched': return l.logSwitchedHex(s(d['name']), s(d['quality']), _c(d['cost']));
+      case 'survey': return l.logSurvey(fmtFull((d['radius'] as num? ?? 0).round()), _c(d['cost']));
+      case 'campus_placed': return l.logCampusPlaced;
+      case 'campus_visit': return l.logCampusVisit;
+      case 'campus_move': return l.logCampusMove;
+      case 'campus_move_cancelled': return l.logCampusMoveCancelled;
+      case 'campus_moved': return l.logCampusMoved;
+      case 'campus_upgrade': return l.logCampusUpgrade(s(d['level']), _c(d['cost']));
+      case 'storage_upgrade': return l.logStorageUpgrade(s(d['level']), _c(d['cost']));
+      case 'plant': return d['level'] == 1 ? l.logPlantFirst(s(d['name']), _c(d['cost']))
+          : l.logPlantLevel(s(d['name']), s(d['level']), _c(d['cost']));
+      case 'education': return l.logEducation(s(d['step']), _c(d['cost']), fmtFull(d['books'] as num? ?? 0));
+      case 'sold': return l.logSold(fmtFull(d['qty'] as num? ?? 0), d['unit'] == 'kWh' ? tr.unitKwhSpaced : '', s(d['name']), _c(d['credits']));
+      case 'daily_reward': return l.logDailyReward(s(d['day']), _c(d['credits']));
+      case 'dark_matter': return l.logDarkMatter(s(d['level']));
       case 'marketbuy':
-        return 'Bought ${fmtFull(d['qty'] as num? ?? 0)} ${d['name'] ?? ''} '
-            'for ${_c(d['cost'])}${d['from'] != null ? ' from ${d['from']}' : ''}';
+        return d['from'] != null
+            ? l.logBoughtFrom(fmtFull(d['qty'] as num? ?? 0), s(d['name'] ?? ''), _c(d['cost']), s(d['from']))
+            : l.logBought(fmtFull(d['qty'] as num? ?? 0), s(d['name'] ?? ''), _c(d['cost']));
       case 'marketsold':
-        return 'Sold ${fmtFull(d['qty'] as num? ?? 0)} ${d['name'] ?? ''} '
-            'to ${d['to'] ?? 'a buyer'} for ${_c(d['earned'])}';
-      case 'rename': return 'Renamed the company to ${d['name'] ?? d['company_name'] ?? ''}';
+        return l.logSoldTo(fmtFull(d['qty'] as num? ?? 0), s(d['name'] ?? ''),
+            d['to'] != null ? s(d['to']) : l.logABuyer, _c(d['earned']));
+      case 'rename': return l.logRename(s(d['name'] ?? d['company_name'] ?? ''));
       default: return t;
     }
   }

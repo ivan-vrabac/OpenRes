@@ -25,8 +25,8 @@ void main() {
     final seam = MapCamera(crs: const Epsg3857(), center: const LatLng(0, 179), zoom: 5, rotation: 0,
         nonRotatedSize: const Size(400.0, 800.0));
     final fiji = campus('F', 0, -179);
-    final px = 256 * 32 * 2 / 360;                    // 2 degrees at zoom 5
-    expect(campusPinAt([fiji], seam, Offset(200 + px, 400 - 8)), fiji);
+    const px = 256 * 32 * 2 / 360;                    // 2 degrees at zoom 5
+    expect(campusPinAt([fiji], seam, const Offset(200 + px, 400 - 8)), fiji);
   });
 
   test('a tap away from every pin finds nothing', () {

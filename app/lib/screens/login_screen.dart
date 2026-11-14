@@ -17,6 +17,8 @@ import 'game_screen.dart';
 import '../app_colors.dart';
 import '../widgets/top_banner.dart';
 import '../widgets/popups.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/language_sheet.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -49,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (token == null || _form) {
       setState(() {
         _loading = false;
-        if (ask) _error = 'Play Games sign-in did not work. Please use Sign in with Google.';
+        if (ask) _error = context.l10n.playGamesFailed;
       });
       return;
     }
@@ -68,20 +70,20 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     final name = _ctrl.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Enter your company name');
+      setState(() => _error = context.l10n.enterCompanyName);
       return;
     }
     if (name.length > 20) {
-      setState(() => _error = 'Name must be 20 characters or less');
+      setState(() => _error = context.l10n.nameMustBe20CharactersOr);
       return;
     }
     if (!_validName.hasMatch(name)) {
-      setState(() => _error = 'Only letters, digits, spaces and . , [ ] ( ) - allowed');
+      setState(() => _error = context.l10n.onlyLettersAllowed);
       return;
     }
     final password = _pwCtrl.text;
     if (password.isEmpty) {
-      setState(() => _error = 'Enter a password');
+      setState(() => _error = context.l10n.enterPassword);
       return;
     }
     setState(() {
@@ -102,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _enter(res.hid!, res.sid!, deletionCancelled: res.deletionCancelled);
     } catch (e) {
       setState(() {
-        _error = 'Error: $e';
+        _error = context.l10n.errorWith('$e');
         _loading = false;
       });
     }
@@ -120,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
       context.read<PlayerProvider>().setPlayer(player, sid: sid);
     }
     if (deletionCancelled) {
-      AppNotify.show(context, 'Welcome back! The deletion of your company was cancelled.');
+      AppNotify.show(context, context.l10n.welcomeBackTheDeletionOfYour);
     }
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const GameScreen()));
   }
@@ -167,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() { _error = r.message; _loading = false; });
         return;
       }
-      if (r.data['created'] == true && mounted) AppNotify.show(context, 'Welcome, ${r.data['name']}!');
+      if (r.data['created'] == true && mounted) AppNotify.show(context, context.l10n.welcomeName('${r.data['name']}'));
       await _enter(r.data['hID'] as String, r.data['sid'] as String);
     } catch (e) {
       setState(() { _error = AppleAuth.errorText(e); _loading = false; });
@@ -191,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() { _error = r.message; _loading = false; });
         return;
       }
-      if (r.data['created'] == true && mounted) AppNotify.show(context, 'Welcome, ${r.data['name']}!');
+      if (r.data['created'] == true && mounted) AppNotify.show(context, context.l10n.welcomeName('${r.data['name']}'));
       await _enter(r.data['hID'] as String, r.data['sid'] as String);
     } catch (e) {
       setState(() { _error = GoogleAuth.errorText(e); _loading = false; });
@@ -205,26 +207,26 @@ class _LoginScreenState extends State<LoginScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Name your company'),
+        title: Text(context.l10n.nameYourCompany),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('3-25 letters, digits, spaces and . , [ ] ( ) -', style: TextStyle(fontSize: 12, color: AppColors.t54)),
+          Text(context.l10n.t325LettersDigitsSpacesAnd, style: TextStyle(fontSize: 12, color: AppColors.t54)),
           const SizedBox(height: 8),
           TextField(controller: name, maxLength: 25, autofocus: true,
-              decoration: const InputDecoration(labelText: 'Company name', border: OutlineInputBorder(), counterText: '')),
+              decoration: InputDecoration(labelText: context.l10n.companyName, border: const OutlineInputBorder(), counterText: '')),
           if (note != null) ...[
             const SizedBox(height: 8),
             Text(note, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
           ],
         ]),
         actions: [
-          TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.cancel)),
           FilledButton(
             onPressed: () {
               final n = name.text.trim();
               if (n.isEmpty || !_validName.hasMatch(n)) return;
               popIfCurrent(ctx, n);
             },
-            child: const Text('Create'),
+            child: Text(context.l10n.create),
           ),
         ],
       ),
@@ -232,7 +234,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _googleOnly() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Sign in with your Google account to play. New here? You choose a company name next.',
+        Text(context.l10n.signInWithYourGoogleAccount,
             style: TextStyle(color: AppColors.t54, fontSize: 13), textAlign: TextAlign.center),
         const SizedBox(height: 24),
         if (_error != null) ...[
@@ -250,19 +252,20 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        FilledButton.icon(
+        // owner 2026-11-13: while Google signs in, the spinner sits in the middle of this button
+        FilledButton(
           onPressed: _loading ? null : _google,
-          icon: _loading
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.account_circle),
-          label: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Sign in with Google')),
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+              child: _loading
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.account_circle), const SizedBox(width: 8), Text(context.l10n.signInWithGoogle)])),
         ),
         if (PlayGames.enabled) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _loading ? null : () => _playGames(ask: true),
             icon: const Icon(Icons.sports_esports),
-            label: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Sign in with Play Games')),
+            label: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(context.l10n.signInWithPlayGames)),
           ),
         ],
       ]);
@@ -275,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
         autofillHints: const [AutofillHints.password],
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
-          labelText: 'Password',
+          labelText: context.l10n.password,
           border: const OutlineInputBorder(),
           suffixIcon: IconButton(
             icon: Icon(_showPw ? Icons.visibility_off : Icons.visibility),
@@ -287,7 +290,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
+      // the language at the bottom of the sign-in screen, on top of the page (owner 2026-11-14)
+      body: Stack(children: [
+      SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -323,9 +328,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     textInputAction: TextInputAction.next,
                     maxLength: 25,
                     autofillHints: const [AutofillHints.username],
-                    decoration: const InputDecoration(
-                      labelText: 'Company name',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.l10n.companyName,
+                      border: const OutlineInputBorder(),
                       counterText: '',
                     ),
                   ),
@@ -346,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: 20,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2, color: Colors.white))
-                        : const Text('Log in'),
+                        : Text(context.l10n.logIn),
                   ),
                   ],
                 ],
@@ -355,6 +360,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+      Positioned(left: 0, right: 0, bottom: 0, child: SafeArea(child: Center(child: TextButton.icon(
+        onPressed: () => showLanguageSheet(context),
+        icon: const Icon(Icons.language, size: 18), label: Text(context.l10n.language))))),
+      ]),
     );
   }
 }

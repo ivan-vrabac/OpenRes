@@ -1,8 +1,8 @@
-import '../widgets/cards.dart';
 import '../widgets/glass.dart' show tabPadding;
 import 'dart:async';
 import '../widgets/async_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:provider/provider.dart';
 import '../models/player_provider.dart';
 import '../services/kept.dart';
@@ -14,6 +14,9 @@ import '../widgets/popups.dart';
 import '../widgets/slide_confirm.dart';
 
 import '../app_colors.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
+import '../l10n/server_text.dart';
 
 /// Production & Assembly (was Factories in 1.2.3): the plants inside the Campus. A plant runs its
 /// recipe all the time while it's switched on, each level once more in parallel, from what is in
@@ -39,7 +42,6 @@ class _FactoryScreenState extends State<FactoryScreen> {
   // player's own order of plants (keys), kept on this device
   static const _kOrder = 'plant_order';
   List<String> _order = [];
-  bool _arranging = false;
 
   Company get _co => context.read<Company>();
 
@@ -96,7 +98,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      _snack(r.message ?? 'Could not do that. Check your connection and try again.', error: true);
+      _snack(r.message ?? context.l10n.couldNotDoThatCheckYour, error: true);
       return;
     }
     if (done != null) _snack(done);
@@ -121,7 +123,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
     final r = await _co.call('/api/v3/plants/mix', {'key': key, 'recipes': want.join(',')});
     if (!mounted) return;
     if (!r.ok) {
-      _snack(r.message ?? 'Could not do that. Check your connection and try again.', error: true);
+      _snack(r.message ?? context.l10n.couldNotDoThatCheckYour, error: true);
       _mixDraft.remove(key);
     }
     await Future.wait([_load(silent: true), _co.refresh()]);
@@ -143,107 +145,57 @@ class _FactoryScreenState extends State<FactoryScreen> {
     return list;
   }
 
-  Widget _arrangeView(List<Map<String, dynamic>> mine) => Scaffold(
-        appBar: AppBar(toolbarHeight: 40, title: const Text('Arrange plants'), actions: [
-          TextButton(onPressed: () => setState(() => _arranging = false), child: const Text('Done')),
-        ]),
-        body: ReorderableListView.builder(
-          padding: const EdgeInsets.all(12),
-          itemCount: mine.length,
-          onReorderItem: (from, to) async {
-            final keys = mine.map((p) => p['key'] as String).toList();
-            keys.insert(to, keys.removeAt(from));
-            setState(() => _order = keys);
-            final p = await SharedPreferences.getInstance();
-            await p.setStringList(_kOrder, keys);
-          },
-          itemBuilder: (_, i) {
-            final p = mine[i];
-            final rec = (p['recipes'] as List)[(p['recipe'] as num).toInt()] as Map<String, dynamic>;
-            return Card(
-              key: ValueKey(p['key']),
-              margin: const EdgeInsets.only(bottom: 6),
-              child: ListTile(
-                dense: true,
-                leading: SizedBox(width: 32, height: 32, child: GamePicture(plantPicture(p['key'] as String), width: 32, height: 32,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.factory_outlined))),
-                title: Text(p['name'] as String),
-                subtitle: Text('Makes ${_co.itemName(rec['output'] as String).toLowerCase()}'),
-                trailing: Text('Lv ${p['level']}'),
-              ),
-            );
-          },
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final co = context.watch<Company>();
     final canPop = ModalRoute.of(context)?.canPop == true;
     final mine = _mine;
-    if (_arranging && !_loading) return _arrangeView(mine);
     if (_loading && _plants == null) {
       return Scaffold(
-        appBar: canPop ? AppBar(toolbarHeight: 36) : null,
+        appBar: canPop ? AppBar(toolbarHeight: 44, title: Text(context.l10n.production)) : null,
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_plants == null) {
       return Scaffold(
-        appBar: canPop ? AppBar(toolbarHeight: 36) : null,
+        appBar: canPop ? AppBar(toolbarHeight: 44, title: Text(context.l10n.production)) : null,
         body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Could not load your plants.', style: TextStyle(color: AppColors.t54)),
+          Text(context.l10n.couldNotLoadYourPlants, style: TextStyle(color: AppColors.t54)),
           const SizedBox(height: 8),
-          FilledButton(onPressed: _load, child: const Text('Try again')),
+          FilledButton(onPressed: _load, child: Text(context.l10n.tryAgain)),
         ])),
       );
     }
     final open = _plants!.where((p) => (p['level'] as num) == 0 && p['unlocked'] == true).toList();
     final locked = _plants!.where((p) => p['unlocked'] != true).toList()
       ..sort((a, b) => (a['unlock'] as num).compareTo(b['unlock'] as num));
-    final counts = {for (final s in _Status.values) s: mine.where((p) => _status(co, p) == s).length};
     return Scaffold(
-      appBar: canPop ? AppBar(toolbarHeight: 36) : null,
+      appBar: canPop ? AppBar(toolbarHeight: 44, title: Text(context.l10n.production)) : null,
       body: RefreshIndicator(
         onRefresh: () => Future.wait([_load(), co.refresh()]),
-        child: ListView(padding: tabPadding(context, 12, underAppBar: canPop), children: [
+        child: ListView(scrollCacheExtent: const ScrollCacheExtent.pixels(2000), padding: tabPadding(context, 12, underAppBar: canPop), children: [
           if (!co.hasCampus)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text('Place your Campus on the map first: the plants are built inside it.',
-                  style: TextStyle(color: Colors.orangeAccent, fontSize: 13)),
+              child: Text(context.l10n.placeYourCampusOnTheMap,
+                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 13)),
             ),
           _EnergyCard(co: co, plants: mine),
           const SizedBox(height: 14),
           if (mine.isNotEmpty) ...[
-            Row(children: [
-              const Expanded(child: SectionLabel('Your plants')),
-              for (final s in _Status.values)
-                if (counts[s]! > 0) Padding(padding: const EdgeInsets.only(left: 6, bottom: 8),
-                    child: _statusBadge(s, '${counts[s]} ${s.label}')),
-              if (mine.length > 1)
-                IconButton(
-                  tooltip: 'Arrange',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => setState(() => _arranging = true),
-                  icon: Icon(Icons.swap_vert, size: 18, color: AppColors.t54),
-                ),
-            ]),
-            _grid([
-              for (final p in mine)
-                _PlantCard(key: ValueKey(p['key']), plant: p, co: co, status: _status(co, p),
-                    onTap: () => _plantSheet(p)),
-            ]),
+            Text(context.l10n.yourPlants),
+            // owner 2026-11-13: two plants a row; hold one and drop it on another to rearrange (kept on this phone)
+            _grid([for (final p in mine) _dragPlant(mine, p, co)]),
             const SizedBox(height: 16),
           ],
           if (open.isNotEmpty) ...[
-            const SectionLabel('Build a plant'),
-            _grid([for (final p in open) _NewPlantCard(plant: p, co: co, onTap: () => _buildSheet(p))]),
+            Text(context.l10n.buildAPlant),
+            _grid(_newCards(open, co)),
             const SizedBox(height: 16),
           ],
           if (locked.isNotEmpty) ...[
-            const SectionLabel('Later, with a bigger Campus'),
-            _grid([for (final p in locked) _NewPlantCard(plant: p, co: co, onTap: () => _buildSheet(p))]),
+            Text(context.l10n.laterWithABiggerCampus),
+            _grid(_newCards(locked, co)),
           ],
         ]),
       ),
@@ -251,9 +203,57 @@ class _FactoryScreenState extends State<FactoryScreen> {
   }
 
   /// Two cards per row.
+  /// A plant you can hold and drop onto another one to rearrange (owner 2026-11-13).
+  Widget _dragPlant(List<Map<String, dynamic>> mine, Map<String, dynamic> p, Company co) {
+    final key = p['key'] as String;
+    final card = _PlantCard(key: ValueKey(key), plant: p, co: co, status: _status(co, p), onTap: () => _plantSheet(p));
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => d.data != key,
+      onAcceptWithDetails: (d) => _movePlant(mine, d.data, key),
+      builder: (context, candidates, _) => LongPressDraggable<String>(
+        data: key,
+        feedback: Material(color: Colors.transparent, child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 170),
+            child: _PlantCard(plant: p, co: co, status: _status(co, p), onTap: () {}))),
+        childWhenDragging: Opacity(opacity: 0.35, child: card),
+        child: Container(
+          decoration: candidates.isNotEmpty
+              ? BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.accent, width: 2))
+              : null,
+          child: card,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _movePlant(List<Map<String, dynamic>> mine, String fromKey, String toKey) async {
+    final keys = mine.map((p) => p['key'] as String).toList();
+    final from = keys.indexOf(fromKey), to = keys.indexOf(toKey);
+    if (from < 0 || to < 0) return;
+    keys.insert(to, keys.removeAt(from));
+    setState(() => _order = keys);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kOrder, keys);
+  }
+
+  // owner 2026-11-13: the new-plant cards are kept between rebuilds (a rebuild of the screen was rebuilding all of them)
+  Object? _newCardsFor;
+  final Map<String, Widget> _newCardCache = {};
+  List<Widget> _newCards(List<Map<String, dynamic>> plants, Company co) {
+    if (!identical(_newCardsFor, _plants)) {
+      _newCardCache.clear();
+      _newCardsFor = _plants;
+    }
+    return [
+      for (final p in plants)
+        _newCardCache.putIfAbsent(p['key'] as String, () => _NewPlantCard(plant: p, co: co, onTap: () => _buildSheet(p))),
+    ];
+  }
+
+  // owner 2026-11-13: each card is its own repaint layer, so scrolling reuses its drawing instead of redrawing it
   Widget _grid(List<Widget> cards) => LayoutBuilder(builder: (context, c) {
         final w = (c.maxWidth - 10) / 2;
-        return Wrap(spacing: 10, runSpacing: 10, children: [for (final card in cards) SizedBox(width: w, child: card)]);
+        return Wrap(spacing: 10, runSpacing: 10, children: [for (final card in cards) SizedBox(width: w, child: RepaintBoundary(child: card))]);
       });
 
   /// A plant: its picture and status, on or off, its recipe, and slide to upgrade.
@@ -279,25 +279,27 @@ class _FactoryScreenState extends State<FactoryScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(12),
-                    child: GamePicture(plantPicture(p['key'] as String), width: 72, height: 72, fit: BoxFit.cover,
+                ClipRRect(borderRadius: BorderRadius.circular(12), child: GamePicture(plantPicture(p['key'] as String), width: 72, height: 72, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 56, color: AppColors.accent))),
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p['name'] as String, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                  Text(ServerText.term('plants', p['key'] as String, p['name'] as String), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Row(children: [
                     _statusBadge(st, st.label),
                     const SizedBox(width: 6),
-                    Text('Level $level', style: TextStyle(color: AppColors.t54, fontSize: 12)),
+                    Text(context.l10n.level('$level'), style: TextStyle(color: AppColors.t54, fontSize: 12)),
                   ]),
                 ])),
                 Switch(value: running, onChanged: _busy ? null
                     : (on) => act('/api/v3/plants/run', {'key': p['key'], 'on': on ? 1 : 0})),
               ]),
               const SizedBox(height: 6),
-              Text(st.explain(_short(co, rec)), style: TextStyle(fontSize: 12, color: st.color)),
-              const SizedBox(height: 12),
+              // owner 2026-11-13: no "Working" line when running: the ACTIVE status above says it
+              if (st != _Status.active) ...[
+                Text(st.explain(_short(co, rec)), style: TextStyle(fontSize: 12, color: st.color)),
+                const SizedBox(height: 12),
+              ],
               // tap a row to add it to what the plant makes, or take it out (owner 2026-11-10): the chosen
               // recipes share the plant evenly; an older server only knows one recipe
               _RecipeList(co: co, recipes: recipes, level: level, mix: mix,
@@ -305,24 +307,24 @@ class _FactoryScreenState extends State<FactoryScreen> {
                       ? (_busy ? null : (i) => act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i}))
                       : (i) => _tapRecipe(p, i, () => set(() {}))),
               const SizedBox(height: 8),
-              Text('Adds ꞓ${fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())} of value per hour',
+              Text(context.l10n.addsOfValuePerHour(fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())),
                   style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const SizedBox(height: 16),
               SlideToConfirm(
-                label: 'Upgrade to level ${level + 1}',
+                label: context.l10n.upgradeToLevel('${level + 1}'),
                 sublabel: 'ꞓ${fmtNum(cost)}',
                 icon: Icons.upgrade,
                 height: 60,
                 radius: 14,
                 enabled: !_busy && co.credits >= cost,
-                onConfirm: () => act('/api/v3/plants/upgrade', {'key': p['key']}, '${p['name']} level ${level + 1}'),
+                onConfirm: () => act('/api/v3/plants/upgrade', {'key': p['key']}, '${ServerText.term('plants', '${p['key']}', '${p['name']}')} level ${level + 1}'),
               ),
               if (co.credits < cost)
                 Padding(padding: const EdgeInsets.only(top: 6),
-                    child: Text('Not enough credits yet', textAlign: TextAlign.center,
+                    child: Text(context.l10n.notEnoughCreditsYet, textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: Colors.redAccent.withValues(alpha: 0.8)))),
               const SizedBox(height: 4),
-              Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Close'))),
+              Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.close))),
             ]),
           ));
         }),
@@ -341,14 +343,13 @@ class _FactoryScreenState extends State<FactoryScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(12),
-                    child: GamePicture(plantPicture(p['key'] as String), width: 72, height: 72, fit: BoxFit.cover,
+                ClipRRect(borderRadius: BorderRadius.circular(12), child: GamePicture(plantPicture(p['key'] as String), width: 72, height: 72, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 56, color: AppColors.accent))),
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p['name'] as String, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                  Text(locked ? 'Unlocks at Campus ${p['unlock']}'
-                      : 'Adds ꞓ${fmtNum((recipes.first['profitPerHour'] as num).round())} of value per hour at level 1',
+                  Text(ServerText.term('plants', p['key'] as String, p['name'] as String), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                  Text(locked ? context.l10n.unlocksAtCampus('${p['unlock']}')
+                      : context.l10n.addsOfValuePerHourAt(fmtNum((recipes.first['profitPerHour'] as num).round())),
                       style: TextStyle(fontSize: 12, color: locked ? Colors.orangeAccent : AppColors.t54)),
                 ])),
               ]),
@@ -357,7 +358,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
               const SizedBox(height: 8),
               if (!locked)
                 SlideToConfirm(
-                  label: 'Build',
+                  label: context.l10n.build,
                   sublabel: 'ꞓ${fmtNum(cost)}',
                   icon: Icons.construction,
                   height: 60,
@@ -365,11 +366,11 @@ class _FactoryScreenState extends State<FactoryScreen> {
                   enabled: !_busy && co.credits >= cost,
                   onConfirm: () {
                     popIfCurrent(ctx);
-                    _act('/api/v3/plants/build', {'key': p['key']}, '${p['name']} built');
+                    _act('/api/v3/plants/build', {'key': p['key']}, '${ServerText.term('plants', '${p['key']}', '${p['name']}')} built');
                   },
                 ),
               const SizedBox(height: 4),
-              Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Close'))),
+              Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.close))),
             ]),
           ));
         },
@@ -379,18 +380,23 @@ class _FactoryScreenState extends State<FactoryScreen> {
 /// ACTIVE: switched on and working; STANDBY: switched on, waiting for inputs or electricity;
 /// IDLE: switched off (owner 2026-10-31: these words instead of off/waiting/running).
 enum _Status {
-  active('ACTIVE', Colors.greenAccent),
-  standby('STANDBY', Colors.orangeAccent),
-  idle('IDLE', Colors.grey);
+  active(Colors.greenAccent),
+  standby(Colors.orangeAccent),
+  idle(Colors.grey);
 
-  final String label;
   final Color color;
-  const _Status(this.label, this.color);
+  const _Status(this.color);
+
+  String get label => switch (this) {
+        _Status.active => tr.active,
+        _Status.standby => tr.standby,
+        _Status.idle => tr.idle,
+      };
 
   String explain(List<String> short) => switch (this) {
-        _Status.active => 'Working: it takes its inputs from Central Storage and puts what it makes back.',
-        _Status.standby => 'Waiting for ${short.join(', ')} in Central Storage.',
-        _Status.idle => 'Switched off. Switch it on to work.',
+        _Status.active => tr.workingItTakesItsInputsFrom,
+        _Status.standby => tr.waitingForInCentralStorage(short.join(', ')),
+        _Status.idle => tr.switchedOffSwitchItOnTo,
       };
 }
 
@@ -416,18 +422,27 @@ _Status _status(Company co, Map<String, dynamic> p) {
   return _short(co, rec).isEmpty ? _Status.active : _Status.standby;
 }
 
+// owner 2026-11-13: solid colour and white bold text, so ACTIVE, STANDBY and IDLE read apart at a glance
 Widget _statusBadge(_Status s, String text) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: s.color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
-      child: Text(text, style: TextStyle(color: s.color, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),   // the same height as the Lv badge
+      decoration: BoxDecoration(color: s.color.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(8)),
+      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
     );
 
 /// "12 lumber", "5 kWh", "0.4 mg tantalum-180m".
 String _qty(Company co, String item, num q) {
-  final name = co.itemName(item).toLowerCase();
+  final name = co.itemName(item);       // owner 2026-11-13: the same capitalised names as the Market
   if (item == 'electricity') return '${fmtNum(q)} kWh';
   if (item == 'ta180m') return '${fmtMass(q)} $name';
-  return '${fmtNum(q)} $name';
+  return '${_rate(q)} $name';
+}
+
+/// Small rates show their decimals (owner 2026-11-13: tantalum and supercomputers read 0 otherwise).
+String _rate(num q) {
+  final a = q.abs();
+  if (a == 0) return '0';
+  if (a >= 1) return fmtNum(q);
+  return a < 0.001 ? '<0.001' : trimDec(q.toStringAsFixed(3));
 }
 
 Widget _itemIcon(String item, {double size = 16}) => item == 'electricity'
@@ -465,30 +480,11 @@ class _RecipeList extends StatelessWidget {
     for (var i = 0; i < recipes.length; i++) {
       groups.putIfAbsent(recipes[i]['output'] as String, () => []).add(i);
     }
-    final choose = recipes.length > 1 && mix != null;
-    final many = (mix?.length ?? 1) > 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(child: Text(choose
-                ? (many ? 'Makes ${mix!.length} at once, each at 1/${mix!.length} of the plant (tap to change)'
-                    : 'Makes (tap to add more, they share the plant)')
-                : recipes.length > 1 ? 'Makes any of these' : 'Makes',
-            style: TextStyle(fontSize: 12, color: AppColors.t54))),
-        Text('per hour', style: TextStyle(fontSize: 11, color: AppColors.t38)),
-      ]),
+      // owner 2026-11-13: no Makes heading any more; each row says what it makes
       const SizedBox(height: 6),
-      for (final g in groups.entries) ...[
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 4),
-          child: Row(children: [
-            _itemIcon(g.key, size: 24),
-            const SizedBox(width: 8),
-            Expanded(child: Text(co.itemName(g.key), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-          ]),
-        ),
-        for (final i in g.value) _row(i),
-        const SizedBox(height: 6),
-      ],
+      // owner 2026-11-13: one row per recipe, each saying what it makes on the right (no repeated group headings)
+      for (final i in [for (final g in groups.values) ...g]) _row(i),
     ]);
   }
 
@@ -513,16 +509,28 @@ class _RecipeList extends StatelessWidget {
         border: Border.all(color: on ? AppColors.accent.withValues(alpha: 0.7) : Colors.transparent),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Row(children: [
-        Expanded(child: Wrap(spacing: 12, runSpacing: 6, children: [
-          for (final e in inputs.entries) part(e.key, (e.value as num) * per),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        // owner 2026-11-13: the needs in one column (electricity included), what it makes on the right
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          for (final e in inputs.entries) Padding(padding: const EdgeInsets.symmetric(vertical: 2),
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: part(e.key, (e.value as num) * per))),
+          if (kwh > 0) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+              child: part('electricity', kwh * per)),
         ])),
-        // electricity in its own column, so it lines up from row to row
-        SizedBox(width: 92, child: kwh > 0 ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-            child: part('electricity', kwh * per)) : null),
-        Icon(Icons.chevron_right, size: 18, color: AppColors.t38),
-        SizedBox(width: 64, child: Text(fmtNum((rec['qty'] as num) * per), textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.greenAccent))),
+        Container(width: 1, height: 40, margin: const EdgeInsets.symmetric(horizontal: 8), color: Colors.white24),
+        // owner 2026-11-13: what it makes, and its name directly under it, centred in its own box
+        SizedBox(width: 92, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
+            _itemIcon(rec['output'] as String, size: 20),
+            const SizedBox(width: 4),
+            Text(rec['output'] == 'ta180m' ? '${fmtMass((rec['qty'] as num) * per)}/h' : '${_rate((rec['qty'] as num) * per)}/h', style: const TextStyle(fontSize: 13,
+                fontWeight: FontWeight.bold, color: Colors.greenAccent)),
+          ])),
+          const SizedBox(height: 2),
+          Text(co.itemName(rec['output'] as String), textAlign: TextAlign.center, maxLines: 2,
+              overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.t54)),
+        ])),
       ]),
     );
     final tap = onSelect != null && recipes.length > 1 && !(on && mix!.length == 1) ? () => onSelect!(i) : null;
@@ -556,48 +564,26 @@ class _EnergyCard extends StatelessWidget {
       }
     }
     final made = fromHexes + fromPlants;
-    final stored = ((co.stock['electricity'] as num?) ?? 0) / 1000;
-    final net = made - used;
-    final lasts = net < 0 && used > 0 ? stored / -net : null;
-    final share = made + used <= 0 ? 0.5 : made / (made + used);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.amberAccent.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.amberAccent.withValues(alpha: 0.25))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    // owner 2026-11-13: the Plants row: what all plants make per hour, and the kWh used and made
+    final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['valuePerHour'] as num?) ?? 0));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.bolt, color: Colors.amberAccent),
-          const SizedBox(width: 6),
-          const Expanded(child: Text('Electricity', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-          Text('${fmtNum(stored)} kWh stored', style: TextStyle(fontSize: 12, color: AppColors.t70)),
+          Expanded(child: _plantStat(context.l10n.valueH, 'ꞓ${fmtNum(plantsValue.round())}')),
+          Expanded(child: _plantStat(context.l10n.kwhUsingH, fmtNum(used), warn: used > made)),
+          Expanded(child: _plantStat(context.l10n.kwhMakingH, fmtNum(made))),
         ]),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(value: share, minHeight: 8,
-              backgroundColor: Colors.redAccent.withValues(alpha: 0.5), color: Colors.amberAccent),
-        ),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: Text('Making ${fmtNum(made)} kWh/h', style: const TextStyle(fontSize: 12))),
-          Text('Using ${fmtNum(used)} kWh/h', style: const TextStyle(fontSize: 12)),
-        ]),
-        const SizedBox(height: 4),
-        Text(
-          made + used == 0
-              ? 'Solar and wind farms (Power on the map) and power plants make electricity; many plants need it.'
-              : net >= 0
-                  ? 'You make ${fmtNum(net)} kWh/h more than your plants use: the rest is stored.'
-                  : stored < 1
-                      ? 'Your plants need ${fmtNum(-net)} kWh/h more than you make and none is stored: '
-                          'plants that need electricity wait (STANDBY). Build solar or wind farms, or a power plant.'
-                      : 'Your plants need ${fmtNum(-net)} kWh/h more than you make. The stored electricity '
-                          'covers that for ${lasts! < 1 ? 'less than an hour' : 'about ${fmtNum(lasts.round())} h'}; '
-                          'after that, plants that need it wait (STANDBY).',
-          style: TextStyle(fontSize: 11, color: net < 0 ? Colors.orangeAccent : AppColors.t54),
-        ),
-      ]),
-    );
+        // owner 2026-11-13: shown only when the plants use more electricity than they make
+        if (used > made) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: Colors.redAccent.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(8)),
+            child: Text(context.l10n.youAreUsingMoreElectricityThan, textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ],
+        // owner 2026-11-13: no explanation under the figures; only the warning badge above
+      ]);
   }
 }
 
@@ -613,19 +599,16 @@ class _PlantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = plant;
     final rec = (p['recipes'] as List)[(p['recipe'] as num).toInt()] as Map<String, dynamic>;
-    return Material(
-      color: Colors.white.withValues(alpha: 0.05),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
+    // owner 2026-11-13: a plain tap area and a container, without the ink layer (cheaper to draw)
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Stack(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: AspectRatio(aspectRatio: 1.6, child: Opacity(
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 1.6, child: Opacity(
                   opacity: status == _Status.idle ? 0.45 : 1,
                   child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 40, color: AppColors.accent)),
@@ -637,13 +620,13 @@ class _PlantCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
-                  child: Text('Lv ${p['level']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold,
+                  child: Text(context.l10n.lv('${p['level']}'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold,
                       color: Colors.white)),
                 ),
               ),
             ]),
             const SizedBox(height: 8),
-            Text(p['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+            Text(ServerText.term('plants', p['key'] as String, p['name'] as String), maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _recipeIcons(rec, size: 20)),
@@ -667,24 +650,20 @@ class _NewPlantCard extends StatelessWidget {
     final locked = p['unlocked'] != true;
     final cost = (p['nextCost'] as num).toDouble();
     final rec = ((p['recipes'] as List).first as Map).cast<String, dynamic>();
-    return Opacity(
-      opacity: locked ? 0.5 : 1,
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
+    // owner 2026-11-13: the fade only for locked cards (an extra drawing pass for every card otherwise)
+    // owner 2026-11-13: a plain tap area and a container, without the ink layer (cheaper to draw)
+    final card = GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: AspectRatio(aspectRatio: 1.6, child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover,
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 1.6, child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 40, color: AppColors.accent))),
               ),
               const SizedBox(height: 8),
-              Text(p['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+              Text(ServerText.term('plants', p['key'] as String, p['name'] as String), maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min,
@@ -697,15 +676,29 @@ class _NewPlantCard extends StatelessWidget {
                   ])),
               const SizedBox(height: 4),
               Row(children: locked
-                  ? [Icon(Icons.lock_outline, size: 13, color: Colors.orangeAccent), const SizedBox(width: 3),
-                      Text('Campus ${p['unlock']}', style: const TextStyle(fontSize: 12, color: Colors.orangeAccent))]
+                  ? [const Icon(Icons.lock_outline, size: 13, color: Colors.orangeAccent), const SizedBox(width: 3),
+                      Text(context.l10n.campus2('${p['unlock']}'), style: const TextStyle(fontSize: 12, color: Colors.orangeAccent))]
                   : [CreditsIcon(size: 14, ok: co.credits >= cost), const SizedBox(width: 3),
                       Text(fmtNum(cost), style: TextStyle(fontSize: 12,
                           color: co.credits >= cost ? AppColors.t70 : Colors.redAccent))]),
             ]),
           ),
         ),
-      ),
     );
+    return locked ? Opacity(opacity: 0.5, child: card) : card;
   }
 }
+
+/// One figure of the Plants row (label small above the value).
+// owner 2026-11-13: the same tile as the Hexes figures: value on top, label under it
+// a warning colour when the plants use more kWh than they make
+Widget _plantStat(String label, String value, {bool warn = false}) => Container(
+      height: 60,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(color: warn ? Colors.redAccent.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        FittedBox(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 10, color: AppColors.t54)),
+      ]),
+    );

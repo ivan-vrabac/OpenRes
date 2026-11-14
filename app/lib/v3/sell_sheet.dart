@@ -6,16 +6,18 @@ import '../widgets/async_view.dart' show GameItemIcon;
 import '../widgets/popups.dart';
 import '../widgets/top_banner.dart';
 import 'company.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 
 /// How far below the best price the player still sells (owner 2026-10-31: asked instead of an
 /// "All" button; the slider already reaches 100 %). -1: any price, down to the system's.
 const _kDrops = [0.0, 0.05, 0.10, 0.25, -1.0];
 String _dropLabel(double d) =>
-    d < 0 ? 'Down to system price' : d == 0 ? 'Best price only' : 'Up to ${(d * 100).round()} % less';
+    d < 0 ? tr.downToSystemPrice : d == 0 ? tr.bestPriceOnly : tr.upToPercentLess('${(d * 100).round()}');
 
 /// Stored units to what the player sees (electricity is stored in Wh, shown in kWh).
 double _shown(String item, num q) => item == 'electricity' ? q / 1000 : q.toDouble();
-String _unit(String item) => item == 'electricity' ? ' kWh' : '';
+String _unit(String item) => item == 'electricity' ? ' ${tr.unitKwh}' : '';
 
 /// Sell [item] from Central Storage (Storage tab and the Market item page): into the best buy
 /// orders of other companies first, the rest to the system at its price, never below the chosen
@@ -31,7 +33,7 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
   busy?.call(false);
   if (!context.mounted) return false;
   if (!q.ok) {
-    AppNotify.show(context, q.message ?? 'Could not load the prices', isError: true);
+    AppNotify.show(context, q.message ?? context.l10n.couldNotLoadThePrices, isError: true);
     return false;
   }
   final system = (q.data['system'] as num).toDouble();
@@ -79,15 +81,15 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
           Row(children: [
             GameItemIcon(item, size: 36, hex: raw),
             const SizedBox(width: 10),
-            Expanded(child: Text('Sell ${co.itemName(item).toLowerCase()}',
+            Expanded(child: Text(context.l10n.sellItem(co.itemName(item).toLowerCase()),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
           ]),
           const SizedBox(height: 4),
           Text(levels.first.$3 != null
-              ? 'Best price ${pr(best)}${u.isEmpty ? '' : ' per$u'}: ${levels.first.$3} buys ${fmtNum(levels.first.$2)}'
-              : 'System price ${pr(system)}${u.isEmpty ? '' : ' per$u'} (no buy orders above it)',
+              ? context.l10n.bestPriceBuys(pr(best), u.isEmpty ? '' : tr.perUnitSuffix(u), '${levels.first.$3}', fmtNum(levels.first.$2))
+              : context.l10n.systemPriceNoBuyOrdersAbove(pr(system), u.isEmpty ? '' : tr.perUnitSuffix(u)),
               style: TextStyle(color: AppColors.t54, fontSize: 12)),
-          Text('You have ${fmtNum(shownHave)}$u', style: TextStyle(color: AppColors.t54, fontSize: 12)),
+          Text(context.l10n.youHave2(fmtNum(shownHave), u), style: TextStyle(color: AppColors.t54, fontSize: 12)),
           const SizedBox(height: 16),
           if (shownHave >= 2)
             Slider(
@@ -106,17 +108,17 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
                 style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 16)),
           ]),
           if (left > 0)
-            Text('${fmtNum(left)}$u stays in storage', style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+            Text(context.l10n.staysInStorage(fmtNum(left), u), style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
           const SizedBox(height: 12),
           Row(children: [
             // the lowest price still accepted, asked when the best order can't take everything
             Expanded(child: OutlinedButton(
               onPressed: !more ? null : () => set(() => drop = drops[(drops.indexOf(drop) + 1) % drops.length]),
-              child: FittedBox(child: Text(more ? _dropLabel(drop) : 'At the best price')),
+              child: FittedBox(child: Text(more ? _dropLabel(drop) : context.l10n.atTheBestPrice)),
             )),
             const SizedBox(width: 12),
             Expanded(child: FilledButton(
-                onPressed: sold > 0 ? () => popIfCurrent(ctx, true) : null, child: const Text('Sell'))),
+                onPressed: sold > 0 ? () => popIfCurrent(ctx, true) : null, child: Text(context.l10n.sell))),
           ]),
         ]),
       );
@@ -129,12 +131,11 @@ Future<bool> showSellSheet(BuildContext context, Company co, String item, double
   busy?.call(false);
   if (!context.mounted) return false;
   if (!r.ok) {
-    AppNotify.show(context, r.message ?? 'Could not sell', isError: true);
+    AppNotify.show(context, r.message ?? context.l10n.couldNotSell, isError: true);
     return false;
   }
   final unsold = (r.data['unsold'] as num? ?? 0).toDouble();
-  AppNotify.show(context, 'Sold for ꞓ${fmtNum(r.data['credits'] as num)}'
-      '${unsold > 0 ? ' · ${fmtNum(_shown(item, unsold))}${_unit(item)} stays in storage' : ''}');
+  AppNotify.show(context, context.l10n.soldFor(fmtNum(r.data['credits'] as num), unsold > 0 ? ' · ${fmtNum(_shown(item, unsold))}${_unit(item)} stays in storage' : ''));
   await co.refresh();
   return true;
 }

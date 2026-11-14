@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
+import '../l10n/app_global.dart';
 class PlaceholderScreen extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -10,7 +11,7 @@ class PlaceholderScreen extends StatelessWidget {
     super.key,
     required this.title,
     required this.icon,
-    this.subtitle = 'Coming soon!',
+    this.subtitle = '',
   });
 
   @override
@@ -24,7 +25,7 @@ class PlaceholderScreen extends StatelessWidget {
           Text(title,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(subtitle,
+          Text(subtitle.isEmpty ? tr.comingSoon : subtitle,
               style: TextStyle(color: AppColors.t54, fontSize: 14)),
         ]),
       ),

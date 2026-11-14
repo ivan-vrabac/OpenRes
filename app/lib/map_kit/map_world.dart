@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
@@ -93,7 +92,9 @@ class MapWorld extends ChangeNotifier {
     var m = crowded ? 0.5 : 1.0;
     if (detail) {
       final area = h * w;
-      while (m > 0 && area * (1 + 2 * m) * (1 + 2 * m) > _maxDetailArea) m -= 0.25;
+      while (m > 0 && area * (1 + 2 * m) * (1 + 2 * m) > _maxDetailArea) {
+        m -= 0.25;
+      }
       if (m < 0) m = 0;
     }
     return LatLngBounds(

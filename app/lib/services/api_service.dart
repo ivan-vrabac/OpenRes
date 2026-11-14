@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../constants.dart';
 import '../models/player.dart';
+import '../l10n/app_global.dart';
 
 class SignInResult {
   final String? hid;
@@ -31,9 +32,9 @@ class ApiService {
         return SignInResult(hid: hid, sid: sid, created: m['created'] == true,
           deletionCancelled: m['deletionCancelled'] == true);
       }
-      return SignInResult(error: m['message'] as String? ?? 'Sign-in failed');
+      return SignInResult(error: m['message'] as String? ?? tr.signInFailed);
     } catch (_) {
-      return const SignInResult(error: 'Could not reach the server. Check your connection.');
+      return SignInResult(error: tr.couldNotReachServer);
     }
   }
 

@@ -5,6 +5,8 @@ import '../constants.dart' show fmtNum;
 import '../widgets/popups.dart';
 import '../widgets/top_banner.dart';
 import 'company.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 
 /// The daily reward and its streak, the game's only streak (owner 2026-11-06). Once a day, when the game
 /// opens, a dialog shows what today brings (credits, books, the bonus on every 7th and 30th day), where the
@@ -18,8 +20,8 @@ Future<void> offerLoginStreak(BuildContext context, Company co) async {
       contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       content: SingleChildScrollView(child: DailyRewardCard(status: s.data, co: co, framed: false)),
       actions: [
-        TextButton(onPressed: () => popIfCurrent(ctx, false), child: const Text('Later')),
-        FilledButton(onPressed: () => popIfCurrent(ctx, true), child: const Text('Claim')),
+        TextButton(onPressed: () => popIfCurrent(ctx, false), child: Text(context.l10n.later)),
+        FilledButton(onPressed: () => popIfCurrent(ctx, true), child: Text(context.l10n.claim)),
       ],
     ),
   );
@@ -32,11 +34,11 @@ Future<bool> claimDailyReward(BuildContext context, Company co) async {
   final r = await co.call('/api/v3/streak/claim');
   if (!context.mounted) return false;
   if (!r.ok) {
-    AppNotify.show(context, r.message ?? 'Could not claim', isError: true);
+    AppNotify.show(context, r.message ?? context.l10n.couldNotClaim, isError: true);
     return false;
   }
   final total = (r.data['credits'] as num) + ((r.data['bonus'] as num?) ?? 0);
-  AppNotify.show(context, 'Day ${r.data['day']}: ꞓ${fmtNum(total)} added');
+  AppNotify.show(context, context.l10n.dayAdded('${r.data['day']}', fmtNum(total)));
   await co.refresh();
   return true;
 }
@@ -67,20 +69,20 @@ class DailyRewardCard extends StatelessWidget {
         Icon(Icons.local_fire_department, size: 44, color: day > 1 || claimed ? Colors.orangeAccent : Colors.white38),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Day $day', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
-          Text(claimed ? 'Today\'s reward is yours. Come back tomorrow.' : 'Daily reward',
+          Text(context.l10n.day('$day'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
+          Text(claimed ? context.l10n.todaySRewardIsYoursCome : context.l10n.dailyReward,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
         ])),
         if (best > 1)
           Column(children: [
             Text('$best', style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('best', style: TextStyle(fontSize: 10, color: AppColors.t54)),
+            Text(tr.best, style: TextStyle(fontSize: 10, color: AppColors.t54)),
           ]),
       ]),
       if (missed && !claimed)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('You missed yesterday, your streak is still alive. Claim today to keep it.',
+          child: Text(context.l10n.youMissedYesterdayYourStreakIs,
               style: TextStyle(fontSize: 12, color: Colors.orangeAccent.shade100)),
         ),
       const SizedBox(height: 12),
@@ -89,10 +91,10 @@ class DailyRewardCard extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(claimed ? 'You got today' : 'Today you get', style: TextStyle(fontSize: 11, color: AppColors.t54)),
+          Text(claimed ? context.l10n.youGotToday : context.l10n.todayYouGet, style: TextStyle(fontSize: 11, color: AppColors.t54)),
           const SizedBox(height: 4),
           _line(Icons.toll, 'ꞓ${fmtNum(credits)}', null),
-          if (bonus > 0) _line(Icons.card_giftcard, 'ꞓ${fmtNum(bonus)}', day % 30 == 0 ? '30 day bonus' : '7 day bonus'),
+          if (bonus > 0) _line(Icons.card_giftcard, 'ꞓ${fmtNum(bonus)}', day % 30 == 0 ? tr.thirtyDayBonus : tr.sevenDayBonus),
           for (final e in mats.entries)
             _line(Icons.menu_book_outlined, '${fmtNum(e.value as num)} ${co.itemName(e.key).toLowerCase()}', null),
         ]),
@@ -120,16 +122,15 @@ class DailyRewardCard extends StatelessWidget {
       const SizedBox(height: 10),
       if (next['day'] != null)
         Row(children: [
-          Expanded(child: Text('Next bonus on day ${next['day']}', style: TextStyle(fontSize: 12, color: AppColors.t70))),
+          Expanded(child: Text(context.l10n.nextBonusOnDay('${next['day']}'), style: TextStyle(fontSize: 12, color: AppColors.t70))),
           Text('ꞓ${fmtNum(next['credits'] as num? ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
         ]),
       const SizedBox(height: 6),
-      Text('Claim once a day. The reward grows on days 7, 14 and 30, with a bonus every 7th and 30th day. '
-          'One missed day is forgiven, two in a row start again from day 1.',
+      Text(context.l10n.claimOnceADayTheReward2,
           style: TextStyle(fontSize: 11, color: AppColors.t38)),
       if (onClaim != null && !claimed) ...[
         const SizedBox(height: 10),
-        FilledButton.icon(onPressed: onClaim, icon: const Icon(Icons.redeem), label: const Text('Claim today\'s reward')),
+        FilledButton.icon(onPressed: onClaim, icon: const Icon(Icons.redeem), label: Text(context.l10n.claimTodaySReward)),
       ],
     ]);
     if (!framed) return body;

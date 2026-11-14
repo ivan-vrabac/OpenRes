@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_colors.dart';
 import '../services/game_api.dart';
 import '../widgets/popups.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
+import '../l10n/server_text.dart';
 
 /// Terms of use and privacy policy (owner 2026-10-25). The texts come from the server
 /// (server/legal/*.md) so they can change without an app update. When their version is new to
@@ -18,6 +21,17 @@ class Legal {
     final r = await GameApi.call('/api/v1/legal', '');
     if (r.ok) _doc = r.data;
     return _doc;
+  }
+
+  /// The translated text for the app's language (assets/legal/<kind>_<code>.md), or null: English then.
+  static Future<String?> translated(String kind) async {
+    final code = ServerText.code;
+    if (code == 'en') return null;
+    try {
+      return await rootBundle.loadString('assets/legal/${kind}_$code.md');
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> accepted() async => (await SharedPreferences.getInstance()).getString('legal_accepted');
@@ -50,10 +64,10 @@ class Legal {
     final doc = await load();
     if (!context.mounted) return;
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
-          appBar: AppBar(toolbarHeight: 36, title: Text(privacy ? 'Privacy policy' : 'Terms of use')),
+          appBar: AppBar(toolbarHeight: 36, title: Text(privacy ? context.l10n.privacyPolicy : context.l10n.termsOfUse)),
           body: doc == null
-              ? Center(child: Text('Could not reach the server.', style: TextStyle(color: AppColors.t54)))
-              : LegalText(doc[privacy ? 'privacy' : 'terms'] as String),
+              ? Center(child: Text(context.l10n.couldNotReachTheServer, style: TextStyle(color: AppColors.t54)))
+              : LegalPane(kind: privacy ? 'privacy' : 'terms', english: doc[privacy ? 'privacy' : 'terms'] as String),
         )));
   }
 }
@@ -72,29 +86,80 @@ class _AcceptScreen extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
-            title: Text(update ? 'Updated terms' : 'Before you play', style: const TextStyle(fontSize: 17)),
-            bottom: const TabBar(tabs: [Tab(text: 'Terms of use'), Tab(text: 'Privacy policy')]),
+            title: Text(update ? context.l10n.updatedTerms : context.l10n.beforeYouPlay, style: const TextStyle(fontSize: 17)),
+            bottom: TabBar(tabs: [Tab(text: context.l10n.termsOfUse), Tab(text: context.l10n.privacyPolicy)]),
           ),
-          body: TabBarView(children: [LegalText(doc['terms'] as String), LegalText(doc['privacy'] as String)]),
+          body: TabBarView(children: [
+            LegalPane(kind: 'terms', english: doc['terms'] as String),
+            LegalPane(kind: 'privacy', english: doc['privacy'] as String),
+          ]),
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('By tapping "I agree" you accept the Terms of use and the Privacy policy.',
+                Text(context.l10n.byTappingIAgreeYouAccept,
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(child: OutlinedButton(
-                      onPressed: () => popIfCurrent(context, false), child: const Text("I don't agree"))),
+                      onPressed: () => popIfCurrent(context, false), child: Text(tr.iDontAgree))),
                   const SizedBox(width: 12),
                   Expanded(child: FilledButton(
-                      onPressed: () => popIfCurrent(context, true), child: const Text('I agree'))),
+                      onPressed: () => popIfCurrent(context, true), child: Text(context.l10n.iAgree))),
                 ]),
               ]),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One legal text: the app's language when a translation exists, else English. The English text is the
+/// binding one (owner 2026-11-14), so the player can always switch to it and the notice says so.
+class LegalPane extends StatefulWidget {
+  final String kind;
+  final String english;
+  const LegalPane({super.key, required this.kind, required this.english});
+
+  @override
+  State<LegalPane> createState() => _LegalPaneState();
+}
+
+class _LegalPaneState extends State<LegalPane> {
+  late final Future<String?> _translation = Legal.translated(widget.kind);
+  bool _english = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _translation,
+      builder: (context, snap) {
+        final tr = snap.data;
+        final showEnglish = _english || tr == null;
+        return Column(children: [
+          if (tr != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, label: Text(context.l10n.legalYourLanguage)),
+                  ButtonSegment(value: true, label: Text(context.l10n.legalEnglish)),
+                ],
+                selected: {showEnglish},
+                onSelectionChanged: (s) => setState(() => _english = s.first),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(context.l10n.legalEnglishNotice,
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
+          ),
+          Expanded(child: LegalText(showEnglish ? widget.english : tr)),
+        ]);
+      },
     );
   }
 }
@@ -124,7 +189,7 @@ class LegalText extends StatelessWidget {
       if (b.startsWith('# ')) {
         blocks.add(Padding(padding: const EdgeInsets.only(bottom: 6),
             child: Text(b.substring(2), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))));
-      } else if (b.startsWith('## WARNING')) {
+      } else if (b.startsWith(context.l10n.warning)) {
         // the real-world safety warning at the top of the terms (owner 2026-11-07): it must stand out
         blocks.add(Padding(padding: const EdgeInsets.only(top: 6, bottom: 6),
             child: Row(children: [

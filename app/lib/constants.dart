@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'branding.dart';
+import 'l10n/app_global.dart';
 
 const String kBaseUrl = Branding.apiBaseUrl;
 
@@ -12,9 +13,10 @@ const kBidColor = Color(0xFF4CAF50);
 
 /// Short-scale suffixes, biggest first: far past anything played, so no score ever prints in full or
 /// in exponent form (owner 2026-11-03).
-const kBigSuffixes = <(double, String)>[
-  (1e33, 'Dc'), (1e30, 'No'), (1e27, 'Oc'), (1e24, 'Sp'), (1e21, 'Sx'), (1e18, 'Qi'), (1e15, 'Q'),
-  (1e12, 'T'), (1e9, 'B'), (1e6, 'M'), (1e3, 'K'),
+/// The short-scale suffixes in the app's language, biggest first (translated per language).
+List<(double, String)> bigSuffixes() => [
+  (1e33, tr.suffixDc), (1e30, tr.suffixNo), (1e27, tr.suffixOc), (1e24, tr.suffixSp), (1e21, tr.suffixSx),
+  (1e18, tr.suffixQi), (1e15, tr.suffixQ), (1e12, tr.suffixT), (1e9, tr.suffixB), (1e6, tr.suffixM), (1e3, tr.suffixK),
 ];
 
 /// [v] with the biggest suffix it reaches at or above [from], with [d] decimals; null below [from].
@@ -24,7 +26,7 @@ String trimDec(String s) => s.contains('.') && !s.contains('e') ? s.replaceFirst
 String? suffixed(num v, int d, {double from = 1e3, bool lowerK = false}) {
   if (!v.isFinite) return v.isNaN ? '-' : (v < 0 ? '-∞' : '∞');
   final a = v.abs();
-  for (final (base, suf) in kBigSuffixes) {
+  for (final (base, suf) in bigSuffixes()) {
     if (base < from) break;
     if (a >= base) {
       final x = a / base;

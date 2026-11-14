@@ -76,8 +76,8 @@ extension _MapMenus on _MapTabState {
         () {
           final first = entries.where((e) => e.cat == c).map((e) => e.unlock).fold<int?>(null,
               (a, u) => a == null || u < a ? u : a) ?? 1;
-          return _MenuRow(value: c, label: c, selected: c == _category, locked: first > level,
-              note: first > level ? 'Unlocks at Campus $first' : null,
+          return _MenuRow(value: c, label: catLabel(c), selected: c == _category, locked: first > level,
+              note: first > level ? context.l10n.unlocksAtCampus('$first') : null,
               leading: Icon(_MapTabState._kCategoryIcon[c], size: 22, color: c == _category ? AppColors.accent : AppColors.t70));
         }(),
     ]);
@@ -104,7 +104,7 @@ extension _MapMenus on _MapTabState {
     final pick = await _anchoredMenu<String>(_resourceBtnKey, [
       for (final e in list)
         _MenuRow(value: e.key, label: _MapTabState._entryName(co, e.key), selected: e.key == _selectedMineType,
-            locked: e.unlock > level, note: e.unlock > level ? 'Unlocks at Campus ${e.unlock}' : null,
+            locked: e.unlock > level, note: e.unlock > level ? context.l10n.unlocksAtCampus('${e.unlock}') : null,
             leading: Center(child: HexPicture(_MapTabState._hexImage({'item': e.item, 'op': e.op}), size: 28))),
     ]);
     if (pick == null || !mounted) return false;
@@ -124,28 +124,27 @@ extension _MapMenus on _MapTabState {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) => AlertDialog(
-        title: const Text('Survey settings', textAlign: TextAlign.center),
+        title: Text(context.l10n.surveySettings, textAlign: TextAlign.center),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           // owner 2026-10-31: who makes the surveys and why they grow with the Campus
-          Text('Surveys are made by the Government. It looks at how advanced your company is and allows '
-              'bigger surveys as you grow; oddly enough, what it looks at is your Campus.',
+          Text(context.l10n.surveysAreMadeByTheGovernment2,
               style: TextStyle(color: AppColors.t70, fontSize: 13)),
           const SizedBox(height: 14),
-          Text('Radius: ${radius.round()} m', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(context.l10n.radiusM('${radius.round()}'), style: const TextStyle(fontWeight: FontWeight.bold)),
           if (maxR > 100)                    // at Campus 1 the survey is 100 m: nothing to choose
             Slider(value: radius, min: 100, max: maxR, divisions: ((maxR - 100) / 100).round().clamp(1, 100),
                 onChanged: (v) => set(() => radius = v)),
-          Text('Survey tax: ꞓ${fmtNum(_co.surveyTax(radius))}', style: TextStyle(color: AppColors.t70)),
+          Text(context.l10n.surveyTax(fmtNum(_co.surveyTax(radius))), style: TextStyle(color: AppColors.t70)),
           const SizedBox(height: 8),
-          Text('Your Campus allows up to ${maxR.round()} m: 100 m for every Campus level (5 km at Campus 50).',
+          Text(context.l10n.yourCampusAllowsUpToM('${maxR.round()}'),
               style: TextStyle(color: AppColors.t54, fontSize: 12)),
         ]),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           Row(children: [
-            Expanded(child: OutlinedButton(onPressed: () => popIfCurrent(ctx, false), child: const Text('Cancel'))),
+            Expanded(child: OutlinedButton(onPressed: () => popIfCurrent(ctx, false), child: Text(context.l10n.cancel))),
             const SizedBox(width: 12),
-            Expanded(child: FilledButton(onPressed: () => popIfCurrent(ctx, true), child: const Text('Save'))),
+            Expanded(child: FilledButton(onPressed: () => popIfCurrent(ctx, true), child: Text(context.l10n.save))),
           ]),
         ],
       )),

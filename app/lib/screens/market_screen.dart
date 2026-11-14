@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../constants.dart';
@@ -8,6 +9,7 @@ import '../models/player_provider.dart';
 import '../services/kept.dart';
 import '../services/game_api.dart';
 import '../widgets/async_view.dart';
+import '../l10n/l10n_ext.dart';
 import '../widgets/glass.dart' show tabPadding;
 import '../widgets/top_banner.dart';
 
@@ -18,6 +20,8 @@ import '../v3/company.dart';
 import '../v3/sell_sheet.dart';
 import '../widgets/tutorial.dart';
 import '../models/tab_config.dart' show GameTabId;
+import '../l10n/app_global.dart';
+import '../l10n/server_text.dart';
 /// Market (0.2.3 redo, owner 2026-10-31): one page, no tabs. A short tax note, your open buy orders
 /// as a strip of cards, then every tradable item as a card with what you'd get selling it now (the
 /// best buy order or the system) and its sales tax, which is lowest on items few companies make.
@@ -127,20 +131,19 @@ class _MarketScreenState extends State<MarketScreen> {
       builder: () => RefreshIndicator(
         onRefresh: _load,
         // the tutorial's books card: the list stays still
-        child: ValueListenableBuilder<GlobalKey?>(valueListenable: tutorialFocus, builder: (_, focus, __) => ListView(
+        child: ValueListenableBuilder<GlobalKey?>(valueListenable: tutorialFocus, builder: (_, focus, __) => ListView(scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
             key: const PageStorageKey('market_items'), padding: tabPadding(context, 12),
             physics: focus == tutorialBooksKey ? const NeverScrollableScrollPhysics() : const AlwaysScrollableScrollPhysics(),
             children: [
           Row(children: [
             Icon(Icons.receipt_long_outlined, size: 14, color: AppColors.t54),
             const SizedBox(width: 6),
-            Expanded(child: Text('Sellers pay a sales tax of ${(_taxMin * 100).round()} to ${(_taxMax * 100).round()} %, '
-                'lowest on items few companies make. Buying is tax-free.',
+            Expanded(child: Text(context.l10n.marketTaxNote('${(_taxMax * 100).round()}', '${(_taxMin * 100).round()}'),
                 style: TextStyle(fontSize: 11, color: AppColors.t54))),
           ]),
           if (_orders.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('Your buy orders', style: TextStyle(fontSize: 12, color: AppColors.t54)),
+            Text(context.l10n.marketYourBuyOrders, style: TextStyle(fontSize: 12, color: AppColors.t54)),
             const SizedBox(height: 6),
             SizedBox(
               height: 64,
@@ -174,22 +177,28 @@ class _MarketScreenState extends State<MarketScreen> {
           ],
           const SizedBox(height: 12),
           TextField(
-            decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search), hintText: 'Find an item',
+            decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search), hintText: context.l10n.findAnItem,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
             onChanged: (v) => setState(() => _filter = v.trim().toLowerCase()),
           ),
           const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final (s, label) in const [(_Sort.name, 'A to Z'), (_Sort.tax, 'Lowest tax'),
-                  (_Sort.price, 'Best price'), (_Sort.owned, 'You own')])
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(label: Text(label), selected: _sort == s, visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _sort = s)),
-                ),
-            ]),
+          // three sorts, each chip as wide as its label, packed together with a small gap (owner 2026-11-13:
+          // "Best price" dropped; it read as "best" rather than "highest")
+          // one bar across the full screen width, equal segments (owner 2026-11-13)
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<_Sort>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+              segments: [
+                ButtonSegment(value: _Sort.name, label: FittedBox(fit: BoxFit.scaleDown, child: Text(context.l10n.marketSortAtoZ, maxLines: 1, softWrap: false))),
+                ButtonSegment(value: _Sort.tax, label: FittedBox(fit: BoxFit.scaleDown, child: Text(context.l10n.marketSortLowestTax, maxLines: 1, softWrap: false))),
+                ButtonSegment(value: _Sort.owned, label: FittedBox(fit: BoxFit.scaleDown, child: Text(context.l10n.marketSortYouOwn, maxLines: 1, softWrap: false))),
+              ],
+              selected: {_sort},
+              onSelectionChanged: (set) => setState(() => _sort = set.first),
+            ),
           ),
           const SizedBox(height: 8),
           for (final e in shown) _itemCard(e, raw.containsKey(e['item'])),
@@ -206,27 +215,26 @@ class _MarketScreenState extends State<MarketScreen> {
     return Padding(
       key: id == 'books' ? tutorialBooksKey : null,
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => _open(id),
+      // plain box + tap (no Material/InkWell layers per row: they cost raster time while scrolling)
+      child: GestureDetector(
+        onTap: () => _open(id),
+        child: Container(
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(16)),
           child: Padding(
             padding: const EdgeInsets.all(10),
-            child: Row(children: [
+            child: SizedBox(height: 44, child: Row(children: [
               GameItemIcon(id, size: 44, hex: hex),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(e['name'] as String? ?? id, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                Text(owned >= 1 ? 'You have ${fmtNum(owned.floor())}${id == 'electricity' ? ' kWh' : ''}' : 'None in storage',
+                Text(ServerText.term('items', id, e['name'] as String? ?? id), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(owned >= 1 ? context.l10n.marketYouHave('${fmtNum(owned.floor())}${id == 'electricity' ? tr.unitKwhSpaced : ''}') : context.l10n.marketNoneInStorage,
                     style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ])),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 // a player's buy order beats the system's price: say so, in yellow (owner 2026-11-10)
                 Text(fmtCredits(_sellPrice(e)), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15,
                     color: orders ? Colors.amberAccent : Colors.greenAccent)),
-                Text(orders ? 'a player pays' : 'the system pays', style: TextStyle(fontSize: 10, color: AppColors.t54)),
+                Text(orders ? context.l10n.marketPlayerPays : context.l10n.marketSystemPays, style: TextStyle(fontSize: 10, color: AppColors.t54)),
               ]),
               const SizedBox(width: 10),
               Container(
@@ -235,10 +243,10 @@ class _MarketScreenState extends State<MarketScreen> {
                 decoration: BoxDecoration(color: _taxColor(tax).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
                 child: Column(children: [
                   Text('${(tax * 100).round()}%', style: TextStyle(fontWeight: FontWeight.bold, color: _taxColor(tax))),
-                  Text('tax', style: TextStyle(fontSize: 9, color: _taxColor(tax))),
+                  Text(context.l10n.marketTaxShort, style: TextStyle(fontSize: 9, color: _taxColor(tax))),
                 ]),
               ),
-            ]),
+            ])),
           ),
         ),
       ),
@@ -326,7 +334,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
 
   Future<void> _done(ApiResult r, String ok) async {
     if (!mounted) return;
-    AppNotify.show(context, r.ok ? ok : (r.message ?? 'The order did not go through. Try again.'), isError: !r.ok);
+    AppNotify.show(context, r.ok ? ok : (r.message ?? context.l10n.marketOrderFailed), isError: !r.ok);
     if (r.ok) {
       context.read<PlayerProvider>().refresh();
       context.read<Company>().refresh();               // Storage counts (and the tutorial's Books card) at once
@@ -346,7 +354,8 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
     );
     if (q == null || q <= 0) return;
     final r = await run(q);
-    await _done(r, selling ? 'Sold $q × $_name' : 'Bought ${fmtNum((r.data['qty'] as num?) ?? q)} × $_name');
+    if (!mounted) return;
+    await _done(r, selling ? context.l10n.soldQtyName('$q', _name) : context.l10n.boughtQtyName(fmtNum((r.data['qty'] as num?) ?? q), _name));
   }
 
   Future<void> _orderDialog({Map<String, dynamic>? mine}) async {
@@ -375,7 +384,8 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
             {'side': 'buy', 'item': widget.item, 'qty': res.$1, 'price': res.$2, 'rid': _rid()})
         : await GameApi.call('/api/v1/market/edit', _sid,
             {'orderID': mine['id'], 'qty': res.$1, 'price': res.$2, 'rid': _rid()});
-    await _done(r, mine == null ? 'Buy order placed' : 'Buy order updated');
+    if (!mounted) return;
+    await _done(r, mine == null ? context.l10n.marketBuyOrderPlaced : context.l10n.marketBuyOrderUpdated);
   }
 
   /// Suggested bid: 1 credit above the highest offer (or the system BID price), but never above
@@ -389,7 +399,8 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
 
   Future<void> _cancelMine(Map<String, dynamic> mine) async {
     final r = await GameApi.call('/api/v1/market/cancel', _sid, {'orderID': mine['id']});
-    await _done(r, 'Order cancelled, credits returned');
+    if (!mounted) return;
+    await _done(r, context.l10n.marketOrderCancelled);
   }
 
   @override
@@ -432,7 +443,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                 const SizedBox(width: 14),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                  Text('You have ${fmtNum(owned)} · room for ${fmtNum(space)}${widget.item == 'electricity' ? ' kWh' : ''}',
+                  Text(context.l10n.marketYouHaveRoom(fmtNum(owned), fmtNum(space), widget.item == 'electricity' ? tr.unitKwhSpaced : ''),
                       style: TextStyle(color: AppColors.t54, fontSize: 12)),
                 ])),
                 Container(
@@ -440,7 +451,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
                   child: Column(children: [
                     Text('${(tax * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Text('sales tax', style: TextStyle(fontSize: 9, color: AppColors.t54)),
+                    Text(context.l10n.salesTax, style: TextStyle(fontSize: 9, color: AppColors.t54)),
                   ]),
                 ),
               ]),
@@ -449,7 +460,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(child: _wideButton(Icons.sell_outlined,
-                    owned > 0 ? 'Sell · up to ${fmtCredits(best)}' : 'Nothing to sell',
+                    owned > 0 ? context.l10n.marketSellUpTo(fmtCredits(best)) : context.l10n.marketNothingToSell,
                     owned <= 0 ? null : () async {
                       // the sell sheet counts stored units: electricity is stored in Wh, the Market shows kWh
                       final stored = owned.toDouble() * (widget.item == 'electricity' ? 1000 : 1);
@@ -457,8 +468,8 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                     }, filled: true)),
                 const SizedBox(width: 10),
                 Expanded(child: mine == null
-                    ? _wideButton(Icons.add_shopping_cart, 'Buy order', () => _orderDialog())
-                    : _wideButton(Icons.edit, 'Edit my order', () => _orderDialog(mine: mine))),
+                    ? _wideButton(Icons.add_shopping_cart, context.l10n.buyOrder, () => _orderDialog())
+                    : _wideButton(Icons.edit, context.l10n.editMyOrder, () => _orderDialog(mine: mine))),
               ]),
               if (mine != null)
                 Container(
@@ -467,18 +478,18 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                   decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
                   child: Row(children: [
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Your buy order: ${fmtNum((mine['qty'] as num).toInt())} at ${fmtCredits(mine['price'] as num)}',
+                      Text(context.l10n.marketYourBuyOrder(fmtCredits(mine['price'] as num), fmtNum((mine['qty'] as num).toInt())),
                           style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('Authorization: ${fmtCredits(mine['escrow'] as num)}',
+                      Text(context.l10n.marketAuthorization(fmtCredits(mine['escrow'] as num)),
                           style: TextStyle(color: AppColors.t54, fontSize: 12)),
                     ])),
-                    TextButton(onPressed: () => _cancelMine(mine), child: const Text('Cancel')),
+                    TextButton(onPressed: () => _cancelMine(mine), child: Text(context.l10n.cancel)),
                   ]),
                 ),
               if (sysBuy != null) ...[
                 const SizedBox(height: 10),
-                KeyedSubtree(key: tutorialSystemBuyKey, child: _wideButton(Icons.storefront_outlined, 'Buy from the system at ${fmtCredits(sysBuy)}', () => _qtyTrade(
-                  title: 'Buy from the system', price: sysBuy, selling: false,
+                KeyedSubtree(key: tutorialSystemBuyKey, child: _wideButton(Icons.storefront_outlined, tr.buyFromSystemAt(fmtCredits(sysBuy)), () => _qtyTrade(
+                  title: context.l10n.marketBuyFromSystem, price: sysBuy, selling: false,
                   maxQty: max(0, min(space, (credits / sysBuy).floor())),
                   liveMax: () async {                    // hexes and plants keep filling Central Storage
                     final r = await GameApi.call('/api/v1/market/book', _sid, {'item': widget.item});
@@ -489,22 +500,21 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
                       {'side': 'buy', 'item': widget.item, 'qty': q, 'fit': 1, 'rid': _rid()})))),
               ],
               const SizedBox(height: 18),
-              Text('Buy orders', style: TextStyle(color: AppColors.t54, fontSize: 12)),
+              Text(context.l10n.marketBuyOrders, style: TextStyle(color: AppColors.t54, fontSize: 12)),
               const SizedBox(height: 4),
               for (final o in bids)
                 _bookRow(
-                  label: o['isMe'] == true ? 'You' : (o['name'] as String? ?? 'Player'),
+                  label: o['isMe'] == true ? context.l10n.you : (o['name'] as String? ?? context.l10n.player),
                   price: o['price'] as num, qtyText: fmtNum((o['qty'] as num).toInt()),
                   color: o['isMe'] == true ? AppColors.accent : AppColors.fg,
                 ),
               if (sysSell != null)
-                _bookRow(label: 'The system', price: sysSell, qtyText: '', color: AppColors.t54),
+                _bookRow(label: context.l10n.marketTheSystem, price: sysSell, qtyText: '', color: AppColors.t54),
               if (bids.isEmpty)
                 Padding(padding: const EdgeInsets.all(8),
-                    child: Text('No buy orders from players yet.', style: TextStyle(color: AppColors.t38, fontSize: 12))),
+                    child: Text(context.l10n.marketNoBuyOrders, style: TextStyle(color: AppColors.t38, fontSize: 12))),
               const SizedBox(height: 10),
-              Text('Selling fills the best orders first, then the system. The seller pays the sales tax; '
-                  'buying is tax-free. At equal prices the older order is served first.',
+              Text(context.l10n.marketSellingFills,
                   style: TextStyle(color: AppColors.t38, fontSize: 11)),
             ]);
           // the popup: pulling down closes it, nothing else (owner 2026-11-10: it asked to refresh instead, then
@@ -531,11 +541,11 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
 
   Widget _tutorialCard() => TutorialOverlay(
         guided: true,
-        finish: 'Back to the Market',
+        finish: context.l10n.marketBackToMarket,
         onDone: () => Navigator.of(context).maybePop(),
         steps: [
-          TutorialStep('Buy from the system',
-              'The system always sells at this price, and buying is tax-free. Tap here and buy the 10 books your first Course needs.',
+          TutorialStep(context.l10n.marketBuyFromSystem,
+              context.l10n.marketTutBuyBody,
               target: tutorialSystemBuyKey, tab: GameTabId.market,
               done: () => ((context.read<Company>().stock['books'] as num?) ?? 0) >= 10,
               poll: () => context.read<Company>().refresh()),
@@ -638,16 +648,15 @@ class _QtyDialogState extends State<_QtyDialog> {
         Row(children: [
           GameItemIcon(widget.item, size: 32),
           const SizedBox(width: 8),
-          Expanded(child: Text('${fmtCredits(widget.price)} per unit'
-              '${widget.selling && widget.taxRate > 0 ? ' less ${(widget.taxRate * 100).round()}% sales tax' : ''}')),
+          Expanded(child: Text(context.l10n.perUnit(fmtCredits(widget.price), widget.selling && widget.taxRate > 0 ? ' less ${(widget.taxRate * 100).round()}% sales tax' : ''))),
         ]),
         if (_max <= 0)
           Padding(padding: const EdgeInsets.only(top: 12), child: Text(widget.selling
-              ? "You don't have any to sell." : 'Not enough credits or room in Central Storage.',
+              ? context.l10n.marketNoneToSell : context.l10n.marketNotEnoughCreditsOrRoom,
               style: const TextStyle(color: Colors.orangeAccent)))
         else ...[
           if (widget.fixed)
-            Padding(padding: const EdgeInsets.only(top: 12), child: Text('Quantity: ${fmtNum(_q)}',
+            Padding(padding: const EdgeInsets.only(top: 12), child: Text(context.l10n.marketQuantity(fmtNum(_q)),
                 style: const TextStyle(fontWeight: FontWeight.bold)))
           else ...[
           Slider(value: _q.toDouble(), min: 0, max: _max.toDouble(),
@@ -656,25 +665,25 @@ class _QtyDialogState extends State<_QtyDialog> {
             controller: _ctl,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(labelText: 'Quantity', helperText: 'Maximum: ${fmtNum(_max)}'),
+            decoration: InputDecoration(labelText: context.l10n.quantity, helperText: context.l10n.maximumHelper(fmtNum(_max))),
             onChanged: (t) => _set(int.tryParse(t) ?? 0),
           ),
           ],
           const SizedBox(height: 10),
           if (tax > 0)
             Row(children: [
-              Expanded(child: Text('Sales tax', style: TextStyle(color: AppColors.t70))),
+              Expanded(child: Text(context.l10n.marketSalesTax, style: TextStyle(color: AppColors.t70))),
               Text('- ${fmtCredits(tax)}'),
             ]),
           Row(children: [
-            Expanded(child: Text(widget.selling ? 'You will receive:' : 'You will pay:', style: TextStyle(color: AppColors.t70))),
+            Expanded(child: Text(widget.selling ? context.l10n.youWillReceive : context.l10n.youWillPay, style: TextStyle(color: AppColors.t70))),
             Text(fmtCredits(total), style: const TextStyle(fontWeight: FontWeight.bold)),
           ]),
         ],
       ]),
       actions: [
-        TextButton(onPressed: () => popIfCurrent(context), child: const Text('Cancel')),
-        FilledButton(onPressed: _q <= 0 ? null : () => popIfCurrent(context, _q), child: const Text('Confirm')),
+        TextButton(onPressed: () => popIfCurrent(context), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: _q <= 0 ? null : () => popIfCurrent(context, _q), child: Text(context.l10n.confirm)),
       ],
     );
   }
@@ -731,7 +740,7 @@ class _OrderDialogState extends State<_OrderDialog> {
     final tooHigh = widget.maxPrice != null && _price > widget.maxPrice! + 1e-9;
     final tooLow = widget.minPrice != null && _price < widget.minPrice! - 1e-9;
     return AlertDialog(
-      title: Text(widget.editing ? 'Edit buy order' : 'Place buy order'),
+      title: Text(widget.editing ? context.l10n.marketEditBuyOrder : context.l10n.marketPlaceBuyOrder),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -744,10 +753,10 @@ class _OrderDialogState extends State<_OrderDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
             decoration: InputDecoration(
-              labelText: 'Price per unit',
+              labelText: context.l10n.marketPricePerUnit,
               helperText: widget.taxRate > 0
-                  ? '${fmtCredits(unitWithTax)} per unit incl. ${(widget.taxRate * 100).round()}% tax' : null,
-              errorText: tooHigh ? 'Above the system ASK price.' : tooLow ? 'Below the system BID price.' : null,
+                  ? context.l10n.perUnitInclTax(fmtCredits(unitWithTax), '${(widget.taxRate * 100).round()}') : null,
+              errorText: tooHigh ? context.l10n.marketAboveAsk : tooLow ? context.l10n.marketBelowBid : null,
             ),
             onChanged: (t) => setState(() {
               _price = double.tryParse(t) ?? 0;
@@ -762,22 +771,21 @@ class _OrderDialogState extends State<_OrderDialog> {
             controller: _qtyCtl,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(labelText: 'Quantity', helperText: 'Maximum: ${fmtNum(m)}'),
+            decoration: InputDecoration(labelText: context.l10n.quantity, helperText: context.l10n.maximumHelper(fmtNum(m))),
             onChanged: (t) => _setQ(int.tryParse(t) ?? 0),
           ),
           const SizedBox(height: 10),
-          _line('Authorization:', fmtCredits(value + tax), bold: true),
+          _line(context.l10n.marketAuthorizationLabel, fmtCredits(value + tax), bold: true),
           const SizedBox(height: 6),
-          Text('Authorization reserves that amount for filling the market order, like escrow. Unfilled quantity is '
-              'refunded on cancel or after 2 days. Editing the price puts the order behind older ones at the same price.',
+          Text(context.l10n.marketEscrowNote,
               style: TextStyle(fontSize: 11, color: AppColors.t54)),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => popIfCurrent(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => popIfCurrent(context), child: Text(context.l10n.cancel)),
         FilledButton(
           onPressed: _q <= 0 || _price <= 0 || tooHigh || tooLow ? null : () => popIfCurrent(context, (_q, _price)),
-          child: Text(widget.editing ? 'Update' : 'Place order'),
+          child: Text(widget.editing ? context.l10n.update : context.l10n.placeOrder),
         ),
       ],
     );
