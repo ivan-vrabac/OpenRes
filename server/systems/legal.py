@@ -47,6 +47,8 @@ def prune_history(conn, now=None) -> None:
     now = now or econ.utcnow()
     prune(conn, "ledger", (now - datetime.timedelta(days=LEDGER_DAYS)).isoformat())
     prune(conn, "game_events", (now - datetime.timedelta(days=EVENT_DAYS)).isoformat())
+    from . import signin_log
+    signin_log.prune(conn, now)                       # sign-in log: SIGNIN_DAYS (90)
     day = (now - datetime.timedelta(days=ACTIVITY_KEEP_DAYS)).strftime("%Y-%m-%d")
     while True:
         with econ.tx(conn):
@@ -146,13 +148,13 @@ def install(api) -> None:
         reply_to = (form.get("reply_to") or "").strip()[:200]
         company = (form.get("company") or "").strip()[:40]
         if len(message) < 10:
-            raise econ.GameError("bad_input", "Please write a little more (at least 10 characters)")
+            raise econ.GameError("bad_input", "Please write a little more (at least 10 characters)", key="please_write_a_little_more_at_least_10_characters")
         if len(message) > 5000:
-            raise econ.GameError("bad_input", "Please keep it under 5 000 characters")
+            raise econ.GameError("bad_input", "Please keep it under 5 000 characters", key="please_keep_it_under_5_000_characters")
         if not turnstile_ok(form.get("turnstile") or ""):
-            raise econ.GameError("bad_token", "Please confirm you are not a robot and try again")
+            raise econ.GameError("bad_token", "Please confirm you are not a robot and try again", key="please_confirm_you_are_not_a_robot_and_try_again")
         if not _contact_bucket.allow("contact"):
-            raise econ.GameError("rate_limited", "Too many messages, please try again later")
+            raise econ.GameError("rate_limited", "Too many messages, please try again later", key="too_many_messages_please_try_again_later")
         with econ.tx(conn):
             conn.execute("INSERT INTO contact_messages(ts, topic, reply_to, company, message, ip) VALUES(?,?,?,?,?,?)",
                          (econ.utcnow_iso(), topic, reply_to, company, message, None))
@@ -163,7 +165,7 @@ def install(api) -> None:
         """Record that this account accepted `version`."""
         v = (form.get("version") or "").strip()
         if v != LEGAL_VERSION:
-            raise econ.GameError("bad_input", "Please accept the current terms")
+            raise econ.GameError("bad_input", "Please accept the current terms", key="please_accept_the_current_terms")
         with econ.tx(conn):
             conn.execute("INSERT OR IGNORE INTO legal_acceptance(hid, version, ts) VALUES(?,?,?)",
                          (hid, v, econ.utcnow_iso()))
