@@ -304,6 +304,8 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
             ),
           ),
         ) == true;
+    // the gate is known first: when the location service does not answer, the warning still shows (owner 2026-11-14)
+    await _checkGate();
     final started = await LocationService.instance.start();
     if (!mounted) return;
     await _checkGate();
