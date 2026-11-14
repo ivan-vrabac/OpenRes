@@ -304,11 +304,11 @@ def install(api) -> None:
     def set_pref(conn, hid, form):
         kind = (form.get("kind") or "").strip()
         if kind not in KINDS:
-            raise econ.GameError("bad_input", "Unknown notification")
+            raise econ.GameError("bad_input", "Unknown notification", key="unknown_notification")
         enabled = 1 if form.get("enabled", "1") in ("1", "true") else 0
         mx = int_arg(form, "maxPerDay", KINDS[kind][1], 0, 1000)
         if mx not in CHOICES:
-            raise econ.GameError("bad_input", "Choose one of the offered limits")
+            raise econ.GameError("bad_input", "Choose one of the offered limits", key="choose_one_of_the_offered_limits")
         with econ.tx(conn):
             conn.execute("INSERT INTO notif_kinds(hid, kind, enabled, max_day) VALUES(?,?,?,?) ON CONFLICT(hid, kind) "
                          "DO UPDATE SET enabled=excluded.enabled, max_day=excluded.max_day", (hid, kind, enabled, mx))
@@ -319,7 +319,7 @@ def install(api) -> None:
         """How full Central Storage has to be for storage_high (% of the total)."""
         pct = int_arg(form, "percent", STORAGE_HIGH_DEFAULT, 0, 100)
         if pct not in STORAGE_HIGH_CHOICES:
-            raise econ.GameError("bad_input", "Choose one of the offered levels")
+            raise econ.GameError("bad_input", "Choose one of the offered levels", key="choose_one_of_the_offered_levels")
         on, mx = prefs(conn, hid)["storage_high"]
         with econ.tx(conn):
             conn.execute("INSERT INTO notif_kinds(hid, kind, enabled, max_day, threshold) VALUES(?,?,?,?,?) "

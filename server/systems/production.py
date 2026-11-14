@@ -121,6 +121,13 @@ def plant_info(key: str, p, campus_level: int) -> dict:
         inputs, (o, qty), hours, kwh = batch(key, i)
         out["recipes"].append({"inputs": inputs, "output": o, "qty": qty, "hours": hours, "kwh": kwh,
                                "profitPerHour": round(g.recipe_profit_per_hour(key, i), 1)})
+    # owner 2026-11-13: what this plant makes per hour, valued at prices (the same rule as Output / Value / h)
+    value = 0.0
+    if p:
+        _inputs, (o, qty), hours, _kwh = batch(key, p["recipe"])
+        if o not in g.UNTRADABLE:
+            value = lv * qty / hours * g.PRICES.get(o, 0)
+    out["valuePerHour"] = round(value)
     return out
 
 
@@ -138,7 +145,7 @@ def install(api) -> None:
 
     def known(key):
         if key not in g.FACTORIES:
-            raise econ.GameError("bad_input", "Unknown plant")
+            raise econ.GameError("bad_input", "Unknown plant", key="unknown_plant")
         return key
 
     @api.endpoint("/api/v3/plants")
@@ -154,9 +161,9 @@ def install(api) -> None:
         with econ.tx(conn):
             row = co.collect(conn, hid)
             if row["campus_level"] < g.FACTORIES[key][1]:
-                raise econ.GameError("level", f"Unlocked at Campus level {g.FACTORIES[key][1]}")
+                raise econ.GameError("level", f"Unlocked at Campus level {g.FACTORIES[key][1]}", key="unlocked_at_campus_level", params={"level": g.FACTORIES[key][1]})
             if plant_row(conn, hid, key):
-                raise econ.GameError("exists", "Already built: upgrade it instead")
+                raise econ.GameError("exists", "Already built: upgrade it instead", key="already_built_upgrade_it_instead")
             co.pay(conn, hid, g.factory_upgrade_cost(key, 0), "factory")
             conn.execute("INSERT INTO co_plants(hid, key) VALUES(?,?)", (hid, key))
             econ.emit(conn, "plant_upgraded", hid, {"key": key, "level": 1}, public=False)
@@ -170,7 +177,7 @@ def install(api) -> None:
             co.collect(conn, hid)
             p = plant_row(conn, hid, key)
             if not p:
-                raise econ.GameError("not_built", "Build it first")
+                raise econ.GameError("not_built", "Build it first", key="build_it_first")
             co.pay(conn, hid, g.factory_upgrade_cost(key, p["level"]), "factory")
             conn.execute("UPDATE co_plants SET level=level+1 WHERE hid=? AND key=?", (hid, key))
             econ.emit(conn, "plant_upgraded", hid, {"key": key, "level": p["level"] + 1}, public=False)
@@ -186,7 +193,7 @@ def install(api) -> None:
             co.collect(conn, hid)
             if not conn.execute("UPDATE co_plants SET recipe=?, mix=NULL WHERE hid=? AND key=?",
                                 (recipe, hid, key)).rowcount:
-                raise econ.GameError("not_built", "Build it first")
+                raise econ.GameError("not_built", "Build it first", key="build_it_first")
         return {"err": 0}
 
     @api.endpoint("/api/v3/plants/mix")
@@ -198,16 +205,16 @@ def install(api) -> None:
         try:
             chosen = list(dict.fromkeys(int(x) for x in (form.get("recipes") or "").split(",") if x.strip() != ""))
         except ValueError:
-            raise econ.GameError("bad_input", "Choose the recipes to run")
+            raise econ.GameError("bad_input", "Choose the recipes to run", key="choose_the_recipes_to_run")
         if not chosen or len(chosen) > count or any(i < 0 or i >= count for i in chosen):
-            raise econ.GameError("bad_input", "Choose the recipes to run")
+            raise econ.GameError("bad_input", "Choose the recipes to run", key="choose_the_recipes_to_run")
         chosen.sort()
         with econ.tx(conn):
             co.collect(conn, hid)
             mix = ",".join(map(str, chosen)) if len(chosen) > 1 else None
             if not conn.execute("UPDATE co_plants SET recipe=?, mix=? WHERE hid=? AND key=?",
                                 (chosen[0], mix, hid, key)).rowcount:
-                raise econ.GameError("not_built", "Build it first")
+                raise econ.GameError("not_built", "Build it first", key="build_it_first")
         return {"err": 0, "mix": chosen}
 
     @api.endpoint("/api/v3/plants/run")
@@ -217,7 +224,7 @@ def install(api) -> None:
         with econ.tx(conn):
             co.collect(conn, hid)
             if not conn.execute("UPDATE co_plants SET running=? WHERE hid=? AND key=?", (on, hid, key)).rowcount:
-                raise econ.GameError("not_built", "Build it first")
+                raise econ.GameError("not_built", "Build it first", key="build_it_first")
         return {"err": 0, "running": bool(on)}
 
     def luxury_row(conn, hid):
@@ -256,7 +263,7 @@ def install(api) -> None:
         with econ.tx(conn):
             row = co.collect(conn, hid)
             if not all_educated(conn, hid, row):
-                raise econ.GameError("closed", "Dark matter research opens when all 500 supervisors are fully educated")
+                raise econ.GameError("closed", "Dark matter research opens when all 500 supervisors are fully educated", key="dark_matter_research_opens_when_all_500_supervisors_are_full")
             mg = g.dark_matter_cost_mg(row["dm_level"] + 1)
             co.take_stock(conn, hid, "ta180m", mg)
             conn.execute("UPDATE co_state SET dm_level=dm_level+1 WHERE hid=?", (hid,))

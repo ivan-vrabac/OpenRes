@@ -454,15 +454,15 @@ def install(api) -> None:
         with econ.tx(conn):
             q = conn.execute("SELECT * FROM delivery_quests WHERE id=? AND hid=?", (qid, hid)).fetchone()
             if not q:
-                raise econ.GameError("not_found", "Delivery quest not found")
+                raise econ.GameError("not_found", "Delivery quest not found", key="delivery_quest_not_found")
             if q["delivered_at"]:
-                raise econ.GameError("already_claimed", "Already delivered")
+                raise econ.GameError("already_claimed", "Already delivered", key="already_delivered")
             if q["expires_at"] <= now.isoformat():
-                raise econ.GameError("expired", "This delivery quest has ended")
+                raise econ.GameError("expired", "This delivery quest has ended", key="this_delivery_quest_has_ended")
             cur = conn.execute("UPDATE delivery_quests SET delivered_at=? WHERE id=? AND delivered_at IS NULL",
                                (now.isoformat(), qid))
             if cur.rowcount != 1:      # lost a race with a second tap
-                raise econ.GameError("already_claimed", "Already delivered")
+                raise econ.GameError("already_claimed", "Already delivered", key="already_delivered")
             take_stock(conn, hid, q["item"], q["qty"])          # not enough: the whole delivery is undone
             econ.credit(conn, hid, q["credits"], "delivery_reward", str(qid))
             st = conn.execute("SELECT storage_level FROM co_state WHERE hid=?", (hid,)).fetchone()
@@ -477,17 +477,17 @@ def install(api) -> None:
         with econ.tx(conn):
             q = conn.execute("SELECT * FROM daily_quests WHERE id=? AND hid=?", (qid, hid)).fetchone()
             if not q:
-                raise econ.GameError("not_found", "Quest not found")
+                raise econ.GameError("not_found", "Quest not found", key="quest_not_found")
             if q["claimed_at"]:
-                raise econ.GameError("already_claimed", "Reward already claimed")
+                raise econ.GameError("already_claimed", "Reward already claimed", key="reward_already_claimed")
             if q["day"] != _day(now):
-                raise econ.GameError("expired", "This quest has expired")
+                raise econ.GameError("expired", "This quest has expired", key="this_quest_has_expired")
             if progress(conn, q) < (q["target"] or target_of(q["code"], hid, q["day"])):
-                raise econ.GameError("not_done", "Quest not completed yet")
+                raise econ.GameError("not_done", "Quest not completed yet", key="quest_not_completed_yet")
             cur = conn.execute("UPDATE daily_quests SET claimed_at=? WHERE id=? AND claimed_at IS NULL",
                                (now.isoformat(), qid))
             if cur.rowcount != 1:      # lost a race with a concurrent claim
-                raise econ.GameError("already_claimed", "Reward already claimed")
+                raise econ.GameError("already_claimed", "Reward already claimed", key="reward_already_claimed")
             credits = quest_credits(campus_level(conn, hid))
             econ.credit(conn, hid, credits, "quest_reward", str(qid))
             from .company import add_stock

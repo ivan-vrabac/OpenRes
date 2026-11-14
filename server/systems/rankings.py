@@ -186,39 +186,41 @@ PRODUCTS = sorted({recipe[1][0] for _n, _u, _m, recipes in g.FACTORIES.values() 
 
 
 def raw_rows(conn, item):
-    """(per hour, hexes, hid) of everyone who makes `item` on hexes, best first."""
+    """(value per hour, hexes, hid) of everyone who makes `item` on hexes, best first. Owner 2026-11-13: shown as
+    value (credits per hour), never as the exact amount made, so the other players can't see the outputs."""
     acc = {}
     for hid, op, quality, n in conn.execute("SELECT hid, op, SUM(quality), COUNT(*) FROM co_hexes WHERE item=? "
                                             "GROUP BY hid, op", (item,)):
         v = acc.setdefault(hid, [0.0, 0])
-        rate = co.rate_per_hour(op, item, quality)
-        v[0] += rate / 1000 if item == g.ENERGY else rate
+        v[0] += co.rate_per_hour(op, item, quality) * _unit_price(item)
         v[1] += n
-    return sorted(((round(v[0], 1), v[1], hid) for hid, v in acc.items()), reverse=True)
+    return sorted(((round(v[0]), v[1], hid) for hid, v in acc.items()), reverse=True)
 
 
 def product_rows(conn, item):
-    """(per hour, plant levels, hid) of everyone whose plants make `item`, best first."""
+    """(value per hour, plant levels, hid) of everyone whose plants make `item`, best first (value, owner 2026-11-13)."""
     acc = {}
     for r in conn.execute("SELECT hid, key, level, recipe FROM co_plants"):
         _inputs, (out, qty), hours, _kwh = production.batch(r["key"], r["recipe"])
         if out != item:
             continue
         v = acc.setdefault(r["hid"], [0.0, 0])
-        v[0] += r["level"] * qty / hours
+        v[0] += r["level"] * qty / hours * g.PRICES.get(out, 0)
         v[1] += r["level"]
-    return sorted(((round(v[0], 1), v[1], hid) for hid, v in acc.items()), reverse=True)
+    return sorted(((round(v[0]), v[1], hid) for hid, v in acc.items()), reverse=True)
 
 
-def all_rows(conn):
-    """(credits per hour, hexes + plant levels, hid): everything made in an hour, valued at prices."""
+def all_rows(conn, only=None):
+    """(credits per hour, hexes + plant levels, hid): everything made in an hour, valued at prices.
+    `only`: one company (the Company tab shows the same number as the board, owner 2026-11-13)."""
     acc = {}
+    where, args = (" AND hid=?", (only,)) if only else ("", ())
     for hid, op, item, quality, n in conn.execute("SELECT hid, op, item, SUM(quality), COUNT(*) FROM co_hexes "
-                                                  "WHERE op!='campus' GROUP BY hid, op, item"):
+                                                  "WHERE op!='campus'" + where + " GROUP BY hid, op, item", args):
         v = acc.setdefault(hid, [0.0, 0])
         v[0] += co.rate_per_hour(op, item, quality) * _unit_price(item)
         v[1] += n
-    for r in conn.execute("SELECT hid, key, level, recipe FROM co_plants"):
+    for r in conn.execute("SELECT hid, key, level, recipe FROM co_plants" + (" WHERE hid=?" if only else ""), args):
         _inputs, (out, qty), hours, _kwh = production.batch(r["key"], r["recipe"])
         if out in g.UNTRADABLE:
             continue
@@ -226,6 +228,12 @@ def all_rows(conn):
         v[0] += r["level"] * qty / hours * g.PRICES.get(out, 0)
         v[1] += r["level"]
     return sorted(((round(v[0]), v[1], hid) for hid, v in acc.items()), reverse=True)
+
+
+def all_value(conn, hid) -> float:
+    """One company's Output "all" figure: what the board shows as its per hour value."""
+    rows = all_rows(conn, only=hid)
+    return rows[0][0] if rows else 0
 
 
 def _gap(rows, me):
@@ -345,10 +353,10 @@ def install(api) -> None:
                     "rows": with_me(conn, hid, [{"rank": n, **rf[r[2]], "perHour": r[0], "count": r[1],
                               "country": cc.get(r[2], ""), "isMe": r[2] == hid} for n, r in part], meta, perHour=0, count=0)}
         if kind not in options:
-            raise econ.GameError("bad_input", "Choose raw materials or products")
+            raise econ.GameError("bad_input", "Choose raw materials or products", key="choose_raw_materials_or_products")
         item = (form.get("item") or options[kind][0]).strip()
         if item not in options[kind]:
-            raise econ.GameError("bad_input", "Choose an item from the list")
+            raise econ.GameError("bad_input", "Choose an item from the list", key="choose_an_item_from_the_list")
         rows = _cached(f"{kind}:{item}", lambda: (raw_rows if kind == "raw" else product_rows)(conn, item))
         part, meta = page_of(conn, hid, form, rows, lambda r: r[2])
         rf = refs(conn, [r[2] for _, r in part], hid)

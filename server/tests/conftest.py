@@ -15,3 +15,17 @@ os.environ["WORLD_EVENTS_THREAD"] = "0"
 # store proof (Play / App Store) is tested on its own in test_store_proof.py; the other tests sign in without it
 os.environ["STORE_PROOF"] = "off"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_request_counts():
+    """Every test starts with empty request counters: the whole suite sends thousands of requests from one test
+    address, and a minute's count left by earlier tests must not block the sign-ins of a later one (2026-11-13)."""
+    import procs
+    c = procs._rl_conn()
+    c.execute("DELETE FROM caps")
+    c.execute("DELETE FROM hits")
+    yield

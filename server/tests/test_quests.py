@@ -352,6 +352,16 @@ def test_the_country_comes_from_cloudflare():
     assert country() == "hr"
 
 
+def _plays(hid):
+    """A company with some value that played today: score above 0, so it is on the boards and the far map."""
+    from systems import rankings
+    with main.get_db() as conn:
+        conn.execute("UPDATE players SET credits=credits+1000000 WHERE hID=?", (hid,))
+        conn.execute("INSERT OR IGNORE INTO player_activity(hid, day) VALUES(?, date('now'))", (hid,))
+        conn.commit()
+    rankings._cache.clear()
+
+
 def test_a_campus_with_no_country_still_gets_a_pin():
     sid = new_player("qpin")[1]
     a, b = new_player("qpina")[0], new_player("qpinb")[0]
@@ -362,6 +372,8 @@ def test_a_campus_with_no_country_still_gets_a_pin():
                          "campus_lat=excluded.campus_lat, campus_lng=excluded.campus_lng", (hid, lvl, lat))
             conn.execute("UPDATE players SET country_code=NULL WHERE hID=?", (hid,))
         conn.commit()
+    _plays(a)
+    _plays(b)
     here = [c for c in call("/api/v3/campuses/top", sid)["campuses"] if abs(c["lng"] + 113.7) < 0.01]
     assert [c["level"] for c in here] == [5]                    # the biggest of its square
 
@@ -607,6 +619,7 @@ def test_one_map_pin_per_country_and_one_for_international_waters():
                          "ON CONFLICT(hid) DO UPDATE SET campus_level=excluded.campus_level, "
                          "campus_lat=excluded.campus_lat, campus_lng=excluded.campus_lng, campus_cc=NULL", (h, lvl, lat, lng))
             conn.commit()
+        _plays(h)
     pins = call("/api/v3/campuses/top", sid)["campuses"]
     ccs = [p["country"] for p in pins]
     assert len(ccs) == len(set(ccs))                                     # never two pins for one country

@@ -23,13 +23,20 @@ import time
 class GameError(Exception):
     """A rule violation that is reported to the client (not a server bug)."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, key: str | None = None, params: dict | None = None):
+        # code: the old coarse code the app branches on. message: English, the fallback text.
+        # key: the stable translation key (T3); params: the values a template key needs ({name} in the text).
         super().__init__(message)
         self.code = code
         self.message = message
+        self.key = key or code
+        self.params = params or {}
 
     def resp(self) -> dict:
-        return {"err": 1, "code": self.code, "msg": self.message}
+        out = {"err": 1, "code": self.code, "key": self.key, "msg": self.message}
+        if self.params:
+            out["params"] = self.params
+        return out
 
 
 # The stores' review accounts (owner 2026-11-11): Google's reviewers test on emulators, Apple's have no Google Play
@@ -118,7 +125,7 @@ def _ledger(conn, hid, kind, credits=0.0, item_id=None, qty=0.0, ref=None):
 def credits_of(conn, hid) -> float:
     r = conn.execute("SELECT credits FROM players WHERE hID=?", (hid,)).fetchone()
     if not r:
-        raise GameError("no_player", "Player not found")
+        raise GameError("no_player", "Player not found", key="player_not_found")
     return float(r[0] or 0)
 
 
@@ -133,11 +140,11 @@ def debit(conn, hid, amount, kind, ref=None) -> None:
     if amount == 0:
         return
     if amount > MAX_CREDITS:            # more than any balance can hold (and than SQLite can store)
-        raise GameError("insufficient_credits", "Not enough credits")
+        raise GameError("insufficient_credits", "Not enough credits", key="not_enough_credits")
     cur = conn.execute("UPDATE players SET credits = credits - ? WHERE hID=? AND credits >= ?",
                        (amount, hid, amount))
     if cur.rowcount != 1:
-        raise GameError("insufficient_credits", "Not enough credits")
+        raise GameError("insufficient_credits", "Not enough credits", key="not_enough_credits")
     _ledger(conn, hid, kind, credits=-amount, ref=ref)
 
 
@@ -152,7 +159,7 @@ def credit(conn, hid, amount, kind, ref=None) -> None:
         return
     cur = conn.execute("UPDATE players SET credits = credits + ? WHERE hID=?", (amount, hid))
     if cur.rowcount != 1:
-        raise GameError("no_player", "Player not found")
+        raise GameError("no_player", "Player not found", key="player_not_found")
     _ledger(conn, hid, kind, credits=amount, ref=ref)
     for hook in CREDIT_HOOKS:          # e.g. loan garnishment of sales (systems/loans.py)
         hook(conn, hid, amount, kind)

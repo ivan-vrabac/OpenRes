@@ -88,14 +88,14 @@ def install(api) -> None:
         new = (form.get("name") or "").strip()
         problem = names.name_problem(new)
         if problem:
-            raise econ.GameError("invalid_name", problem)
+            raise econ.GameError("invalid_name", problem, **names.problem_fields(problem))
         canon = h.norm_name(new)
         with econ.tx(conn):
             p = conn.execute("SELECT company_name, name_changes FROM players WHERE hID=?", (hid,)).fetchone()
             if new == p["company_name"]:
-                raise econ.GameError("same_name", "That is already your name")
+                raise econ.GameError("same_name", "That is already your name", key="that_is_already_your_name")
             if conn.execute("SELECT 1 FROM players WHERE lower(company_name)=? AND hID<>?", (canon, hid)).fetchone():
-                raise econ.GameError("name_taken", "That company name is taken")
+                raise econ.GameError("name_taken", "That company name is taken", key="that_company_name_is_taken")
             if canon == h.norm_name(p["company_name"]):
                 # only the capitals change (owner 2026-10-24: names keep their capitals): free
                 conn.execute("UPDATE players SET company_name=? WHERE hID=?", (new, hid))
@@ -106,7 +106,7 @@ def install(api) -> None:
                 try:
                     econ.debit(conn, hid, cost, "rename")
                 except econ.GameError:
-                    raise econ.GameError("insufficient_credits", f"A name change costs ꞓ{cost:,}")
+                    raise econ.GameError("insufficient_credits", f"A name change costs ꞓ{cost:,}", key="name_change_costs", params={"cost": f"{cost:,}"})
             conn.execute("UPDATE players SET company_name=?, name_changes=COALESCE(name_changes,0)+1 WHERE hID=?",
                          (new, hid))
             h.add_proto(conn, hid, "rename", {"from": p["company_name"], "to": new, "cost": cost})
@@ -133,7 +133,7 @@ def install(api) -> None:
     def delete(conn, hid, form):
         """confirm=DELETE."""
         if form.get("confirm") != "DELETE":
-            raise econ.GameError("bad_input", "Confirmation missing")
+            raise econ.GameError("bad_input", "Confirmation missing", key="confirmation_missing")
         return delete_account(conn, hid)
 
     @api.endpoint("/api/v1/account/cancel_delete")

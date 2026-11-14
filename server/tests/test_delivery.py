@@ -28,11 +28,11 @@ def test_every_item_has_a_use():
 
 
 def test_sea_fish_come_from_the_fish_farm_and_nothing_needs_the_sea():
+    # owner 2026-11-13: cod, tuna and smoked fish are removed from the game; the fish farm keeps the other fish
     raw = g.raw_items()
-    for fish in ("sardines", "cod", "tuna"):
+    for fish in ("sardines", "carp", "trout"):
         assert raw[fish][0] == "fish_farm" and g.OPERATIONS["fish_farm"][1] == "any"
-    assert g.item_level("smoked_fish") == g.TIER_UNLOCK[3]            # the tier-3 fish gate it, not a new plant
-    assert g.PRICES["smoked_fish"] > g.PRICES["fish_products"]
+    assert "cod" not in raw and "tuna" not in raw and "smoked_fish" not in g.PRICES
 
 
 def test_campus_materials_only_ask_for_what_can_be_made():

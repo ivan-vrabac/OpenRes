@@ -126,6 +126,13 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
+def password_problem_fields(problem: str) -> dict:
+    """{"key", "params"} for a password_problem text (T3)."""
+    if problem.startswith("Password must be"):
+        return {"key": "password_too_short", "params": {"min": MIN_PASSWORD_LEN}}
+    return {"key": "password_too_long"}
+
+
 def password_problem(password: str) -> str | None:
     if len(password) < MIN_PASSWORD_LEN:
         return f"Password must be at least {MIN_PASSWORD_LEN} characters"

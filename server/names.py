@@ -73,6 +73,24 @@ def _stacked(name: str) -> bool:
     return False
 
 
+# T3: the translation key and values for each problem name_problem returns (the English stays as fallback)
+_PROBLEM_KEYS = {
+    "Use one alphabet in your company name": "name_one_alphabet",
+    "No double spaces or spaces at the start or end": "name_spaces",
+    "The name needs at least one letter": "name_needs_letter",
+    "Too many symbols in a row": "name_symbols_in_row",
+}
+
+
+def problem_fields(problem: str) -> dict:
+    """{"key", "params"} for an error response or GameError (T3)."""
+    if problem.startswith("Name: "):
+        return {"key": "name_rule", "params": {"rule": RULE}}
+    if problem.startswith("This name is not allowed"):
+        return {"key": "name_not_allowed"}
+    return {"key": _PROBLEM_KEYS.get(problem, "name_problem")}
+
+
 def name_problem(name: str) -> str | None:
     """None if the name is fine, else a message for the player."""
     name = unicodedata.normalize("NFC", name or "")

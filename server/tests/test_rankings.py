@@ -40,11 +40,11 @@ def test_resource_ranking_raw_and_products():
     r = call("/api/v1/rank/resource", a_sid, kind="raw", item="wood")
     rows = [x for x in r["rows"] if x["isMe"] or x["name"].startswith("rk3")]
     assert rows[0]["isMe"] and rows[0]["count"] == 3 and rows[0]["perHour"] > rows[1]["perHour"]
-    assert rows[0]["perHour"] == round(3 * co.rate_per_hour("logging_camp", "wood", 100), 1)
+    assert rows[0]["perHour"] == round(3 * co.rate_per_hour("logging_camp", "wood", 100) * g.PRICES["wood"])   # value, not units
     f = call("/api/v1/rank/resource", a_sid, kind="product", item="lumber")
     me = next(x for x in f["rows"] if x["isMe"])
     _i, (_o, qty), hours, _k = production.batch("sawmill", 0)
-    assert me["perHour"] == round(3 * qty / hours, 1) and me["count"] == 3
+    assert me["perHour"] == round(3 * qty / hours * g.PRICES["lumber"]) and me["count"] == 3
     assert r["names"]["wood"] == g.ITEM_NAMES["wood"]
     assert call("/api/v1/rank/resource", a_sid, kind="raw", item="lumber")["code"] == "bad_input"
 
@@ -164,6 +164,12 @@ def test_biggest_campus_per_country_for_the_far_map():
                          "campus_lat=excluded.campus_lat, campus_lng=excluded.campus_lng", (hid, lvl, 40.0, 20.0))
             conn.execute("UPDATE co_state SET campus_cc=? WHERE hid=?", (cc, hid))     # the Campus's country
             conn.commit()
+    for hid in (a, b, c):
+        _active(hid, 1)                     # score 0 is out of the far map too (owner 2026-11-13)
+        with main.get_db() as conn:
+            conn.execute("UPDATE players SET credits=credits+1000000 WHERE hID=?", (hid,))   # some value to score
+            conn.commit()
+    rankings._cache.clear()
     top = {x["country"]: x for x in call("/api/v3/campuses/top", a_sid)["campuses"]}
     assert top["xa"]["level"] == 9 and top["xa"]["name"].startswith("tc2") and not top["xa"]["own"]
     assert top["xb"]["level"] == 3

@@ -387,7 +387,7 @@ def check_travel(conn, hid: str, lat: float, lng: float) -> None:
         if reviewer and reviewer[0] in econ.REVIEW_ACCOUNTS:
             d = 0                                      # a store reviewer may be anywhere (owner 2026-11-11)
         if d > TRAVEL_FREE_M and d / 1000 / dt_h > TRAVEL_MAX_KMH:
-            e = econ.GameError("teleport", "Your position jumped too far too fast. Wait a moment and try again.")
+            e = econ.GameError("teleport", "Your position jumped too far too fast. Wait a moment and try again.", key="your_position_jumped_too_far_too_fast_wait_a_moment_and_try")
             # kept for the moderators (owner 2026-11-06): how far, how fast, from where
             e.signal = ("teleport", f"{d / 1000:.1f} km in {dt_h * 60:.1f} min ({d / 1000 / dt_h:.0f} km/h) from "
                                     f"{r['pos_lat']:.4f},{r['pos_lng']:.4f}", lat, lng)
@@ -585,12 +585,12 @@ async def auth_session(request: Request):
     password = form.get("password") or ""
     mode = form.get("mode", "")
     if not _VALID_NAME.match(name):
-        return json_resp({"error": "invalid_name",
+        return json_resp({"error": "invalid_name", "key": "invalid_name",
                           "message": f"Name: {names.RULE}"})
     canon = norm_name(name)
     ip_key, name_key = f"ip:{_client_ip(request)}", f"name:{canon}"
     if auth.limiter.blocked(ip_key, name_key):
-        return Response(content=json.dumps({"error": "rate_limited",
+        return Response(content=json.dumps({"error": "rate_limited", "key": "rate_limited",
                                             "message": "Too many attempts. Try again later."}).encode(),
                         status_code=429, media_type="application/json")
     problem = auth.password_problem(password)
@@ -599,21 +599,21 @@ async def auth_session(request: Request):
         row = conn.execute("SELECT hID FROM players WHERE lower(company_name)=?", (canon,)).fetchone()
         created = False
         if row and conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (row["hID"],)).fetchone():
-            return json_resp({"error": "use_google", "message": "This company signs in with Google."})
+            return json_resp({"error": "use_google", "key": "use_google", "message": "This company signs in with Google."})
         if not row and identity.google_only():
-            return json_resp({"error": "use_google", "message": "New companies are created with Google sign-in."})
+            return json_resp({"error": "use_google", "key": "use_google", "message": "New companies are created with Google sign-in."})
         if row and mode == "register":
-            return json_resp({"error": "name_taken",
+            return json_resp({"error": "name_taken", "key": "name_taken",
                               "message": "That company name is taken. Choose another, or log in."})
         if not row and mode == "login":
-            return json_resp({"error": "not_found",
+            return json_resp({"error": "not_found", "key": "not_found",
                               "message": "No company with that name. Check the name or register."})
         if not row:
             bad_name = names.name_problem(name)        # owner 2026-10-23: no rude or misleading names
             if bad_name:
-                return json_resp({"error": "invalid_name", "message": bad_name})
+                return json_resp({"error": "invalid_name", **names.problem_fields(bad_name), "message": bad_name})
             if problem:
-                return json_resp({"error": "weak_password", "message": problem})
+                return json_resp({"error": "weak_password", **auth.password_problem_fields(problem), "message": problem})
             hid = new_hid()
             conn.execute("INSERT INTO players(hID,company_name,credits,wa) VALUES(?,?,?,100)", (hid, name, STARTING_CREDITS))
             auth.set_password(conn, hid, password)
@@ -623,20 +623,20 @@ async def auth_session(request: Request):
             stored = auth.get_hash(conn, hid)
             if stored is None:
                 if not auth.LEGACY_CLAIM:
-                    return json_resp({"error": "no_password",
+                    return json_resp({"error": "no_password", "key": "no_password",
                                       "message": "This account has no password yet. Ask the server admin."})
                 if problem:
-                    return json_resp({"error": "weak_password", "message": problem})
+                    return json_resp({"error": "weak_password", **auth.password_problem_fields(problem), "message": problem})
                 auth.set_password(conn, hid, password)
             elif not auth.verify_password(password, stored):
                 auth.limiter.fail(ip_key, name_key)
-                return Response(content=json.dumps({"error": "wrong_password",
+                return Response(content=json.dumps({"error": "wrong_password", "key": "wrong_password",
                                                     "message": "Wrong company name or password."}).encode(),
                                 status_code=401, media_type="application/json")
         ban = SYSTEM_HELPERS.is_banned(hid) if hasattr(SYSTEM_HELPERS, "is_banned") else None
         if ban:
             from systems import moderation
-            return json_resp({"error": "banned", "message": moderation.ban_text(ban)})
+            return json_resp({"error": "banned", **moderation.ban_fields(ban), "message": moderation.ban_text(ban)})
         # signing in cancels a scheduled account deletion (GDPR delay, systems/account.py)
         deletion_cancelled = conn.execute("UPDATE players SET delete_at=NULL WHERE hID=? AND delete_at IS NOT NULL",
                                           (hid,)).rowcount == 1
@@ -653,12 +653,12 @@ async def auth_session(request: Request):
 def create_company(conn, name: str) -> str:
     """A new company called `name` (Google sign-in). GameError when the name isn't allowed or taken."""
     if not _VALID_NAME.match(name):
-        raise econ.GameError("invalid_name", f"Name: {names.RULE}")
+        raise econ.GameError("invalid_name", f"Name: {names.RULE}", key="name_rule", params={"rule": names.RULE})
     bad = names.name_problem(name)
     if bad:
-        raise econ.GameError("invalid_name", bad)
+        raise econ.GameError("invalid_name", bad, **names.problem_fields(bad))
     if conn.execute("SELECT 1 FROM players WHERE lower(company_name)=?", (norm_name(name),)).fetchone():
-        raise econ.GameError("name_taken", "That company name is taken. Choose another.")
+        raise econ.GameError("name_taken", "That company name is taken. Choose another.", key="that_company_name_is_taken_choose_another")
     hid = new_hid()
     conn.execute("INSERT INTO players(hID,company_name,credits,wa) VALUES(?,?,?,100)", (hid, name, STARTING_CREDITS))
     log_entry({"ts": utcnow_iso(), "endpoint": "createCompany", "created": True, "hID": hid})
@@ -669,12 +669,12 @@ def check_password_login(conn, name: str, password: str) -> str:
     """The company `name` if `password` is right (linking it to Google once), else GameError."""
     key = f"name:{norm_name(name)}"
     if auth.limiter.blocked(key):
-        raise econ.GameError("rate_limited", "Too many attempts. Try again later.")
+        raise econ.GameError("rate_limited", "Too many attempts. Try again later.", key="too_many_attempts_try_again_later")
     row = conn.execute("SELECT hID FROM players WHERE lower(company_name)=?", (norm_name(name),)).fetchone()
     stored = auth.get_hash(conn, row["hID"]) if row else None
     if not row or stored is None or not auth.verify_password(password, stored):
         auth.limiter.fail(key)
-        raise econ.GameError("wrong_password", "Wrong company name or password.")
+        raise econ.GameError("wrong_password", "Wrong company name or password.", key="wrong_company_name_or_password")
     auth.limiter.reset(key)
     return row["hID"]
 
@@ -689,22 +689,22 @@ async def auth_change_password(request: Request):
     _, form = await read_form(request)
     hid = hid_from_sid(form.get("sid", ""))
     if not hid:
-        return Response(content=b'{"error": "unauthorized", "message": "Please sign in again."}',
+        return Response(content=b'{"error": "unauthorized", "key": "unauthorized", "message": "Please sign in again."}',
                         status_code=401, media_type="application/json")
     ip_key, hid_key = f"ip:{_client_ip(request)}", f"pw:{hid}"
     if auth.limiter.blocked(ip_key, hid_key):
-        return Response(content=json.dumps({"error": "rate_limited",
+        return Response(content=json.dumps({"error": "rate_limited", "key": "rate_limited",
                                             "message": "Too many attempts. Try again later."}).encode(),
                         status_code=429, media_type="application/json")
     new = form.get("new_password") or ""
     problem = auth.password_problem(new)
     if problem:
-        return json_resp({"error": "weak_password", "message": problem})
+        return json_resp({"error": "weak_password", **auth.password_problem_fields(problem), "message": problem})
     with get_db() as conn:
         stored = auth.get_hash(conn, hid)
         if stored is not None and not auth.verify_password(form.get("old_password") or "", stored):
             auth.limiter.fail(ip_key, hid_key)
-            return Response(content=b'{"error": "wrong_password", "message": "Current password is wrong."}',
+            return Response(content=b'{"error": "wrong_password", "key": "wrong_password", "message": "Current password is wrong."}',
                             status_code=401, media_type="application/json")
         auth.set_password(conn, hid, new)
         conn.commit()

@@ -90,7 +90,7 @@ def refuse_locked(conn, hid, path: str) -> None:
     r = conn.execute("SELECT locked FROM co_integrity WHERE hid=?", (hid,)).fetchone()
     if r and r["locked"] and _name(conn, hid) not in EXEMPT:
         raise econ.GameError("integrity", "This copy of OpenRes is not from Google Play. Install it from Google Play "
-                                          "to play.")
+                                          "to play.", key="not_from_google_play")
 
 
 def decode(token: str) -> dict:
@@ -153,7 +153,7 @@ def require(conn, hid) -> None:
     r = conn.execute("SELECT ok, checked_at FROM co_integrity WHERE hid=?", (hid,)).fetchone()
     limit = econ.utcnow() - datetime.timedelta(hours=VALID_HOURS)
     if not r or not r["ok"] or not r["checked_at"] or datetime.datetime.fromisoformat(r["checked_at"]) < limit:
-        raise econ.GameError("integrity", "This needs the app from Google Play on a real device.")
+        raise econ.GameError("integrity", "This needs the app from Google Play on a real device.", key="this_needs_the_app_from_google_play_on_a_real_device")
 
 
 def install(api) -> None:
@@ -180,7 +180,7 @@ def install(api) -> None:
         token, nonce = form.get("token") or "", form.get("nonce") or ""
         r = conn.execute("SELECT nonce, nonce_until FROM co_integrity WHERE hid=?", (hid,)).fetchone()
         if not token or not r or not r["nonce"] or r["nonce"] != nonce or (r["nonce_until"] or 0) < time.time():
-            raise econ.GameError("bad_nonce", "Try again")
+            raise econ.GameError("bad_nonce", "Try again", key="try_again")
         with econ.tx(conn):
             conn.execute("UPDATE co_integrity SET nonce=NULL WHERE hid=?", (hid,))   # one use
         if not configured():

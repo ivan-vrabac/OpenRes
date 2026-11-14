@@ -124,15 +124,15 @@ def place_check(conn, hid, lat, lng, allow_shared=True, ignore_own_campus=False)
         if d < SHARED_HEX_M:
             stack.append(r)
         elif d < hex_min_dist(lat, lng, r["lat"], r["lng"]) - 0.1:
-            raise econ.GameError("overlap", "This spot overlaps another hex. Move to a free hex.")
+            raise econ.GameError("overlap", "This spot overlaps another hex. Move to a free hex.", key="this_spot_overlaps_another_hex_move_to_a_free_hex")
     if stack:
         if not allow_shared or any(r["op"] == "campus" for r in stack):
-            raise econ.GameError("overlap", "This hex is taken.")
+            raise econ.GameError("overlap", "This hex is taken.", key="this_hex_is_taken")
         if any(r["hid"] == hid for r in stack):
-            raise econ.GameError("overlap", "You already have a hex here.")
+            raise econ.GameError("overlap", "You already have a hex here.", key="you_already_have_a_hex_here")
         first = min(parse(r["built_at"]) for r in stack)
         if (now - first).total_seconds() > SHARED_HEX_S:
-            raise econ.GameError("overlap", f"A hex can be shared only within {SHARED_HEX_S} s of the first one on it.")
+            raise econ.GameError("overlap", f"A hex can be shared only within {SHARED_HEX_S} s of the first one on it.", key="hex_share_window", params={"seconds": SHARED_HEX_S})
 
 
 # ── schema ─────────────────────────────────────────────────────────────────────────────────────
@@ -200,6 +200,12 @@ def init_schema(conn) -> None:
             qty  REAL NOT NULL DEFAULT 0,                   -- units; electricity in Wh; ta180m in mg
             PRIMARY KEY (hid, item)
         );
+        CREATE TABLE IF NOT EXISTS co_carry (
+            hid  TEXT NOT NULL,
+            item TEXT NOT NULL,
+            frac REAL NOT NULL DEFAULT 0,                   -- the part of a unit still being made (0 <= frac < 1)
+            PRIMARY KEY (hid, item)
+        );
     """)
 
 
@@ -229,6 +235,9 @@ def migrate(conn) -> None:
         conn.execute("ALTER TABLE co_state ADD COLUMN streak_best INTEGER NOT NULL DEFAULT 0")
     if "campus_cc" not in cols:                  # the country the Campus stands in (owner 2026-11-06)
         conn.execute("ALTER TABLE co_state ADD COLUMN campus_cc TEXT")
+    if "tutorial_seen" not in cols:              # the guided tutorial: 0 new, 1 halfway, 2 finished (owner 2026-11-14)
+        conn.execute("ALTER TABLE co_state ADD COLUMN tutorial_seen INTEGER NOT NULL DEFAULT 0")
+        conn.execute("ALTER TABLE co_state ADD COLUMN tutorial_at TEXT")   # the card the player is on
     for r in conn.execute("SELECT hid, campus_lat, campus_lng FROM co_state "
                           "WHERE campus_lat IS NOT NULL AND campus_cc IS NULL").fetchall():
         set_campus_country(conn, r["hid"], r["campus_lat"], r["campus_lng"])
@@ -387,7 +396,7 @@ def pay(conn, hid, amount, what: str) -> None:
     """Take credits for a permanent sink (and give its XP)."""
     amount = int(round(amount))
     if credits(conn, hid) < amount:
-        raise econ.GameError("credits", f"Not enough credits (needs {amount:,})")
+        raise econ.GameError("credits", f"Not enough credits (needs {amount:,})", key="not_enough_credits_needs", params={"needs": f"{amount:,}"})
     econ.debit(conn, hid, amount, what)                  # never below zero, and in the ledger
     conn.execute("UPDATE players SET xp=COALESCE(xp,0)+? WHERE hID=?", (amount * g.XP_PER_CREDIT.get(what, 0), hid))
 
@@ -421,8 +430,17 @@ def room(conn, hid, level: int, item: str) -> float:
 
 
 def add_stock(conn, hid, item, qty, level) -> float:
-    """Add up to the storage limit; returns what fit."""
-    fit = max(0.0, min(qty, room(conn, hid, level, item)))
+    """Add whole units to storage (up to the storage limit); returns what fit. owner 2026-11-13: a part of a unit
+    is kept in co_carry until it adds up to a whole one, so storage never shows or receives less than 1."""
+    carry = conn.execute("SELECT frac FROM co_carry WHERE hid=? AND item=?", (hid, item)).fetchone()
+    total = (carry[0] if carry else 0.0) + max(0.0, qty)
+    whole = math.floor(total + 1e-9)
+    frac = max(0.0, total - whole)
+    if frac < 1e-9:
+        frac = 0.0
+    conn.execute("INSERT INTO co_carry(hid, item, frac) VALUES(?,?,?) ON CONFLICT(hid, item) DO UPDATE SET frac=excluded.frac",
+                 (hid, item, frac))
+    fit = max(0.0, min(float(whole), room(conn, hid, level, item)))
     if fit > 0:
         conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?) ON CONFLICT(hid, item) "
                      "DO UPDATE SET qty=qty+excluded.qty", (hid, item, fit))
@@ -432,7 +450,7 @@ def add_stock(conn, hid, item, qty, level) -> float:
 def take_stock(conn, hid, item, qty) -> None:
     have = conn.execute("SELECT qty FROM co_stock WHERE hid=? AND item=?", (hid, item)).fetchone()
     if not have or have[0] + 1e-9 < qty:
-        raise econ.GameError("stock", f"Not enough {g.ITEM_NAMES.get(item, item).lower()}")
+        raise econ.GameError("stock", f"Not enough {g.ITEM_NAMES.get(item, item).lower()}", key="not_enough_item", params={"item": item})
     conn.execute("UPDATE co_stock SET qty=MAX(0, qty-?) WHERE hid=? AND item=?", (qty, hid, item))
 
 
@@ -479,6 +497,8 @@ def supplies_view(conn, hid, campus_level, now) -> dict:
         fill = fills.get(need, 0.0) if opens <= campus_level else 0.0
         needs.append({"key": need, "name": name, "from": opens, "open": opens <= campus_level, "fill": round(fill, 4),
                       "bonus": g.supply_bonus(fill), "daysLeft": round(fill * g.SUPPLY_DAYS, 1),
+                      # owner 2026-11-13: the moment the bar is empty (UTC), so every screen counts down to the same time
+                      "emptyAt": (now + datetime.timedelta(days=fill * g.SUPPLY_DAYS)).isoformat() + "Z",
                       # units of each of its goods that fill the bar from empty at this Campus level
                       "goods": [{"item": i, "name": g.ITEM_NAMES[i], "full": math.ceil(value / g.PRICES[i]),
                                  "from": g.item_level(i)} for i in goods]})
@@ -661,7 +681,7 @@ def install(api) -> None:
     def in_reach(lat, lng, plat, plng):
         d = dist_m(lat, lng, plat, plng)
         if d > BUILD_RANGE_M + GPS_TOLERANCE_M:
-            raise econ.GameError("range", f"Too far: build within {BUILD_RANGE_M} m of where you stand ({d:.0f} m)")
+            raise econ.GameError("range", f"Too far: build within {BUILD_RANGE_M} m of where you stand ({d:.0f} m)", key="too_far_to_build", params={"range": BUILD_RANGE_M, "distance": f"{d:.0f}"})
 
     def travel_check(conn, hid, lat, lng):
         """Refuse impossible jumps (GPS spoofing) and remember the position (main.check_travel)."""
@@ -682,7 +702,7 @@ def install(api) -> None:
             state_row(conn, hid)                     # a new company gets its start credits here
         p = conn.execute("SELECT company_name, credits, country_code FROM players WHERE hID=?", (hid,)).fetchone()
         if not p:
-            raise econ.GameError("no_player", "Please sign in again.")
+            raise econ.GameError("no_player", "Please sign in again.", key="please_sign_in_again")
         st = conn.execute("SELECT campus_level FROM co_state WHERE hid=?", (hid,)).fetchone()
         return {"err": 0, "hID": hid, "name": p["company_name"], "credits": int(p["credits"] or 0),
                 "country": p["country_code"] or "", "campusLevel": st[0] if st else 0}
@@ -709,6 +729,7 @@ def install(api) -> None:
             survey = {"lat": row["survey_lat"], "lng": row["survey_lng"], "radius": row["survey_r"],
                       "at": row["survey_at"]}
         return {"err": 0, "credits": credits(conn, hid), "campus": campus,
+                "tutorial": {"seen": int(row["tutorial_seen"] or 0), "at": row["tutorial_at"]},
                 "storage": {"level": row["storage_level"], "capacity": g.storage_capacity(row["storage_level"]),
                             "used": round(used(conn, hid), 3),
                             "nextCost": g.storage_upgrade_cost(row["storage_level"]),
@@ -722,6 +743,16 @@ def install(api) -> None:
                 "appointed": conn.execute("SELECT COUNT(*) FROM co_supervisors WHERE hid=? AND hex_id IS NOT NULL",
                                           (hid,)).fetchone()[0]}
 
+    @api.endpoint("/api/v3/tutorial")
+    def tutorial_save(conn, hid, form):
+        """The guided tutorial's progress: seen (0 new, 1 halfway, 2 finished) and the card it is on."""
+        seen = max(0, min(2, int_arg(form, "seen")))
+        at = (form.get("at") or "").strip()[:80] or None
+        with econ.tx(conn):
+            collect(conn, hid)
+            conn.execute("UPDATE co_state SET tutorial_seen=?, tutorial_at=? WHERE hid=?", (seen, at, hid))
+        return {"err": 0, "tutorial": {"seen": seen, "at": at}}
+
     @api.endpoint("/api/v3/campus/place")
     def campus_place(conn, hid, form):
         lat, lng, plat, plng = build_spot(form)
@@ -730,7 +761,7 @@ def install(api) -> None:
             travel_check(conn, hid, plat, plng)
             row = collect(conn, hid)
             if row["campus_level"]:
-                raise econ.GameError("has_campus", "You already have a Campus")
+                raise econ.GameError("has_campus", "You already have a Campus", key="you_already_have_a_campus")
             integrity.require(conn, hid)
             in_reach(lat, lng, plat, plng)
             for clat, clng in compound_cells(lat, lng):
@@ -754,14 +785,14 @@ def install(api) -> None:
             travel_check(conn, hid, lat, lng)
             row = collect(conn, hid)
             if not row["campus_level"]:
-                raise econ.GameError("no_campus", "Place your Campus first")
+                raise econ.GameError("no_campus", "Place your Campus first", key="place_your_campus_first")
             d = dist_m(lat, lng, row["campus_lat"], row["campus_lng"])
             if d > g.INSPECTION_RANGE_M + GPS_TOLERANCE_M:
-                raise econ.GameError("range", f"Come within {g.INSPECTION_RANGE_M} m of your Campus ({d:.0f} m now)")
+                raise econ.GameError("range", f"Come within {g.INSPECTION_RANGE_M} m of your Campus ({d:.0f} m now)", key="come_within_campus", params={"range": g.INSPECTION_RANGE_M, "distance": f"{d:.0f}"})
             left = next_visit(row, utcnow())
             if left:
                 wait = max(1, math.ceil((parse(left) - utcnow()).total_seconds() / 60))
-                raise econ.GameError("too_soon", f"You can visit again in {wait // 60} h {wait % 60} min")
+                raise econ.GameError("too_soon", f"You can visit again in {wait // 60} h {wait % 60} min", key="visit_again_in", params={"hours": wait // 60, "minutes": wait % 60})
             conn.execute("UPDATE co_state SET last_visit=?, visit_at=? WHERE hid=?", (iso(utcnow()), iso(utcnow()), hid))
             econ.emit(conn, "campus_visit", hid, {}, public=False)
             log(conn, hid, "campus_visit", lat=row["campus_lat"], lng=row["campus_lng"])
@@ -774,20 +805,20 @@ def install(api) -> None:
         need, item = (form.get("need") or "").strip(), (form.get("item") or "").strip()
         qty = int_arg(form, "qty", None, 1)
         if need not in g.SUPPLY_NEEDS or item not in g.SUPPLY_NEEDS[need][1]:
-            raise econ.GameError("bad_input", "The staff have no use for that")
+            raise econ.GameError("bad_input", "The staff have no use for that", key="the_staff_have_no_use_for_that")
         with econ.tx(conn):
             row = collect(conn, hid)                      # what was made until now keeps the old bonus
             lv = row["campus_level"]
             if not lv:
-                raise econ.GameError("no_campus", "Place your Campus first")
+                raise econ.GameError("no_campus", "Place your Campus first", key="place_your_campus_first")
             if g.supply_level(need) > lv:
-                raise econ.GameError("locked", f"Opens at Campus level {g.supply_level(need)}")
+                raise econ.GameError("locked", f"Opens at Campus level {g.supply_level(need)}", key="opens_at_campus_level", params={"level": g.supply_level(need)})
             now = utcnow()
             fill = supply_fills(conn, hid, now).get(need, 0.0)
             value = g.supply_bar_value(lv)
             missing = (1 - fill) * value / g.PRICES[item]                    # units until the bar is full
             if missing < 0.5:
-                raise econ.GameError("full", "This bar is full")
+                raise econ.GameError("full", "This bar is full", key="this_bar_is_full")
             used = min(qty, math.ceil(missing - 1e-9))
             take_stock(conn, hid, item, used)
             fill = min(1.0, fill + used * g.PRICES[item] / value)
@@ -806,16 +837,16 @@ def install(api) -> None:
             travel_check(conn, hid, plat, plng)
             row = collect(conn, hid)
             if not row["campus_level"]:
-                raise econ.GameError("no_campus", "Place your Campus first")
+                raise econ.GameError("no_campus", "Place your Campus first", key="place_your_campus_first")
             st = move_status(conn, hid, row)
             if st["moving"]:
-                raise econ.GameError("moving", "Your Campus is already moving. Cancel that move first.")
+                raise econ.GameError("moving", "Your Campus is already moving. Cancel that move first.", key="your_campus_is_already_moving_cancel_that_move_first")
             if st["nextMove"]:
-                raise econ.GameError("too_soon", f"Your Campus can move again on {st['nextMove'][:10]}")
+                raise econ.GameError("too_soon", f"Your Campus can move again on {st['nextMove'][:10]}", key="campus_move_again_on", params={"date": st['nextMove'][:10]})
             integrity.require(conn, hid)
             in_reach(lat, lng, plat, plng)
             if dist_m(lat, lng, row["campus_lat"], row["campus_lng"]) < 1:
-                raise econ.GameError("same_place", "Your Campus is already here")
+                raise econ.GameError("same_place", "Your Campus is already here", key="your_campus_is_already_here")
             for clat, clng in compound_cells(lat, lng):
                 place_check(conn, hid, clat, clng, allow_shared=False, ignore_own_campus=True)
             conn.execute("INSERT INTO co_moves(hid, lat, lng, started_at) VALUES(?,?,?,?)", (hid, lat, lng, iso(utcnow())))
@@ -829,7 +860,7 @@ def install(api) -> None:
         with econ.tx(conn):
             collect(conn, hid)
             if not conn.execute("DELETE FROM co_moves WHERE hid=?", (hid,)).rowcount:
-                raise econ.GameError("not_moving", "Your Campus isn't moving")
+                raise econ.GameError("not_moving", "Your Campus isn't moving", key="your_campus_isn_t_moving")
             log(conn, hid, "campus_move_cancelled")
         return {"err": 0}
 
@@ -841,7 +872,7 @@ def install(api) -> None:
             row = collect(conn, hid)
             max_r = g.survey_max_radius(max(1, row["campus_level"]))
             if radius > max_r:
-                raise econ.GameError("radius", f"Your Campus allows surveys up to {max_r:,} m")
+                raise econ.GameError("radius", f"Your Campus allows surveys up to {max_r:,} m", key="survey_radius_limit", params={"metres": f"{max_r:,}"})
             now = utcnow()
             pay(conn, hid, g.survey_tax(radius), "survey")             # no waiting, only the tax
             nxt = now + datetime.timedelta(minutes=g.survey_wait_minutes(radius))
@@ -858,10 +889,10 @@ def install(api) -> None:
     def survey_map(conn, hid, form):
         what = (form.get("what") or "land").strip()
         if what not in ("land", "sun", "wind") and what not in world.items():
-            raise econ.GameError("bad_input", "Unknown resource")
+            raise econ.GameError("bad_input", "Unknown resource", key="unknown_resource")
         row = state_row(conn, hid)
         if not row["survey_at"]:
-            raise econ.GameError("no_survey", "Order a survey first")
+            raise econ.GameError("no_survey", "Order a survey first", key="order_a_survey_first")
         values, clat, clng, step, n = world.survey_grid(what, row["survey_lat"], row["survey_lng"], row["survey_r"])
         # the picture's edges: half a pixel beyond the outermost pixel centres
         half_m = (n // 2 + 0.5) * step
@@ -894,23 +925,23 @@ def install(api) -> None:
         lat, lng, plat, plng = build_spot(form)
         op, item = (form.get("op") or "").strip(), (form.get("item") or "").strip()
         if op not in g.OPERATIONS or item not in g.OPERATIONS[op][2]:
-            raise econ.GameError("bad_input", "Unknown operation or product")
+            raise econ.GameError("bad_input", "Unknown operation or product", key="unknown_operation_or_product")
         with econ.tx(conn):
             travel_check(conn, hid, plat, plng)
             row = collect(conn, hid)
             if not row["campus_level"]:
-                raise econ.GameError("no_campus", "Place your Campus first")
+                raise econ.GameError("no_campus", "Place your Campus first", key="place_your_campus_first")
             integrity.require(conn, hid)
             tier = tier_of(op, item)
             if row["campus_level"] < g.TIER_UNLOCK[tier]:
-                raise econ.GameError("level", f"Unlocked at Campus level {g.TIER_UNLOCK[tier]}")
+                raise econ.GameError("level", f"Unlocked at Campus level {g.TIER_UNLOCK[tier]}", key="unlocked_at_campus_level", params={"level": g.TIER_UNLOCK[tier]})
             in_reach(lat, lng, plat, plng)
             q = options_at(lat, lng)["options"].get(op, {}).get(item, 0)
             if q <= 0:
-                raise econ.GameError("no_resource", f"No {g.ITEM_NAMES[item].lower()} at this spot.")
+                raise econ.GameError("no_resource", f"No {g.ITEM_NAMES[item].lower()} at this spot.", key="no_item_at_spot", params={"item": item})
             n = conn.execute("SELECT COUNT(*) FROM co_hexes WHERE hid=? AND op!='campus'", (hid,)).fetchone()[0]
             if n >= g.MAX_HEXES:
-                raise econ.GameError("max_hexes", f"You have the maximum of {g.MAX_HEXES:,} hexes")
+                raise econ.GameError("max_hexes", f"You have the maximum of {g.MAX_HEXES:,} hexes", key="max_hexes_reached", params={"max": f"{g.MAX_HEXES:,}"})
             place_check(conn, hid, lat, lng)
             pay(conn, hid, build_price(op, item, row["campus_level"]), "hex")
             now = utcnow()
@@ -928,7 +959,7 @@ def install(api) -> None:
     def hex_renew(conn, hid, form):
         ids = [int(x) for x in (form.get("ids") or "").split(",") if x.strip().isdigit()][:10_000]
         if not ids:
-            raise econ.GameError("bad_input", "No hexes")
+            raise econ.GameError("bad_input", "No hexes", key="no_hexes")
         with econ.tx(conn):
             collect(conn, hid)
             now = utcnow()
@@ -942,13 +973,13 @@ def install(api) -> None:
                 wait = renew_wait_hours(parse(r["lease_until"]), now)
                 if wait > 0:
                     if len(ids) == 1:
-                        raise econ.GameError("too_soon", f"This lease can be renewed in {math.ceil(wait)} h")
+                        raise econ.GameError("too_soon", f"This lease can be renewed in {math.ceil(wait)} h", key="lease_renew_in", params={"hours": math.ceil(wait)})
                     continue                                   # renewed today: skipped in "renew all"
                 total += renew_price(r["op"], r["item"], parse(r["lease_until"]), now)
                 rows.append((until, r["id"]))
                 one = r
             if not rows:
-                raise econ.GameError("too_soon", "Nothing to renew: leases can be renewed a day after the last renewal")
+                raise econ.GameError("too_soon", "Nothing to renew: leases can be renewed a day after the last renewal", key="nothing_to_renew_leases_can_be_renewed_a_day_after_the_last")
             pay(conn, hid, total, "lease")
             conn.executemany("UPDATE co_hexes SET lease_until=? WHERE id=?", rows)
             for _ in rows:
@@ -968,16 +999,16 @@ def install(api) -> None:
             collect(conn, hid)
             r = conn.execute("SELECT * FROM co_hexes WHERE id=? AND hid=? AND op!='campus'", (hex_id, hid)).fetchone()
             if not r:
-                raise econ.GameError("not_found", "Hex not found")
+                raise econ.GameError("not_found", "Hex not found", key="hex_not_found")
             if r["op"] == "mine":
-                raise econ.GameError("fixed", "A mine always produces what its deposit holds")
+                raise econ.GameError("fixed", "A mine always produces what its deposit holds", key="a_mine_always_produces_what_its_deposit_holds")
             if item == r["item"] or item not in g.OPERATIONS[r["op"]][2]:
-                raise econ.GameError("bad_input", "Choose another product of this operation")
+                raise econ.GameError("bad_input", "Choose another product of this operation", key="choose_another_product_of_this_operation")
             q = options_at(r["lat"], r["lng"])["options"].get(r["op"], {}).get(item, 0)
             if q <= 0:
-                raise econ.GameError("no_resource", f"No {g.ITEM_NAMES[item].lower()} at this spot.")
+                raise econ.GameError("no_resource", f"No {g.ITEM_NAMES[item].lower()} at this spot.", key="no_item_at_spot", params={"item": item})
             if credits(conn, hid) < lease_price(r["op"], item):
-                raise econ.GameError("credits", "Not enough credits")
+                raise econ.GameError("credits", "Not enough credits", key="not_enough_credits")
             pay(conn, hid, lease_price(r["op"], item), "lease")
             conn.execute("UPDATE co_hexes SET item=?, quality=? WHERE id=?", (item, q, hex_id))
             log(conn, hid, "hex_switched", lat=r["lat"], lng=r["lng"], name=g.ITEM_NAMES[item], quality=q,
@@ -988,14 +1019,14 @@ def install(api) -> None:
     def hex_cancel(conn, hid, form):
         ids = [int(x) for x in (form.get("ids") or form.get("id") or "").split(",") if x.strip().isdigit()][:10_000]
         if not ids:
-            raise econ.GameError("bad_input", "No hexes")
+            raise econ.GameError("bad_input", "No hexes", key="no_hexes")
         with econ.tx(conn):
             row = collect(conn, hid)
             now = utcnow()
             if len(ids) > 1:
                 last = parse(row["bulk_cancel"])
                 if last and (now - last).total_seconds() < g.LEASE_BULK_CANCEL_S:
-                    raise econ.GameError("wait", f"Wait {g.LEASE_BULK_CANCEL_S} s between cancelling several hexes")
+                    raise econ.GameError("wait", f"Wait {g.LEASE_BULK_CANCEL_S} s between cancelling several hexes", key="wait_between_cancels", params={"seconds": g.LEASE_BULK_CANCEL_S})
                 conn.execute("UPDATE co_state SET bulk_cancel=? WHERE hid=?", (iso(now), hid))
             refund, done = 0, 0
             for i in ids:
@@ -1008,7 +1039,7 @@ def install(api) -> None:
                 conn.execute("DELETE FROM co_hexes WHERE id=?", (i,))
                 done += 1
             if not done:
-                raise econ.GameError("not_found", "Hex not found")
+                raise econ.GameError("not_found", "Hex not found", key="hex_not_found")
             econ.credit(conn, hid, refund, "lease_refund")
             free_supervisors(conn, hid)
             if done == 1:
@@ -1027,7 +1058,7 @@ def install(api) -> None:
                          "s.edu AS edu FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id=h.id "
                          "WHERE h.id=? AND h.hid=? AND h.op!='campus'", (hex_id, hid)).fetchone()
         if not r:
-            raise econ.GameError("not_found", "Hex not found")
+            raise econ.GameError("not_found", "Hex not found", key="hex_not_found")
         return {"err": 0, "hex": hex_detail(r, utcnow())}
 
     @api.endpoint("/api/v3/hex/list")
@@ -1037,7 +1068,7 @@ def install(api) -> None:
         limit = int_arg(form, "limit", default=100, lo=1, hi=g.MAX_HEXES)     # the Mines tab loads all
         order = {"lease": "h.lease_until", "item": "h.item, h.quality DESC", "quality": "h.quality DESC"}.get(sort)
         if order is None and sort != "value":
-            raise econ.GameError("bad_input", "Unknown sort")
+            raise econ.GameError("bad_input", "Unknown sort", key="unknown_sort")
         with econ.tx(conn):
             collect(conn, hid)
         now = utcnow()
@@ -1092,7 +1123,7 @@ def install(api) -> None:
             res["dots"] += [round(v, 6) for _, c in site_cells for v in c]
             return res
         if (n - s) * (e - w) > 0.05:
-            raise econ.GameError("too_big", "Zoom in to see hexes")
+            raise econ.GameError("too_big", "Zoom in to see hexes", key="zoom_in_to_see_hexes")
         now = utcnow()
         out = []
         # nearest the middle first, measured in the box's own shape: when the limit cuts the answer off, what
@@ -1145,17 +1176,17 @@ def install_campus(api) -> None:
             row = collect(conn, hid)
             lv = row["campus_level"]
             if not lv:
-                raise econ.GameError("no_campus", "Place your Campus first")
+                raise econ.GameError("no_campus", "Place your Campus first", key="place_your_campus_first")
             if lv >= g.CAMPUS_MAX:
-                raise econ.GameError("max", "Your Campus is at the highest level")
+                raise econ.GameError("max", "Your Campus is at the highest level", key="your_campus_is_at_the_highest_level")
             need = g.campus_upgrade(lv)
             if row["storage_level"] < need["storage"]:
-                raise econ.GameError("storage", f"Needs Central Storage level {need['storage']}")
+                raise econ.GameError("storage", f"Needs Central Storage level {need['storage']}", key="needs_storage_level", params={"level": need['storage']})
             have = stock(conn, hid)
             missing = [f"{q - int(have.get(i, 0)):,} {g.ITEM_NAMES[i].lower()}"
                        for i, q in need["materials"].items() if have.get(i, 0) + 1e-9 < q]
             if missing:
-                raise econ.GameError("materials", "Missing: " + ", ".join(missing))
+                raise econ.GameError("materials", "Missing: " + ", ".join(missing), key="materials_missing", params={"items": ", ".join(missing)})
             pay(conn, hid, need["credits"], "campus")
             for item, q in need["materials"].items():
                 take_stock(conn, hid, item, q)
@@ -1206,7 +1237,7 @@ def install_campus(api) -> None:
                 "supervisors": sups, "queue": queue, "slots": g.queue_slots(row["campus_level"]),
                 "allEducated": total == g.CAMPUS_MAX * g.SUPERVISORS_PER_LEVEL and maxed == total,
                 "slotLevels": list(g.QUEUE_UNLOCKS), "campusLevel": row["campus_level"],
-                "steps": [{"name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
+                "steps": [{"id": k, "name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
                           for k, (n, b, _h, bk, c) in g.EDUCATION.items()]}
 
     @api.endpoint("/api/v3/supervisors/assign")
@@ -1222,11 +1253,11 @@ def install_campus(api) -> None:
                 sup = conn.execute("SELECT id, hex_id FROM co_supervisors WHERE hid=? AND hex_id IS NULL "
                                    "ORDER BY edu DESC, id LIMIT 1", (hid,)).fetchone()
                 if not sup:
-                    raise econ.GameError("none_free", "Every supervisor is already working on a hex")
+                    raise econ.GameError("none_free", "Every supervisor is already working on a hex", key="every_supervisor_is_already_working_on_a_hex")
             sup_id = sup["id"] if sup else None
             hx = conn.execute("SELECT id FROM co_hexes WHERE id=? AND hid=? AND op!='campus'", (hex_id, hid)).fetchone()
             if not sup or not hx:
-                raise econ.GameError("not_found", "Supervisor or hex not found")
+                raise econ.GameError("not_found", "Supervisor or hex not found", key="supervisor_or_hex_not_found")
             # the supervisor already there takes this one's old place (or goes back to the Campus)
             conn.execute("UPDATE co_supervisors SET hex_id=? WHERE hid=? AND hex_id=?", (sup["hex_id"], hid, hex_id))
             conn.execute("UPDATE co_supervisors SET hex_id=? WHERE id=?", (hex_id, sup_id))
@@ -1241,7 +1272,7 @@ def install_campus(api) -> None:
         with econ.tx(conn):
             collect(conn, hid)
             if not conn.execute("UPDATE co_supervisors SET hex_id=NULL WHERE hid=? AND hex_id=?", (hid, hex_id)).rowcount:
-                raise econ.GameError("not_found", "No supervisor on this hex")
+                raise econ.GameError("not_found", "No supervisor on this hex", key="no_supervisor_on_this_hex")
         return {"err": 0}
 
     @api.endpoint("/api/v3/education/start")
@@ -1251,15 +1282,15 @@ def install_campus(api) -> None:
             row = collect(conn, hid)
             sup = conn.execute("SELECT id, edu FROM co_supervisors WHERE id=? AND hid=?", (sup_id, hid)).fetchone()
             if not sup:
-                raise econ.GameError("not_found", "Supervisor not found")
+                raise econ.GameError("not_found", "Supervisor not found", key="supervisor_not_found")
             queue = conn.execute("SELECT sup_id, finish_at FROM co_education WHERE hid=? ORDER BY finish_at",
                                  (hid,)).fetchall()
             if any(q["sup_id"] == sup_id for q in queue):
-                raise econ.GameError("busy", "This supervisor is already in the queue")
+                raise econ.GameError("busy", "This supervisor is already in the queue", key="this_supervisor_is_already_in_the_queue")
             if sup["edu"] >= 4:
-                raise econ.GameError("max", "This supervisor has the highest education")
+                raise econ.GameError("max", "This supervisor has the highest education", key="this_supervisor_has_the_highest_education")
             if len(queue) >= g.queue_slots(row["campus_level"]):
-                raise econ.GameError("queue", "The education queue is full")
+                raise econ.GameError("queue", "The education queue is full", key="the_education_queue_is_full")
             step = sup["edu"] + 1
             _name, _boost, _h, books, cost = g.EDUCATION[step]
             hours = g.education_hours(step)
@@ -1300,9 +1331,9 @@ def install_campus(api) -> None:
             rows = class_rows(conn, hid)
             idx = next((i for i, r in enumerate(rows) if r["sup_id"] == sup_id), None)
             if idx is None:
-                raise econ.GameError("not_found", "This supervisor isn't in the queue")
+                raise econ.GameError("not_found", "This supervisor isn't in the queue", key="this_supervisor_isn_t_in_the_queue")
             if idx == 0:
-                raise econ.GameError("in_training", "This training has started and can't be cancelled")
+                raise econ.GameError("in_training", "This training has started and can't be cancelled", key="this_training_has_started_and_can_t_be_cancelled")
             r = rows[idx]
             name, _b, _h, books, cost = g.EDUCATION[r["to_step"]]
             conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?) ON CONFLICT(hid, item) "
@@ -1324,7 +1355,7 @@ def install_campus(api) -> None:
             rows = class_rows(conn, hid)
             waiting = {r["sup_id"]: r for r in rows[1:]}
             if sorted(order) != sorted(waiting) or len(set(order)) != len(order):
-                raise econ.GameError("bad_input", "The queue changed: open it again")
+                raise econ.GameError("bad_input", "The queue changed: open it again", key="the_queue_changed_open_it_again")
             retime(conn, rows[:1] + [waiting[s] for s in order])
         return {"err": 0}
 
@@ -1421,7 +1452,7 @@ def install_streak(api) -> None:
             row = collect(conn, hid)
             s = streak_status(row)
             if s["claimed"]:
-                raise econ.GameError("claimed", "Today's reward is already yours. Come back tomorrow.")
+                raise econ.GameError("claimed", "Today's reward is already yours. Come back tomorrow.", key="today_s_reward_is_already_yours_come_back_tomorrow")
             got = {item: add_stock(conn, hid, item, q, row["storage_level"]) for item, q in s["materials"].items()}
             econ.credit(conn, hid, s["credits"] + s["bonus"], "login_streak", str(s["day"]))
             conn.execute("UPDATE co_state SET streak_day=?, streak_last=?, streak_best=MAX(streak_best, ?) WHERE hid=?",
@@ -1447,7 +1478,7 @@ def install_views(api) -> None:
                 "raw": {item: {"op": op, "tier": tier, "unlock": g.TIER_UNLOCK[tier]}
                         for op, (_n, _l, items, _u) in g.OPERATIONS.items()
                         for item, (tier, _r) in items.items()},
-                "education": [{"name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
+                "education": [{"id": k, "name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
                               for k, (n, b, _h, bk, c) in g.EDUCATION.items()],
                 "campusStages": [{"from": lv, "name": n} for lv, n in g.CAMPUS_STAGES], "campusMax": g.CAMPUS_MAX,
                 "leaseDays": g.LEASE_DAYS, "leaseCriticalDays": g.LEASE_CRITICAL_DAYS,
@@ -1459,10 +1490,16 @@ def install_views(api) -> None:
         """The biggest Campus of every country, for the map zoomed far out (owner 2026-10-30). At most one pin
         per country and one for all of international waters (owner 2026-11-06): the country is where the Campus
         stands (campus_cc; looked up from its place if not saved yet)."""
+        # owner 2026-11-13: the same order as the Campus board (level, score, activity, older company); score 0 is out
+        from . import rankings
+        info = {r["hid"]: r for r in conn.execute(
+            "SELECT c.hid, c.campus_level, c.campus_lat, c.campus_lng, c.campus_cc, p.company_name "
+            "FROM co_state c JOIN players p ON p.hID=c.hid WHERE c.campus_level>0 AND c.campus_lat IS NOT NULL")}
         best = {}
-        for r in conn.execute("SELECT c.hid, c.campus_level, c.campus_lat, c.campus_lng, c.campus_cc, p.company_name "
-                              "FROM co_state c JOIN players p ON p.hID=c.hid WHERE c.campus_level>0 "
-                              "AND c.campus_lat IS NOT NULL ORDER BY c.campus_level DESC, p.xp DESC, p.created_at, c.hid"):
+        for _lvl, _act, cid, _lvl2 in rankings.campus_rows(conn):
+            r = info.get(cid)
+            if r is None:
+                continue
             cc = r["campus_cc"] or countries.country_at(r["campus_lat"], r["campus_lng"])
             if cc not in best:
                 best[cc] = {"country": cc, "own": r["hid"] == hid, "level": r["campus_level"], "lat": r["campus_lat"],
