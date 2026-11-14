@@ -63,6 +63,7 @@ class _PreloadObserver with WidgetsBindingObserver {
 }
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   WidgetsBinding.instance.addObserver(_PreloadObserver());
   // no limit on how many pictures are kept (owner 2026-11-06), only on their memory: the cache's 100 MB cap
   // (0 would mean no cache, so "no limit" is a number it never reaches)
