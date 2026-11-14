@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'game_api.dart';
 import '../constants.dart';
 import '../models/player.dart';
 import '../l10n/app_global.dart';
@@ -42,8 +43,10 @@ class ApiService {
   /// Who is signed in (/api/v3/me; it also counts the day as played).
   static Future<Player?> getPlayerData(String sid) async {
     try {
+      final body = {'sid': sid};
+      await GameApi.signBody('/api/v3/me', body);
       final r = await http.post(Uri.parse('$kBaseUrl/api/v3/me'),
-          body: {'sid': sid}).timeout(const Duration(seconds: 10));
+          body: body).timeout(const Duration(seconds: 10));
       if (r.statusCode != 200) return null;
       final m = _zlibJson(r.bodyBytes);
       if (m == null || m['err'] != 0) return null;
@@ -57,8 +60,10 @@ class ApiService {
   static Future<List<Hex>?> getMineList(String sid) async {
     try {
       // the company's hexes with their leases (0.2.3)
+      final body = {'sid': sid, 'sort': 'value', 'limit': '10000'};
+      await GameApi.signBody('/api/v3/hex/list', body);
       final r = await http.post(Uri.parse('$kBaseUrl/api/v3/hex/list'),
-          body: {'sid': sid, 'sort': 'value', 'limit': '10000'}).timeout(const Duration(seconds: 30));
+          body: body).timeout(const Duration(seconds: 30));
       final m = _zlibJson(r.bodyBytes);
       if (m == null || m['err'] != 0) return null;
       return [for (final j in m['hexes'] as List) Hex.fromJson(j as Map<String, dynamic>)];
@@ -70,8 +75,9 @@ class ApiService {
 
   static Future<Map<String, dynamic>?> getLog(String sid, {int offset = 0, String type = ''}) async {
     try {
-      final r = await http.post(Uri.parse('$kBaseUrl/api/game/log'),
-          body: {'sid': sid, 'offset': offset.toString(), 'type': type})
+      final body = {'sid': sid, 'offset': offset.toString(), 'type': type};
+      await GameApi.signBody('/api/game/log', body);
+      final r = await http.post(Uri.parse('$kBaseUrl/api/game/log'), body: body)
           .timeout(const Duration(seconds: 10));
       final decoded = ZLibDecoder().convert(r.bodyBytes);
       return jsonDecode(utf8.decode(decoded)) as Map<String, dynamic>;

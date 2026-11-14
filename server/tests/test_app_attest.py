@@ -196,3 +196,16 @@ def test_signed_request_is_checked_and_counted():
     tampered = dict(signed, item="gold")
     assert aa.check_request(conn, "h1", "/api/v1/market/order", tampered, APP) is False
     assert aa.check_request(conn, "h2", "/api/v1/market/order", signed, APP) is False      # another company
+
+
+def test_unsigned_request_is_refused_only_for_a_company_with_a_device_key():
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    key = ec.generate_private_key(ec.SECP256R1())
+    point = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    aa.store_key(conn, "with-key", "K", point, "2026-11-14")
+    assert aa.unsigned_refused(conn, "with-key", "/api/v3/map", {"sid": "s"}) is True
+    assert aa.unsigned_refused(conn, "with-key", "/api/v3/map", {"sid": "s", "assertion": "x"}) is False
+    assert aa.unsigned_refused(conn, "no-key", "/api/v3/map", {"sid": "s"}) is False       # Android, or a new phone
+    assert aa.unsigned_refused(conn, "with-key", "/api/v1/auth/apple", {"sid": "s"}) is False
+    assert aa.unsigned_refused(conn, "with-key", "/api/v1/appattest/attest", {"sid": "s"}) is False

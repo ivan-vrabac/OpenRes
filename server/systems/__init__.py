@@ -21,6 +21,7 @@ import anyio
 from fastapi import Request
 
 from auth import session_due_renewal as _session_due
+from . import app_attest
 
 import procs
 import reqstats
@@ -151,8 +152,9 @@ class Api:
                                 integrity.refuse_locked(conn, hid, path)
                             if path in integrity.GUARDED:
                                 integrity.require(conn, hid)
+                            if hid and app_attest.unsigned_refused(conn, hid, path, form)                                     and os.environ.get("APP_ATTEST_ENFORCE", "off").strip().lower() == "on":
+                                raise econ.GameError("assertion", "Please sign in again.", key="please_sign_in_again")
                             if hid and "assertion" in form:           # the iPhone's signed request (owner 2026-11-14)
-                                from . import app_attest
                                 signed_ok = app_attest.check_request(conn, hid, path, form,
                                                                      os.environ.get("APP_ATTEST_APP_ID", "").strip())
                                 if not signed_ok:

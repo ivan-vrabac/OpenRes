@@ -295,3 +295,18 @@ def check_request(conn, hid: str, path: str, form: dict, app_id: str) -> bool:
     set_counter(conn, key_id, new_counter)
     return True
 
+
+
+# ── the session tie (owner 2026-11-14) ──────────────────────────────────────────────────────
+
+OPEN_PATHS = ("/api/v1/auth/", "/api/v1/appattest/", "/api/v1/legal", "/api/v1/contact")
+
+
+def unsigned_refused(conn, hid: str, path: str, form: dict) -> bool:
+    """True when a company with an attested iPhone key sends a game request without a signature: its session
+    alone is not enough. The sign-in, attestation, legal and contact paths stay open."""
+    if any(path.startswith(p) for p in OPEN_PATHS):
+        return False
+    if "assertion" in form:
+        return False
+    return bool(keys_for_checks(conn, hid))

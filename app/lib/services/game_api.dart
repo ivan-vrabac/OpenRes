@@ -31,6 +31,21 @@ Map<String, dynamic> _decode(List<int> bytes) =>
 const _bigAnswer = 16 * 1024;          // zipped bytes
 
 class GameApi {
+  /// iPhone: adds the device key's signature of this request (owner 2026-11-14). Android and phones without a key
+  /// send nothing extra. Used by every request, also the few that do not go through [call].
+  static Future<void> signBody(String path, Map<String, String> body) async {
+    final keyId = await AppAttest.keyId();
+    if (keyId == null) return;
+    final keys = body.keys.toList()..sort();
+    final data = utf8.encode('$path\n${keys.map((k) => '$k=${body[k]}').join('&')}');
+    final sig = await AppAttest.assertion(keyId, base64Url.encode(data));
+    if (sig != null) {
+      body['assertion'] = sig;
+      body['assertion_key'] = keyId;
+      body['assertion_digest'] = sha256.convert(data).toString();
+    }
+  }
+
   static Future<ApiResult> call(String path, String sid,
       [Map<String, Object?> params = const {}]) async {
     try {
@@ -38,19 +53,7 @@ class GameApi {
       params.forEach((k, v) {
         if (v != null) body[k] = v.toString();
       });
-      // iPhone: the request is signed with the phone's App Attest key (owner 2026-11-14); the server checks it
-      final keyId = await AppAttest.keyId();
-      if (keyId != null) {
-        final keys = body.keys.toList()..sort();
-        final data = utf8.encode('$path\n${keys.map((k) => '$k=${body[k]}').join('&')}');
-        final sig = await AppAttest.assertion(keyId, base64Url.encode(data));
-        if (sig != null) {
-          body['assertion'] = sig;
-          body['assertion_key'] = keyId;
-          // a fingerprint of the signed text (not secret): the server compares it, to find any difference
-          body['assertion_digest'] = sha256.convert(data).toString();
-        }
-      }
+      await signBody(path, body);
       final r = await http
           .post(Uri.parse('$kBaseUrl$path'), body: body)
           .timeout(const Duration(seconds: 20));
