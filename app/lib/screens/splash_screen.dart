@@ -27,6 +27,13 @@ class _SplashScreenState extends State<SplashScreen> {
   /// The server could not be reached: say so, with a button to try again, instead of spinning for ever.
   bool _offline = false;
   Future<void>? _picturesReady;   // the game's pictures, decoded and kept (widgets/picture_cache.dart)
+  // TEST BUILD (2026-11-14): the start-up steps with their times, shown under the spinner, to find the slow one
+  final _timing = <String>[];
+  final _clock = Stopwatch()..start();
+  void _mark(String step) {
+    if (!mounted) return;
+    setState(() => _timing.add('$step ${_clock.elapsedMilliseconds} ms'));
+  }
 
   @override
   void initState() {
@@ -37,11 +44,15 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _init() async {
     if (mounted && _offline) setState(() => _offline = false);
     // all the game's pictures are decoded and kept from the start (owner 2026-11-13), not after the game opens
+    _mark('start');
     if (mounted) _picturesReady = warmGamePictures(context);
     // the game's texts in the device language (T3/T4), loaded like the pictures; English when none
     await loadAppLanguage();
+    _mark('language');
     // no server answer for the terms, and none accepted before: nothing can go on yet
-    if (await Legal.load() == null && await Legal.accepted() == null) {
+    final legalDoc = await Legal.load();
+    _mark('legal');
+    if (legalDoc == null && await Legal.accepted() == null) {
       if (mounted) setState(() => _offline = true);
       return;
     }
@@ -55,6 +66,7 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     final player = await ApiService.getPlayerData(sid);
+    _mark('player');
     if (player == null || !mounted) {
       _go(const LoginScreen());
       return;
@@ -69,6 +81,7 @@ class _SplashScreenState extends State<SplashScreen> {
   // owner 2026-11-13: the first screen opens only when the game's pictures are in memory (no blank frames)
   Future<void> _go(Widget screen) async {
     await (_picturesReady ?? Future<void>.value()).timeout(const Duration(seconds: 25), onTimeout: () {});
+    _mark('pictures');
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => screen));
@@ -84,7 +97,11 @@ class _SplashScreenState extends State<SplashScreen> {
         ],
         Text(Branding.appTitle, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
         const SizedBox(height: 24),
-        if (!_offline) const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+        if (!_offline) Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text(_timing.join('\n'), textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Colors.white54))),
+        ])
         else ...[
           Text(context.l10n.couldNotReachTheServer, textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16)),

@@ -62,20 +62,30 @@ Future<void> rewarmGamePictures(BuildContext context) async {
   }
 }
 
+const _group = 24;   // pictures loaded at the same time
+
 Future<void> warmGamePictures(BuildContext context) async {
   if (_warm) return;
   _warm = true;
   try {
-    for (final path in await assetsIn(_folders)) {
-      
+    // a group at a time, all of a group at once: one picture after another took 20 s on the phone
+    final paths = await assetsIn(_folders);
+    for (var i = 0; i < paths.length; i += _group) {
       if (!context.mounted) return;
-      final campus = path.startsWith('assets/game/campus/');
-      await pinPicture(campus ? ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path)) : AssetImage(path),
-          context);
+      await Future.wait([
+        for (final path in paths.skip(i).take(_group))
+          pinPicture(path.startsWith('assets/game/campus/')
+              ? ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path))
+              : AssetImage(path), context),
+      ]);
     }
-    for (final path in await assetsIn(const ['assets/images_countryflags/'])) {
+    final flags = await assetsIn(const ['assets/images_countryflags/']);
+    for (var i = 0; i < flags.length; i += _group) {
       if (!context.mounted) return;
-      await pinPicture(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)), context);
+      await Future.wait([
+        for (final path in flags.skip(i).take(_group))
+          pinPicture(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)), context),
+      ]);
     }
     if (!context.mounted) return;
     if (Branding.logoAsset.isNotEmpty) await pinPicture(const AssetImage(Branding.logoAsset), context);   // the logo on splash and login
