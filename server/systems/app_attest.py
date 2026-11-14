@@ -1,0 +1,163 @@
+"""Apple App Attest (iPhone): proves that a sign-in comes from a genuine copy of the app on a real iPhone.
+
+Attestation (once per device key): the app creates a key with DCAppAttestService, the server gives a challenge,
+the app attests the key over SHA-256(challenge). The check here: the certificate chain leads to Apple's App
+Attestation root, the nonce in the leaf certificate matches the authenticator data and the challenge, the key ID is
+the hash of the leaf's public key, the app ID (Team ID + bundle ID) and the environment match, and the counter is 0.
+
+The CBOR parsing covers only what the attestation object uses (maps, arrays, byte and text strings, integers).
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import struct
+
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ObjectIdentifier
+
+NONCE_OID = ObjectIdentifier("1.2.840.113635.100.8.2")
+# Apple's App Attestation root certificate (public; https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem)
+ROOT_PEM_TEXT = """-----BEGIN CERTIFICATE-----
+MIICITCCAaegAwIBAgIQC/O+DvHN0uD7jG5yH2IXmDAKBggqhkjOPQQDAzBSMSYw
+JAYDVQQDDB1BcHBsZSBBcHAgQXR0ZXN0YXRpb24gUm9vdCBDQTETMBEGA1UECgwK
+QXBwbGUgSW5jLjETMBEGA1UECAwKQ2FsaWZvcm5pYTAeFw0yMDAzMTgxODMyNTNa
+Fw00NTAzMTUwMDAwMDBaMFIxJjAkBgNVBAMMHUFwcGxlIEFwcCBBdHRlc3RhdGlv
+biBSb290IENBMRMwEQYDVQQKDApBcHBsZSBJbmMuMRMwEQYDVQQIDApDYWxpZm9y
+bmlhMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAERTHhmLW07ATaFQIEVwTtT4dyctdh
+NbJhFs/Ii2FdCgAHGbpphY3+d8qjuDngIN3WVhQUBHAoMeQ/cLiP1sOUtgjqK9au
+Yen1mMEvRq9Sk3Jm5X8U62H+xTD3FE9TgS41o0IwQDAPBgNVHRMBAf8EBTADAQH/
+MB0GA1UdDgQWBBSskRBTM72+aEH/pwyp5frq5eWKoTAOBgNVHQ8BAf8EBAMCAQYw
+CgYIKoZIzj0EAwMDaAAwZQIwQgFGnByvsiVbpTKwSga0kP0e8EeDS4+sQmTvb7vn
+53O5+FRXgeLhpJ06ysC5PrOyAjEAp5U4xDgEgllF7En3VcE3iexZZtKeYnpqtijV
+oyFraWVIyd/dganmrduC1bmTBGwD
+-----END CERTIFICATE-----
+"""
+AAGUID_PROD = b"appattest" + b"\x00" * 7
+AAGUID_DEV = b"appattestdevelop"
+
+
+class AttestError(Exception):
+    pass
+
+
+# ── minimal CBOR ────────────────────────────────────────────────────────────────────────────
+
+def _cbor(data: bytes, pos: int = 0):
+    if pos >= len(data):
+        raise AttestError("cbor: short")
+    first = data[pos]
+    major, info = first >> 5, first & 0x1F
+    pos += 1
+    if info < 24:
+        n = info
+    elif info in (24, 25, 26, 27):
+        size = {24: 1, 25: 2, 26: 4, 27: 8}[info]
+        n = int.from_bytes(data[pos:pos + size], "big")
+        pos += size
+    else:
+        raise AttestError("cbor: unsupported length")
+    if major == 0:                       # unsigned int
+        return n, pos
+    if major == 1:                       # negative int
+        return -1 - n, pos
+    if major in (2, 3):                  # byte / text string
+        raw = data[pos:pos + n]
+        if len(raw) != n:
+            raise AttestError("cbor: short string")
+        return (raw if major == 2 else raw.decode("utf-8")), pos + n
+    if major == 4:                       # array
+        out = []
+        for _ in range(n):
+            v, pos = _cbor(data, pos)
+            out.append(v)
+        return out, pos
+    if major == 5:                      # map
+        out = {}
+        for _ in range(n):
+            k, pos = _cbor(data, pos)
+            v, pos = _cbor(data, pos)
+            out[k] = v
+        return out, pos
+    raise AttestError("cbor: unsupported type")
+
+
+def cbor_loads(data: bytes):
+    value, end = _cbor(data, 0)
+    if end != len(data):
+        raise AttestError("cbor: trailing bytes")
+    return value
+
+
+# ── the checks ──────────────────────────────────────────────────────────────────────────────
+
+def _chain_ok(leaf: x509.Certificate, intermediate: x509.Certificate, roots: list[x509.Certificate]) -> bool:
+    """leaf signed by intermediate, intermediate signed by one of the roots (ECDSA, P-256 or P-384)."""
+    def signed_by(cert, issuer):
+        try:
+            issuer.public_key().verify(cert.signature, cert.tbs_certificate_bytes, ec.ECDSA(cert.signature_hash_algorithm))
+            return True
+        except Exception:
+            return False
+    if not signed_by(leaf, intermediate):
+        return False
+    return any(signed_by(intermediate, root) for root in roots)
+
+
+def _nonce_in(leaf: x509.Certificate) -> bytes:
+    raw = leaf.extensions.get_extension_for_oid(NONCE_OID).value.value
+    if len(raw) < 32:
+        raise AttestError("nonce extension too short")
+    return raw[-32:]
+
+
+def root_certificates() -> list[x509.Certificate]:
+    return [x509.load_pem_x509_certificate(ROOT_PEM_TEXT.encode())]
+
+
+def verify_attestation(att_obj: bytes, challenge: bytes, key_id: str, app_id: str, production: bool,
+                       roots: list[x509.Certificate] | None = None) -> bytes:
+    """Checks one attestation. Returns the device key's public point (the stored key for later assertions).
+    Raises AttestError with a short reason when a check fails."""
+    doc = cbor_loads(att_obj)
+    if not isinstance(doc, dict) or doc.get("fmt") != "apple-appattest":
+        raise AttestError("format")
+    stmt, auth = doc.get("attStmt") or {}, doc.get("authData")
+    chain = stmt.get("x5c") or []
+    if not isinstance(auth, bytes) or len(chain) != 2:
+        raise AttestError("statement")
+    leaf = x509.load_der_x509_certificate(chain[0])
+    inter = x509.load_der_x509_certificate(chain[1])
+    if not _chain_ok(leaf, inter, roots if roots is not None else root_certificates()):
+        raise AttestError("chain")
+    client_hash = hashlib.sha256(challenge).digest()
+    if _nonce_in(leaf) != hashlib.sha256(auth + client_hash).digest():
+        raise AttestError("nonce")
+    point = leaf.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    if hashlib.sha256(point).digest() != _b64url_to_bytes(key_id):
+        raise AttestError("key id")
+    if auth[:32] != hashlib.sha256(app_id.encode()).digest():
+        raise AttestError("app id")
+    if struct.unpack(">I", auth[33:37])[0] != 0:
+        raise AttestError("counter")
+    aaguid = auth[37:53]
+    if aaguid != (AAGUID_PROD if production else AAGUID_DEV):
+        raise AttestError("environment")
+    cred_len = struct.unpack(">H", auth[53:55])[0]
+    if auth[55:55 + cred_len] != _b64url_to_bytes(key_id):
+        raise AttestError("credential")
+    return point
+
+
+def _b64url_to_bytes(s: str) -> bytes:
+    import base64
+    s = s.strip()
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def new_challenge() -> bytes:
+    return os.urandom(32)

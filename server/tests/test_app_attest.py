@@ -1,0 +1,128 @@
+"""App Attest checks, with a made-up Apple-shaped chain (the real root is checked in production)."""
+import base64
+import datetime
+import hashlib
+import struct
+
+import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
+
+from systems import app_attest as aa
+
+APP = "ABCDE12345.com.example.openres"
+
+
+def _cbor_bytes(b):
+    n = len(b)
+    if n < 24:
+        head = bytes([0x40 | n])
+    elif n < 256:
+        head = bytes([0x58, n])
+    else:
+        head = bytes([0x59]) + n.to_bytes(2, "big")
+    return head + b
+
+
+def _cbor_text(s):
+    b = s.encode()
+    return bytes([0x60 | len(b)]) + b
+
+
+def _cbor_map(items):
+    out = bytes([0xA0 | len(items)])
+    for k, v in items:
+        out += k + v
+    return out
+
+
+def _cert(subject, key, issuer_name, issuer_key, extensions=()):
+    now = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
+    b = (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer_name)
+         .public_key(key.public_key()).serial_number(x509.random_serial_number())
+         .not_valid_before(now).not_valid_after(now + datetime.timedelta(days=3650)))
+    for ext in extensions:
+        b = b.add_extension(ext, critical=False)
+    return b.sign(issuer_key, hashes.SHA256())
+
+
+def _chain(root_key=None):
+    root_key = root_key or ec.generate_private_key(ec.SECP384R1())
+    root_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake app attest root")])
+    inter_key = ec.generate_private_key(ec.SECP256R1())
+    inter_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake intermediate")])
+    inter = _cert(inter_name, inter_key, root_name, root_key)
+    leaf_key = ec.generate_private_key(ec.SECP256R1())
+    leaf = _cert(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake leaf")]), leaf_key, inter_name, inter_key)
+    return root_key, inter, inter_key, leaf_key, leaf
+
+
+def _attestation(challenge, *, app=APP, counter=0, aaguid=aa.AAGUID_PROD, bad_chain=False, nonce_over=None):
+    root_key, inter, inter_key, leaf_key, _ = _chain()
+    point = leaf_key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    key_id = hashlib.sha256(point).digest()
+    key_id_b64 = base64.urlsafe_b64encode(key_id).decode().rstrip("=")
+    auth = (hashlib.sha256(app.encode()).digest() + b"\x00" + struct.pack(">I", counter) + aaguid
+            + struct.pack(">H", len(key_id)) + key_id)
+    client_hash = hashlib.sha256(challenge).digest()
+    nonce = hashlib.sha256(auth + client_hash).digest() if nonce_over is None else nonce_over
+    nonce_ext = x509.UnrecognizedExtension(aa.NONCE_OID, b"\x30\x24\xa1\x22\x04\x20" + nonce)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake leaf")])
+    inter_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake intermediate")])
+    if bad_chain:
+        other = ec.generate_private_key(ec.SECP256R1())
+        leaf = _cert(name, leaf_key, inter_name, other, [nonce_ext])
+    else:
+        leaf = _cert(name, leaf_key, inter_name, inter_key, [nonce_ext])
+    stmt = _cbor_map([(_cbor_text("x5c"), bytes([0x82]) + _cbor_bytes(leaf.public_bytes(serialization.Encoding.DER))
+                                       + _cbor_bytes(inter.public_bytes(serialization.Encoding.DER)))])
+    doc = _cbor_map([(_cbor_text("fmt"), _cbor_text("apple-appattest")),
+                     (_cbor_text("attStmt"), stmt),
+                     (_cbor_text("authData"), _cbor_bytes(auth))])
+    roots = [x509.load_pem_x509_certificate(aa.ROOT_PEM_TEXT.encode())]
+    return doc, key_id_b64, point, root_key, roots
+
+
+def _fake_roots(root_key):
+    root_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake app attest root")])
+    now = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
+    root = (x509.CertificateBuilder().subject_name(root_name).issuer_name(root_name)
+            .public_key(root_key.public_key()).serial_number(1).not_valid_before(now)
+            .not_valid_after(now + datetime.timedelta(days=3650)).sign(root_key, hashes.SHA256()))
+    return [root]
+
+
+def test_nonce_mismatch_is_refused():
+    challenge = aa.new_challenge()
+    doc, key_id, point, root_key, _ = _attestation(challenge, nonce_over=b"\x00" * 32)
+    with pytest.raises(aa.AttestError):
+        aa.verify_attestation(doc, challenge, key_id, APP, production=True, roots=_fake_roots(root_key))
+
+
+def test_full_chain_accepted_with_test_root():
+    challenge = aa.new_challenge()
+    doc, key_id, point, root_key, _ = _attestation(challenge)
+    got = aa.verify_attestation(doc, challenge, key_id, APP, production=True, roots=_fake_roots(root_key))
+    assert got == point
+
+
+@pytest.mark.parametrize("kwargs,reason", [
+    ({"app": "XXXX.com.other"}, "app id"),
+    ({"counter": 1}, "counter"),
+    ({"aaguid": aa.AAGUID_DEV}, "environment"),
+    ({"bad_chain": True}, "chain"),
+])
+def test_other_failures_are_refused(kwargs, reason):
+    challenge = aa.new_challenge()
+    doc, key_id, point, root_key, _ = _attestation(challenge, **kwargs)
+    with pytest.raises(aa.AttestError) as e:
+        aa.verify_attestation(doc, challenge, key_id, APP, production=True, roots=_fake_roots(root_key))
+    assert str(e.value) == reason
+
+
+def test_wrong_challenge_is_refused():
+    doc, key_id, point, root_key, _ = _attestation(b"original")
+    with pytest.raises(aa.AttestError):
+        aa.verify_attestation(doc, b"other", key_id, APP, production=True, roots=_fake_roots(root_key))
