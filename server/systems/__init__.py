@@ -19,8 +19,6 @@ import weakref
 import anyio
 from fastapi import Request
 
-from . import signin_log
-
 import procs
 import reqstats
 
@@ -76,17 +74,6 @@ def over_cap(who: str, path: str, now: float | None = None) -> bool:
     return procs.over_cap(who, CAP_PER_MINUTE, now)
 
 
-def _sign_in_entry(h, path, out, request):
-    """The sign-in log entry, written in the background. It never fails the sign-in itself."""
-    def run():
-        try:
-            with h.get_db() as conn:
-                signin_log.record(conn, path, out, request)
-        except Exception:
-            pass
-    return run
-
-
 def client_ip(request) -> str:
     """The player's address: Cloudflare sends it in CF-Connecting-IP (the connection itself comes from Cloudflare
     and Caddy, so request.client is theirs, owner 2026-11-07)."""
@@ -135,8 +122,6 @@ class Api:
                 # every answer is counted: calls and time per endpoint (reqstats, owner 2026-11-07)
                 t0 = time.perf_counter()
                 out = await answer(request)
-                if path in signin_log.SIGN_IN_PATHS:          # who signed in, from where (owner 2026-11-14)
-                    await anyio.to_thread.run_sync(_sign_in_entry(h, path, out, request))
                 reqstats.record(path, (time.perf_counter() - t0) * 1000,
                                 isinstance(out, dict) and bool(out.get("err")))
                 return h.zlib_resp(out)
@@ -145,13 +130,13 @@ class Api:
                 _, form = await h.read_form(request)
                 hid = h.hid_from_sid(form.get("sid", "")) if auth else ""
                 if auth and not hid:
-                    return {"err": 1, "code": "auth", "key": "auth", "msg": "Please sign in again."}
+                    return {"err": 1, "code": "auth", "msg": "Please sign in again."}
                 if feature and not econ.feature(feature):
-                    return {"err": 1, "code": "disabled", "key": "disabled", "msg": "This feature is not enabled."}
+                    return {"err": 1, "code": "disabled", "msg": "This feature is not enabled."}
                 if over_cap(hid or f"ip:{client_ip(request)}", path):
-                    return {"err": 1, "code": "rate_limited", "key": "rate_limited", "msg": "Slow down a little and try again."}
+                    return {"err": 1, "code": "rate_limited", "msg": "Slow down a little and try again."}
                 if too_often(hid, path):
-                    return {"err": 1, "code": "rate_limited", "key": "rate_limited", "msg": "Slow down a little and try again."}
+                    return {"err": 1, "code": "rate_limited", "msg": "Slow down a little and try again."}
 
                 country = request.headers.get("cf-ipcountry")
 
@@ -230,9 +215,9 @@ def int_arg(form, name, default=None, lo=None, hi=None) -> int:
     try:
         v = int(float(form.get(name, default)))
     except (TypeError, ValueError):
-        raise econ.GameError("bad_input", f"Invalid {name}", key="invalid_value", params={"name": name})
+        raise econ.GameError("bad_input", f"Invalid {name}")
     if lo is not None and v < lo or hi is not None and v > hi:
-        raise econ.GameError("bad_input", f"{name} out of range", key="value_out_of_range", params={"name": name})
+        raise econ.GameError("bad_input", f"{name} out of range")
     return v
 
 
@@ -240,9 +225,9 @@ def float_arg(form, name, default=None, lo=None, hi=None) -> float:
     try:
         v = float(form.get(name, default))
     except (TypeError, ValueError):
-        raise econ.GameError("bad_input", f"Invalid {name}", key="invalid_value", params={"name": name})
+        raise econ.GameError("bad_input", f"Invalid {name}")
     if v != v or v in (float("inf"), float("-inf")):
-        raise econ.GameError("bad_input", f"Invalid {name}", key="invalid_value", params={"name": name})
+        raise econ.GameError("bad_input", f"Invalid {name}")
     if lo is not None and v < lo or hi is not None and v > hi:
-        raise econ.GameError("bad_input", f"{name} out of range", key="value_out_of_range", params={"name": name})
+        raise econ.GameError("bad_input", f"{name} out of range")
     return v
