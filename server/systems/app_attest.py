@@ -309,4 +309,11 @@ def unsigned_refused(conn, hid: str, path: str, form: dict) -> bool:
         return False
     if "assertion" in form:
         return False
+    try:
+        import econ
+        row = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid,)).fetchone()
+        if row and row[0] in econ.REVIEW_ACCOUNTS:      # the stores' reviewers are never locked out (owner 2026-11-14)
+            return False
+    except Exception:
+        pass
     return bool(keys_for_checks(conn, hid))
