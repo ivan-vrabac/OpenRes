@@ -17,11 +17,12 @@ with that as above, so a company keeps working whichever way its player comes in
 """
 from __future__ import annotations
 
+import base64
 import os
 import time
 
 import econ
-from . import store_proof
+from . import app_attest, store_proof
 
 CERTS_URL = "https://www.googleapis.com/oauth2/v1/certs"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -295,6 +296,33 @@ def install_apple(api) -> None:
             p = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid2,)).fetchone()
         store_proof.keep(conn, hid2, platform, verdict)
         return {"err": 0, "hID": hid2, "sid": h.make_sid(hid2), "created": created, "name": p[0] if p else ""}
+
+    @api.endpoint("/api/v1/appattest/challenge", auth=False)
+    def appattest_challenge(conn, hid, form):
+        """A challenge for App Attest (iPhone): used once, valid 5 minutes (owner 2026-11-14)."""
+        return {"err": 0, "challenge": app_attest.issue_challenge(conn, time.time())}
+
+    @api.endpoint("/api/v1/appattest/attest")
+    def appattest_attest(conn, hid, form):
+        """The app's attestation of its device key, for the signed-in company. The key is kept for the checks
+        that follow (assertions)."""
+        app_id = os.environ.get("APP_ATTEST_APP_ID", "").strip()
+        if not app_id:
+            raise econ.GameError("app_attest_off", "App Attest is not set up on this server.", key="app_attest_off")
+        challenge = app_attest.take_challenge(conn, (form.get("challenge") or "").strip(), time.time())
+        if challenge is None:
+            raise econ.GameError("bad_challenge", "Try again", key="try_again")
+        key_id = (form.get("key_id") or "").strip()
+        try:
+            att = base64.b64decode((form.get("attestation") or "").strip())
+            production = os.environ.get("APP_ATTEST_PRODUCTION", "on").strip().lower() != "off"
+            point = app_attest.verify_attestation(att, challenge, key_id, app_id, production)
+        except Exception:
+            raise econ.GameError("attest_failed", "This copy of the app could not be verified.",
+                                 key="app_attest_failed")
+        with econ.tx(conn):
+            app_attest.store_key(conn, hid, key_id, point, econ.utcnow_iso())
+        return {"err": 0}
 
     @api.endpoint("/api/v1/auth/unlink")
     def unlink(conn, hid, form):

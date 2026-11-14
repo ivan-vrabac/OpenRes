@@ -161,3 +161,60 @@ def _b64url_to_bytes(s: str) -> bytes:
 
 def new_challenge() -> bytes:
     return os.urandom(32)
+
+
+# ── storage and the two calls ───────────────────────────────────────────────────────────────
+
+CHALLENGE_SECONDS = 300
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS app_attest_challenges (
+    challenge TEXT PRIMARY KEY,
+    expires   REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS app_attest_keys (
+    key_id  TEXT PRIMARY KEY,
+    hid     TEXT NOT NULL,
+    point   BLOB NOT NULL,
+    created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS app_attest_keys_hid ON app_attest_keys(hid);
+"""
+
+
+def ensure_schema(conn) -> None:
+    conn.executescript(SCHEMA)
+
+
+def issue_challenge(conn, now: float) -> str:
+    """A fresh single-use challenge (base64url). Old ones are dropped."""
+    import base64
+    ensure_schema(conn)
+    conn.execute("DELETE FROM app_attest_challenges WHERE expires < ?", (now,))
+    c = base64.urlsafe_b64encode(new_challenge()).decode().rstrip("=")
+    conn.execute("INSERT INTO app_attest_challenges(challenge, expires) VALUES(?, ?)", (c, now + CHALLENGE_SECONDS))
+    conn.commit()
+    return c
+
+
+def take_challenge(conn, c: str, now: float) -> bytes | None:
+    """Uses the challenge once. Returns its bytes, or None when unknown or expired."""
+    import base64
+    ensure_schema(conn)
+    row = conn.execute("SELECT expires FROM app_attest_challenges WHERE challenge=?", (c,)).fetchone()
+    conn.execute("DELETE FROM app_attest_challenges WHERE challenge=?", (c,))
+    conn.commit()
+    if not row or row[0] < now:
+        return None
+    return base64.urlsafe_b64decode(c + "=" * (-len(c) % 4))
+
+
+def store_key(conn, hid: str, key_id: str, point: bytes, created: str) -> None:
+    ensure_schema(conn)
+    conn.execute("INSERT OR REPLACE INTO app_attest_keys(key_id, hid, point, created) VALUES(?,?,?,?)",
+                 (key_id, hid, point, created))
+
+
+def keys_of(conn, hid: str) -> list:
+    ensure_schema(conn)
+    return conn.execute("SELECT key_id FROM app_attest_keys WHERE hid=?", (hid,)).fetchall()

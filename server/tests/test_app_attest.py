@@ -126,3 +126,14 @@ def test_wrong_challenge_is_refused():
     doc, key_id, point, root_key, _ = _attestation(b"original")
     with pytest.raises(aa.AttestError):
         aa.verify_attestation(doc, b"other", key_id, APP, production=True, roots=_fake_roots(root_key))
+
+
+def test_challenge_is_single_use_and_expires():
+    import sqlite3
+    c = sqlite3.connect(":memory:")
+    now = 1_000_000.0
+    token = aa.issue_challenge(c, now)
+    assert aa.take_challenge(c, token, now + 1) is not None
+    assert aa.take_challenge(c, token, now + 2) is None            # used once
+    old = aa.issue_challenge(c, now)
+    assert aa.take_challenge(c, old, now + aa.CHALLENGE_SECONDS + 1) is None   # expired
