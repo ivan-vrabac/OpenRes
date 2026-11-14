@@ -1,0 +1,36 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'game_api.dart';
+
+/// App Attest (iPhone, owner 2026-11-14): once per phone, the app proves to the server that this is a genuine
+/// copy of the app on a real iPhone. The key id is kept, so a phone attests only once. Android does nothing here
+/// (Play Integrity covers it). Any failure is quiet: the sign-in never waits for it.
+class AppAttest {
+  static const _channel = MethodChannel('openres/app_attest');
+  static const _prefKey = 'app_attest_key_id';
+
+  static Future<void> attestOnce(String sid) async {
+    if (!Platform.isIOS || sid.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_prefKey) != null) return;                 // done on this phone already
+      if (!(await _channel.invokeMethod<bool>('supported') ?? false)) return;
+      final c = await GameApi.call('/api/v1/appattest/challenge', '');
+      final challenge = c.data['challenge'] as String?;
+      if (!c.ok || challenge == null) return;
+      final r = await _channel.invokeMapMethod<String, dynamic>('attest', {'challenge': challenge});
+      if (r == null) return;
+      final res = await GameApi.call('/api/v1/appattest/attest', sid, {
+        'challenge': challenge,
+        'key_id': r['keyId'],
+        'attestation': r['attestation'],
+      });
+      if (res.ok) await prefs.setString(_prefKey, r['keyId'] as String);
+    } catch (_) {
+      // quiet: the next start tries again
+    }
+  }
+}
