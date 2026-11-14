@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../branding.dart';
@@ -17,13 +17,19 @@ class StoreProof {
   /// Empty when no proof can be made (a sideloaded or debug build); the server then refuses, as it should.
   static Future<Map<String, String>> fields() async {
     if (kIsWeb) return {};
-    try {
-      if (Platform.isIOS) {
-        // a StoreKit call that never answers must not leave the sign-in button spinning
-        final jws = await _store.invokeMethod<String>('appTransaction').timeout(const Duration(seconds: 8));
+    if (Platform.isIOS) {
+      // always says "ios" (even when the proof is missing), so the server can tell an iPhone sign-in from an old
+      // Android one; a StoreKit call that fails or takes too long leaves the proof out and the server refuses it
+      try {
+        final jws = await _store.invokeMethod<String>('appTransaction').timeout(const Duration(seconds: 20));
         if (jws == null || jws.isEmpty) return {'proof_platform': 'ios'};
         return {'proof_platform': 'ios', 'proof': jws};
+      } catch (e) {
+        debugPrint('store proof (ios) not available: $e');
+        return {'proof_platform': 'ios'};
       }
+    }
+    try {
       if (Platform.isAndroid && Branding.isPlay && Branding.cloudProjectNumber.isNotEmpty) {
         final n = await GameApi.call('/api/v1/auth/proof_nonce', '').timeout(const Duration(seconds: 8));
         if (!n.ok) return {};
