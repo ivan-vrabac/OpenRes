@@ -69,6 +69,13 @@ const _group = 24;   // pictures loaded at the same time
 /// The pictures that did not finish in time (their names are kept on the phone for a check).
 final stuckPictures = <String>[];
 
+/// The large plant copies (Production's cards): a group at a time, in the background, so the start does not wait.
+Future<void> _loadBigPlants(List<(String, ImageProvider)> jobs, BuildContext context) async {
+  for (var i = 0; i < jobs.length; i += _group) {
+    await Future.wait([for (final (path, provider) in jobs.skip(i).take(_group)) _pinOrSkip(path, provider, context)]);
+  }
+}
+
 /// One picture, but never longer than 3 seconds: a picture that does not finish must not hold up the others.
 Future<void> _pinOrSkip(String path, ImageProvider provider, BuildContext context) async {
   final done = await pinPicture(provider, context).timeout(const Duration(seconds: 3), onTimeout: () {
@@ -89,16 +96,19 @@ Future<void> warmGamePictures(BuildContext context) async {
     // plants also large for the Production cards (owner 2026-11-14).
     final paths = await assetsIn(_folders);
     final jobs = <(String, ImageProvider)>[];
+    final bigPlants = <(String, ImageProvider)>[];   // the large plant copies: loaded after the game opens
     for (final path in paths) {
       if (path.startsWith('assets/game/campus/')) {
         jobs.add((path, ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path))));
       } else {
         jobs.add((path, ResizeImage.resizeIfNeeded(kSmallPicturePx, null, AssetImage(path))));
         if (path.startsWith('assets/game/plants/')) {
-          jobs.add((path, ResizeImage.resizeIfNeeded(kBigPicturePx, null, AssetImage(path))));
+          bigPlants.add((path, ResizeImage.resizeIfNeeded(kBigPicturePx, null, AssetImage(path))));
         }
       }
     }
+    if (!context.mounted) return;
+    unawaited(_loadBigPlants(bigPlants, context));
     for (var i = 0; i < jobs.length; i += _group) {
       if (!context.mounted) return;
       await Future.wait([
