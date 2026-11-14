@@ -69,8 +69,6 @@ class _PreloadObserver with WidgetsBindingObserver {
 DateTime? _sessionRefusedAt;
 
 void main() async {
-  // Android: a push while the app is closed fetches the new notifications (owner 2026-11-14)
-  if (Platform.isAndroid) FirebaseMessaging.onBackgroundMessage(openResBackgroundMessage);
   sessionRefused = () {
     if (_sessionRefusedAt != null && DateTime.now().difference(_sessionRefusedAt!) < const Duration(seconds: 5)) return;
     _sessionRefusedAt = DateTime.now();
@@ -78,6 +76,8 @@ void main() async {
         MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
   };
   WidgetsFlutterBinding.ensureInitialized();
+  // Android: a push while the app is closed fetches the new notifications (owner 2026-11-14)
+  if (Platform.isAndroid) FirebaseMessaging.onBackgroundMessage(openResBackgroundMessage);
   WidgetsBinding.instance.addObserver(_PreloadObserver());
   // no limit on how many pictures are kept (owner 2026-11-06), only on their memory: the cache's 100 MB cap
   // (0 would mean no cache, so "no limit" is a number it never reaches)
