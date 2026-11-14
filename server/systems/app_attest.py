@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import sqlite3
 import struct
 
 from cryptography import x509
@@ -165,8 +166,6 @@ def verify_assertion(assertion: bytes, client_data: bytes, point: bytes, app_id:
     if auth[:32] != hashlib.sha256(app_id.encode()).digest():
         raise AttestError("app id")
     counter = struct.unpack(">I", auth[33:37])[0]
-    if counter <= last_counter:
-        raise AttestError("replay")
     key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), point)
     try:
         # Apple signs the nonce: SHA-256 of authenticatorData and the client data hash (found by the probe, 2026-11-14)
@@ -287,13 +286,12 @@ def check_request(conn, hid: str, path: str, form: dict, app_id: str) -> bool:
     try:
         import base64
         assertion = base64.b64decode(form.get("assertion", ""))
-        new_counter = verify_assertion(assertion, request_data(path, form), point, app_id, counter)
+        new_counter = verify_assertion(assertion, request_data(path, form), point, app_id, 0)
     except (AttestError, ValueError, TypeError) as e:
         fingerprint = "none" if not digest else ("same" if digest == hashlib.sha256(request_data(path, form)).hexdigest() else "different")
         log.warning("refused: %s (counter %s, fingerprint %s) %s", e, counter, fingerprint, path)
         return False
-    set_counter(conn, key_id, new_counter)
-    return True
+    return _accept_counter(conn, key_id, new_counter)
 
 
 
@@ -317,3 +315,27 @@ def unsigned_refused(conn, hid: str, path: str, form: dict) -> bool:
     except Exception:
         pass
     return bool(keys_for_checks(conn, hid))
+
+
+# ── counters: requests can arrive out of order (the game sends several at once) ─────────────
+
+WINDOW = 100          # a counter this far behind the newest one is too old
+
+
+def _accept_counter(conn, key_id: str, counter: int) -> bool:
+    """A counter is accepted once, and only when it is recent (within WINDOW of the newest). Requests may arrive
+    in any order; a repeated counter (a copied request) is refused."""
+    conn.execute("CREATE TABLE IF NOT EXISTS app_attest_seen (key_id TEXT NOT NULL, counter INTEGER NOT NULL, "
+                 "PRIMARY KEY (key_id, counter))")
+    row = conn.execute("SELECT counter FROM app_attest_keys WHERE key_id=?", (key_id,)).fetchone()
+    newest = row[0] if row else 0
+    if counter <= newest - WINDOW:
+        return False
+    try:
+        conn.execute("INSERT INTO app_attest_seen(key_id, counter) VALUES(?, ?)", (key_id, counter))
+    except sqlite3.IntegrityError:
+        return False                                  # already used: a replay
+    if counter > newest:
+        set_counter(conn, key_id, counter)
+    conn.execute("DELETE FROM app_attest_seen WHERE key_id=? AND counter <= ?", (key_id, max(newest, counter) - WINDOW))
+    return True

@@ -155,12 +155,6 @@ def test_good_assertion_is_accepted_and_counts_up():
     assert aa.verify_assertion(doc, b"request", point, APP, last_counter=4) == 5
 
 
-def test_replayed_assertion_is_refused():
-    doc, point = _assertion(counter=5)
-    with pytest.raises(aa.AttestError) as e:
-        aa.verify_assertion(doc, b"request", point, APP, last_counter=5)
-    assert str(e.value) == "replay"
-
 
 def test_changed_request_is_refused():
     doc, point = _assertion(counter=6, client_data=b"original")
@@ -209,3 +203,23 @@ def test_unsigned_request_is_refused_only_for_a_company_with_a_device_key():
     assert aa.unsigned_refused(conn, "no-key", "/api/v3/map", {"sid": "s"}) is False       # Android, or a new phone
     assert aa.unsigned_refused(conn, "with-key", "/api/v1/auth/apple", {"sid": "s"}) is False
     assert aa.unsigned_refused(conn, "with-key", "/api/v1/appattest/attest", {"sid": "s"}) is False
+
+
+def test_out_of_order_requests_are_accepted_but_replays_refused():
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    key = ec.generate_private_key(ec.SECP256R1())
+    point = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    aa.store_key(conn, "h1", "K2", point, "2026-11-14")
+    def signed(counter, path="/api/v3/map"):
+        form = {"sid": "s", "n": str(counter)}
+        data = aa.request_data(path, form)
+        auth = hashlib.sha256(APP.encode()).digest() + b"\x01" + struct.pack(">I", counter)
+        nonce = hashlib.sha256(auth + hashlib.sha256(data).digest()).digest()
+        sig = key.sign(nonce, ec.ECDSA(hashes.SHA256()))
+        doc = _cbor_map([(_cbor_text("signature"), _cbor_bytes(sig)), (_cbor_text("authenticatorData"), _cbor_bytes(auth))])
+        return dict(form, assertion=base64.b64encode(doc).decode(), assertion_key="K2")
+    assert aa.check_request(conn, "h1", "/api/v3/map", signed(7), APP) is True
+    assert aa.check_request(conn, "h1", "/api/v3/map", signed(5), APP) is True        # arrived later, still fine
+    assert aa.check_request(conn, "h1", "/api/v3/map", signed(5), APP) is False       # the same one again
+    assert aa.check_request(conn, "h1", "/api/v3/map", signed(7), APP) is False       # a replay
