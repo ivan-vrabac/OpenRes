@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import '../branding.dart';
+import 'async_view.dart' show kBigPicturePx, kSmallPicturePx;
 
 
 /// The game's own pictures (items, plants, operations, land: 122 of them, decoded at the small icon size,
@@ -83,15 +84,25 @@ Future<void> warmGamePictures(BuildContext context) async {
   if (_warm) return;
   _warm = true;
   try {
-    // a group at a time, all of a group at once: one picture after another took 20 s on the phone
+    // a group at a time, all of a group at once: one picture after another took 20 s on the phone.
+    // Each picture is kept at the size its widgets decode: small icons, the campuses at their size, and the
+    // plants also large for the Production cards (owner 2026-11-14).
     final paths = await assetsIn(_folders);
-    for (var i = 0; i < paths.length; i += _group) {
+    final jobs = <(String, ImageProvider)>[];
+    for (final path in paths) {
+      if (path.startsWith('assets/game/campus/')) {
+        jobs.add((path, ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path))));
+      } else {
+        jobs.add((path, ResizeImage.resizeIfNeeded(kSmallPicturePx, null, AssetImage(path))));
+        if (path.startsWith('assets/game/plants/')) {
+          jobs.add((path, ResizeImage.resizeIfNeeded(kBigPicturePx, null, AssetImage(path))));
+        }
+      }
+    }
+    for (var i = 0; i < jobs.length; i += _group) {
       if (!context.mounted) return;
       await Future.wait([
-        for (final path in paths.skip(i).take(_group))
-          _pinOrSkip(path, path.startsWith('assets/game/campus/')
-              ? ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path))
-              : AssetImage(path), context),
+        for (final (path, provider) in jobs.skip(i).take(_group)) _pinOrSkip(path, provider, context),
       ]);
     }
     final flags = await assetsIn(const ['assets/images_countryflags/']);

@@ -610,7 +610,7 @@ class _PlantCard extends StatelessWidget {
             Stack(children: [
               ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 1.6, child: Opacity(
                   opacity: status == _Status.idle ? 0.45 : 1,
-                  child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover,
+                  child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover, cacheWidth: kBigPicturePx,
                       errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 40, color: AppColors.accent)),
                 )),
               ),
@@ -659,7 +659,7 @@ class _NewPlantCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 1.6, child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover,
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 1.6, child: GamePicture(plantPicture(p['key'] as String), fit: BoxFit.cover, cacheWidth: kBigPicturePx,
                     errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 40, color: AppColors.accent))),
               ),
               const SizedBox(height: 8),

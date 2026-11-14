@@ -8,7 +8,7 @@ import '../app_colors.dart';
 import '../models/player_provider.dart';
 import '../services/kept.dart';
 import '../v3/company.dart';
-import '../widgets/async_view.dart' show TaIcon;
+import '../widgets/async_view.dart' show TaIcon, kBigPicturePx;
 import '../widgets/cards.dart';
 import '../l10n/l10n_ext.dart';
 
@@ -71,7 +71,7 @@ class _LuxuryScreenState extends State<LuxuryScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: tabPadding(context, 12, underAppBar: canPop), children: [
-                Center(child: Image.asset(itemPicture('ta180m'), height: 170, fit: BoxFit.contain,
+                Center(child: Image.asset(itemPicture('ta180m'), height: 170, fit: BoxFit.contain, cacheWidth: kBigPicturePx,
                     errorBuilder: (_, __, ___) => TaIcon(size: 100, color: AppColors.accent))),
                 const SizedBox(height: 8),
                 Text(context.l10n.tantalum180m, textAlign: TextAlign.center,

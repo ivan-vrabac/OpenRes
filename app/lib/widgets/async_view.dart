@@ -18,6 +18,8 @@ class HexClipper extends CustomClipper<Path> {
 /// Small pictures are decoded this wide (owner 2026-11-06: an icon is about 115 px on a phone; the
 /// pictures are 256 px): a quarter of the memory, and the size widgets/picture_cache.dart keeps ready.
 const kSmallPicturePx = 128;
+/// The pictures shown large: the Production plant cards and the Tantalum picture (campuses use kCampusPicturePx).
+const kBigPicturePx = 360;
 
 /// [px] screen pixels wide: decode at [kSmallPicturePx] when that is enough, else at full size (null).
 int? pictureCacheWidth(double px) => px <= kSmallPicturePx ? kSmallPicturePx : null;
@@ -30,12 +32,16 @@ class GamePicture extends StatelessWidget {
   final double? width, height;
   final BoxFit? fit;
   final ImageErrorWidgetBuilder? errorBuilder;
-  const GamePicture(this.path, {super.key, this.width, this.height, this.fit, this.errorBuilder});
+  /// The decoded width: small for icons (the default), kBigPicturePx for the large ones. Each size is kept once.
+  final int cacheWidth;
+  const GamePicture(this.path, {super.key, this.width, this.height, this.fit, this.errorBuilder,
+      this.cacheWidth = kSmallPicturePx});
 
   @override
   Widget build(BuildContext context) {
-    // one decoded size for every widget (owner 2026-11-13): it matches the copy picture_cache.dart keeps
-    return Image.asset(path, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: errorBuilder);
+    // one decoded size per picture (owner 2026-11-14): the same size the preload keeps for it
+    return Image.asset(path, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: errorBuilder,
+        cacheWidth: cacheWidth);
   }
 }
 
