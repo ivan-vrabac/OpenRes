@@ -59,9 +59,8 @@ def test_gdpr_delete_young_now_old_after_30_days_login_cancels():
     with main.get_db() as conn:
         assert conn.execute("SELECT COUNT(*) FROM players WHERE hID=?", (hid,)).fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM co_stock WHERE hid=?", (hid,)).fetchone()[0] == 0
-    from helpers import password_company
-    r = password_company(name, "password1")
-    assert "sid" in r.json()                                                        # the name is free again
+    r = client.post("/api/v1/auth/session", data={"name": name, "password": "password1", "mode": "register"})
+    assert r.json().get("created") is True                                          # the name is free again
     old, old_sid, old_name = new_player("rvo")
     with main.get_db() as conn:
         conn.execute("UPDATE players SET created_at='2026-01-01T00:00:00' WHERE hID=?", (old,))

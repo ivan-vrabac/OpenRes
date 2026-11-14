@@ -58,15 +58,23 @@ def prune_history(conn, now=None) -> None:
     quests.compact(conn, now)
 
 
+def placeholders() -> dict:
+    """The values for {version}, {operator} and {contact} (the app fills the same placeholders in its translations)."""
+    return {
+        "version": LEGAL_VERSION,
+        "operator": os.environ.get("LEGAL_OPERATOR", "the operator of this game server"),
+        "contact": os.environ.get("LEGAL_CONTACT",
+                                  "Questions, data requests (access, correction, deletion, objection) "
+                                  "and complaints: use the contact form at "
+                                  "https://resources.vrabac.eu/contact.html. We answer within 30 days."),
+    }
+
+
 def text(name: str) -> str:
     with open(os.path.join(_DIR, f"{name}.md"), encoding="utf-8") as f:
         s = f.read()
-    return (s.replace("{version}", LEGAL_VERSION)
-             .replace("{operator}", os.environ.get("LEGAL_OPERATOR", "the operator of this game server"))
-             .replace("{contact}", os.environ.get("LEGAL_CONTACT",
-                                                  "Questions, data requests (access, correction, deletion, objection) "
-                                                  "and complaints: use the contact form at "
-                                                  "https://resources.vrabac.eu/contact.html. We answer within 30 days.")))
+    v = placeholders()
+    return (s.replace("{version}", v["version"]).replace("{operator}", v["operator"]).replace("{contact}", v["contact"]))
 
 
 def turnstile_ok(token: str) -> bool:
@@ -132,7 +140,8 @@ def install(api) -> None:
     @api.endpoint("/api/v1/legal", auth=False)
     def legal(conn, hid, form):
         """The current terms and privacy policy (no sign-in needed: shown before login)."""
-        return {"err": 0, "version": LEGAL_VERSION, "terms": text("terms"), "privacy": text("privacy")}
+        return {"err": 0, "version": LEGAL_VERSION, "terms": text("terms"), "privacy": text("privacy"),
+                "values": placeholders()}
 
     @api.endpoint("/api/v1/contact", auth=False)
     def contact(conn, hid, form):

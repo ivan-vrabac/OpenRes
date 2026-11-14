@@ -17,11 +17,12 @@ with that as above, so a company keeps working whichever way its player comes in
 """
 from __future__ import annotations
 
+import base64
 import os
 import time
 
 import econ
-from . import store_proof
+from . import app_attest, store_proof
 
 CERTS_URL = "https://www.googleapis.com/oauth2/v1/certs"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -51,7 +52,7 @@ def verify_google(token: str) -> dict:
     """The verified claims of a Google ID token, or GameError."""
     ids = google_client_ids()
     if not ids:
-        raise econ.GameError("disabled", "Google sign-in is not set up on this server")
+        raise econ.GameError("disabled", "Google sign-in is not set up on this server", key="google_sign_in_is_not_set_up_on_this_server")
     from google.auth import jwt
     try:
         # clock skew allowed (owner 2026-10-25: sign-in failed 2-3 times before working: our clock was
@@ -59,9 +60,9 @@ def verify_google(token: str) -> dict:
         claims = jwt.decode(token, certs=_google_certs(), audience=ids, clock_skew_in_seconds=300)
     except Exception as e:
         print(f"google token rejected: {e}", flush=True)
-        raise econ.GameError("bad_token", "Google sign-in failed. Please try again.")
+        raise econ.GameError("bad_token", "Google sign-in failed. Please try again.", key="google_sign_in_failed_please_try_again")
     if claims.get("iss") not in ISSUERS or not claims.get("sub"):
-        raise econ.GameError("bad_token", "Google sign-in failed. Please try again.")
+        raise econ.GameError("bad_token", "Google sign-in failed. Please try again.", key="google_sign_in_failed_please_try_again")
     return claims
 
 
@@ -70,7 +71,7 @@ def play_games_token(code: str, client_id: str) -> str:
     openid scope: then the app just offers the Google button)."""
     secret = os.environ.get("GOOGLE_CLIENT_SECRET", "")
     if not secret or client_id not in google_client_ids():
-        raise econ.GameError("disabled", "Play Games sign-in is not set up on this server")
+        raise econ.GameError("disabled", "Play Games sign-in is not set up on this server", key="play_games_sign_in_is_not_set_up_on_this_server")
     import httpx
     try:
         r = httpx.post(TOKEN_URL, timeout=10, data={"code": code, "client_id": client_id, "client_secret": secret,
@@ -80,7 +81,7 @@ def play_games_token(code: str, client_id: str) -> str:
         print(f"play games code exchange failed: {type(e).__name__}", flush=True)
         token = None
     if not token:
-        raise econ.GameError("bad_token", "Play Games sign-in failed. Please try again.")
+        raise econ.GameError("bad_token", "Play Games sign-in failed. Please try again.", key="play_games_sign_in_failed_please_try_again")
     return token
 
 
@@ -128,19 +129,19 @@ def install(api) -> None:
                 if link_name:
                     hid2 = h.check_password_login(conn, link_name, form.get("link_password") or "")
                     if conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid2,)).fetchone():
-                        raise econ.GameError("already_linked", "This company already signs in with another Google account")
+                        raise econ.GameError("already_linked", "This company already signs in with another Google account", key="this_company_already_signs_in_with_another_google_account")
                     h.remove_password(conn, hid2)          # Google only from now on
                 elif name:
                     hid2 = h.create_company(conn, name)
                     created = True
                 else:
-                    raise econ.GameError("need_name", "Choose a name for your company")
+                    raise econ.GameError("need_name", "Choose a name for your company", key="choose_a_name_for_your_company")
                 conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
                              "VALUES('google',?,?,?,?)", (sub, hid2, email, econ.utcnow_iso()))
             ban = h.is_banned(hid2)
             if ban:
                 from . import moderation
-                raise econ.GameError("banned", moderation.ban_text(ban))
+                raise econ.GameError("banned", moderation.ban_text(ban), **moderation.ban_fields(ban))
             conn.execute("UPDATE players SET delete_at=NULL WHERE hID=?", (hid2,))
             p = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid2,)).fetchone()
         store_proof.keep(conn, hid2, platform, verdict)
@@ -179,10 +180,10 @@ def install(api) -> None:
         with econ.tx(conn):
             if conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND subject=?", (sub,)).fetchone()                     and not conn.execute("SELECT 1 FROM auth_identities WHERE provider='google' AND subject=? AND hid=?",
                                          (sub, hid)).fetchone():
-                raise econ.GameError("google_taken", "This Google account already has a company")
+                raise econ.GameError("google_taken", "This Google account already has a company", key="this_google_account_already_has_a_company")
             if not _has_method(conn, hid):                # the first link: the password is checked, then removed
                 if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
-                    raise econ.GameError("wrong_password", "Wrong password.")
+                    raise econ.GameError("wrong_password", "Wrong password.", key="wrong_password")
                 h.remove_password(conn, hid)              # Google only from now on
             # a company that already has a Google account changes to the new one (e.g. a new address)
             conn.execute("DELETE FROM auth_identities WHERE provider='google' AND hid=?", (hid,))
@@ -198,7 +199,7 @@ def install(api) -> None:
         row = conn.execute("SELECT hid FROM auth_identities WHERE provider='google' AND subject=?",
                            (str(claims["sub"]),)).fetchone()
         if not row:
-            raise econ.GameError("no_account", "No OpenRes company uses this Google account")
+            raise econ.GameError("no_account", "No OpenRes company uses this Google account", key="no_openres_company_uses_this_google_account")
         return h.delete_account(conn, row[0])
 
 
@@ -232,7 +233,7 @@ def verify_apple(token: str) -> dict:
     """The verified claims of an Apple identity token, or GameError."""
     import json
     import rsa
-    bad = econ.GameError("bad_token", "Sign in with Apple failed. Please try again.")
+    bad = econ.GameError("bad_token", "Sign in with Apple failed. Please try again.", key="sign_in_with_apple_failed_please_try_again")
     try:
         head_b, body_b, sig_b = token.split(".")
         header = json.loads(_b64u(head_b))
@@ -278,23 +279,50 @@ def install_apple(api) -> None:
                 if link_name:
                     hid2 = h.check_password_login(conn, link_name, form.get("link_password") or "")
                     if conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (hid2,)).fetchone():
-                        raise econ.GameError("already_linked", "This company already signs in with another account")
+                        raise econ.GameError("already_linked", "This company already signs in with another account", key="this_company_already_signs_in_with_another_account")
                     h.remove_password(conn, hid2)
                 elif name:
                     hid2 = h.create_company(conn, name)
                     created = True
                 else:
-                    raise econ.GameError("need_name", "Choose a name for your company")
+                    raise econ.GameError("need_name", "Choose a name for your company", key="choose_a_name_for_your_company")
                 conn.execute("INSERT INTO auth_identities(provider, subject, hid, email, created_at) "
                              "VALUES('apple',?,?,?,?)", (sub, hid2, email, econ.utcnow_iso()))
             ban = h.is_banned(hid2)
             if ban:
                 from . import moderation
-                raise econ.GameError("banned", moderation.ban_text(ban))
+                raise econ.GameError("banned", moderation.ban_text(ban), **moderation.ban_fields(ban))
             conn.execute("UPDATE players SET delete_at=NULL WHERE hID=?", (hid2,))
             p = conn.execute("SELECT company_name FROM players WHERE hID=?", (hid2,)).fetchone()
         store_proof.keep(conn, hid2, platform, verdict)
         return {"err": 0, "hID": hid2, "sid": h.make_sid(hid2), "created": created, "name": p[0] if p else ""}
+
+    @api.endpoint("/api/v1/appattest/challenge", auth=False)
+    def appattest_challenge(conn, hid, form):
+        """A challenge for App Attest (iPhone): used once, valid 5 minutes (owner 2026-11-14)."""
+        return {"err": 0, "challenge": app_attest.issue_challenge(conn, time.time())}
+
+    @api.endpoint("/api/v1/appattest/attest")
+    def appattest_attest(conn, hid, form):
+        """The app's attestation of its device key, for the signed-in company. The key is kept for the checks
+        that follow (assertions)."""
+        app_id = os.environ.get("APP_ATTEST_APP_ID", "").strip()
+        if not app_id:
+            raise econ.GameError("app_attest_off", "App Attest is not set up on this server.", key="app_attest_off")
+        challenge = app_attest.take_challenge(conn, (form.get("challenge") or "").strip(), time.time())
+        if challenge is None:
+            raise econ.GameError("bad_challenge", "Try again", key="try_again")
+        key_id = (form.get("key_id") or "").strip()
+        try:
+            att = base64.b64decode((form.get("attestation") or "").strip())
+            production = os.environ.get("APP_ATTEST_PRODUCTION", "on").strip().lower() != "off"
+            point = app_attest.verify_attestation(att, challenge, key_id, app_id, production)
+        except Exception:
+            raise econ.GameError("attest_failed", "This copy of the app could not be verified.",
+                                 key="app_attest_failed")
+        with econ.tx(conn):
+            app_attest.store_key(conn, hid, key_id, point, econ.utcnow_iso())
+        return {"err": 0}
 
     @api.endpoint("/api/v1/auth/unlink")
     def unlink(conn, hid, form):
@@ -302,14 +330,14 @@ def install_apple(api) -> None:
         linked account, or a password (owner 2026-11-11). Relinking afterwards is allowed."""
         provider = (form.get("provider") or "").strip()
         if provider not in ("google", "apple"):
-            raise econ.GameError("bad_input", "Unknown sign-in method")
+            raise econ.GameError("bad_input", "Unknown sign-in method", key="unknown_sign_in_method")
         with econ.tx(conn):
             rows = conn.execute("SELECT provider FROM auth_identities WHERE hid=?", (hid,)).fetchall()
             if provider not in [r[0] for r in rows]:
-                raise econ.GameError("not_linked", "This sign-in is not linked to your company")
+                raise econ.GameError("not_linked", "This sign-in is not linked to your company", key="this_sign_in_is_not_linked_to_your_company")
             has_password = conn.execute("SELECT 1 FROM player_auth WHERE hid=?", (hid,)).fetchone() is not None
             if len(rows) - 1 + (1 if has_password else 0) < 1:
-                raise econ.GameError("last_method", "Link another sign-in first; this is the only way in to your company.")
+                raise econ.GameError("last_method", "Link another sign-in first; this is the only way in to your company.", key="link_another_sign_in_first_this_is_the_only_way_in_to_your_c")
             conn.execute("DELETE FROM auth_identities WHERE hid=? AND provider=?", (hid, provider))
         return {"err": 0, "unlinked": provider}
 
@@ -323,10 +351,10 @@ def install_apple(api) -> None:
         with econ.tx(conn):
             if conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=?", (sub,)).fetchone()                     and not conn.execute("SELECT 1 FROM auth_identities WHERE provider='apple' AND subject=? AND hid=?",
                                          (sub, hid)).fetchone():
-                raise econ.GameError("apple_taken", "This Apple account already has a company")
+                raise econ.GameError("apple_taken", "This Apple account already has a company", key="this_apple_account_already_has_a_company")
             if not _has_method(conn, hid):                # the first link: the password is checked, then removed
                 if h.check_password_login(conn, name[0] if name else "", form.get("password") or "") != hid:
-                    raise econ.GameError("wrong_password", "Wrong password.")
+                    raise econ.GameError("wrong_password", "Wrong password.", key="wrong_password")
                 h.remove_password(conn, hid)
             # a company that already has an Apple account changes to the new one
             conn.execute("DELETE FROM auth_identities WHERE provider='apple' AND hid=?", (hid,))

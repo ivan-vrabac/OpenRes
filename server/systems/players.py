@@ -40,7 +40,7 @@ def pid_of(conn, hid: str) -> str:
 def hid_of(conn, pid: str) -> str:
     r = conn.execute("SELECT hid FROM player_public WHERE pid=?", ((pid or "").strip(),)).fetchone()
     if not r:
-        raise econ.GameError("no_player", "Player not found")
+        raise econ.GameError("no_player", "Player not found", key="player_not_found")
     return r[0]
 
 
@@ -53,7 +53,7 @@ def _rank(conn, value, sql) -> int:
 def public_profile(conn, h, viewer_hid: str, target_hid: str) -> dict:
     p = conn.execute("SELECT * FROM players WHERE hID=?", (target_hid,)).fetchone()
     if not p:
-        raise econ.GameError("no_player", "Player not found")
+        raise econ.GameError("no_player", "Player not found", key="player_not_found")
     import gamedata as g
     from . import company as co
     st = conn.execute("SELECT * FROM co_state WHERE hid=?", (target_hid,)).fetchone()

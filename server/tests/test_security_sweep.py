@@ -10,6 +10,7 @@ from helpers import call, client, new_player
 OPEN_ROUTES = {"/api/v1/auth/session", "/api/v1/auth/status", "/api/v1/auth/claim", "/api/v1/auth/proof_nonce",
                "/api/v1/legal", "/api/v1/contact",
                "/api/v1/auth/config", "/api/v1/auth/google", "/api/v1/auth/google/delete",
+               "/api/v1/appattest/challenge",   # a random nonce for the device key, asked before sign-in
                "/api/v1/mod/reports", "/api/v1/mod/act"}   # moderator password instead of a session   # shown / usable before sign-in
 
 

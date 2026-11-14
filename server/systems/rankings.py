@@ -3,10 +3,9 @@
   overall    company value x activity. Value = credits + Central Storage at prices + what was invested, less the
              start credits (a new company starts at 0),
              for good (Campus, plants, storage, hexes, education: the players.xp column counts exactly
-             those credits). Activity = share of days played (the last 30 days), so a company that
-             stops playing slides down, and at score 0 it is hidden from every board.
-  campus     Campus level, then score (the overall points, activity already in them), then activity, then the older
-             company (owner 2026-11-13). Score 0 is hidden.
+             those credits). Activity = share of days played (the last 100 days), so a company that
+             stops playing slides down instead of staying on top for ever.
+  campus     Campus level; at the same level the more active company first, then the older one.
   hexes      hexes held now (leases run out when a company stops renewing, so it stays current).
   countries  the overall scores of every company of a country added up.
   tantalum   Tantalum-180m put into dark matter research (the endgame).
@@ -32,7 +31,7 @@ from . import production
 CACHE_S = 300
 MAX_ROWS = 100_000      # computed boards are cached in full and paged
 TOP = 100               # owner 2026-11-06: every board shows its top 100, no pages, and your own row
-ACTIVITY_DAYS = 30      # owner 2026-11-13: activity over the last 30 days (was 100)
+ACTIVITY_DAYS = 100
 
 
 class _Cache:
@@ -107,7 +106,7 @@ def activity_of(conn) -> dict:
     out = {}
     for hid, created in conn.execute("SELECT hID, created_at FROM players"):
         try:
-            age = max(1, (now - datetime.datetime.fromisoformat(created)).days + 1)   # the creation day counts
+            age = max(1, (now - datetime.datetime.fromisoformat(created)).days)
         except (TypeError, ValueError):
             age = 1
         out[hid] = min(1.0, act_all.get(hid, 0) / age if age < ACTIVITY_DAYS else act_100.get(hid, 0) / ACTIVITY_DAYS)
@@ -142,24 +141,19 @@ def _overall(conn):
     vals = company_values(conn)
     rows = [(round(v * act.get(hid, 0)), round(act.get(hid, 0) * 100), hid, round(v), cc or "")
             for hid, cc in conn.execute("SELECT hID, country_code FROM players") for v in (vals.get(hid, 0),)]
-    rows = [r for r in rows if r[0] > 0]          # owner 2026-11-13: score 0 is hidden from every board
     rows.sort(key=lambda x: -x[0])
     return rows
 
 
 def campus_rows(conn):
-    """(level, activity %, hid, level), best first. Owner 2026-11-13: Campus level, then score (the overall points,
-    which already include activity), then activity, then the older company. Score 0 is hidden."""
-    score = {r[2]: (r[0], r[1]) for r in overall_rows(conn)}
-    rows = []
-    for hid, lvl, created in conn.execute("SELECT c.hid, c.campus_level, p.created_at FROM co_state c "
-                                          "JOIN players p ON p.hID=c.hid WHERE c.campus_level > 0"):
-        if hid not in score:
-            continue
-        pts, act_pct = score[hid]
-        rows.append((lvl, pts, act_pct, hid, created or ""))
-    rows.sort(key=lambda x: (-x[0], -x[1], -x[2], x[4]))
-    return [(r[0], r[2], r[3], r[0]) for r in rows]
+    """(score, activity %, hid, campus level), best first. Owner 2026-11-06: the level decides; activity only
+    orders companies at the same level, then the older company first. The score is the level."""
+    act = activity_of(conn)
+    rows = [(lvl, round(act.get(hid, 0) * 100), hid, lvl, created or "")
+            for hid, lvl, created in conn.execute("SELECT c.hid, c.campus_level, p.created_at FROM co_state c "
+                                                  "JOIN players p ON p.hID=c.hid WHERE c.campus_level > 0")]
+    rows.sort(key=lambda x: (-x[3], -act.get(x[2], 0), x[4]))
+    return [r[:4] for r in rows]
 
 
 # The hex boards add up in the database per (company, operation, item) on idx_co_hexes_agg: a hex's output is
@@ -359,10 +353,10 @@ def install(api) -> None:
                     "rows": with_me(conn, hid, [{"rank": n, **rf[r[2]], "perHour": r[0], "count": r[1],
                               "country": cc.get(r[2], ""), "isMe": r[2] == hid} for n, r in part], meta, perHour=0, count=0)}
         if kind not in options:
-            raise econ.GameError("bad_input", "Choose raw materials or products")
+            raise econ.GameError("bad_input", "Choose raw materials or products", key="choose_raw_materials_or_products")
         item = (form.get("item") or options[kind][0]).strip()
         if item not in options[kind]:
-            raise econ.GameError("bad_input", "Choose an item from the list")
+            raise econ.GameError("bad_input", "Choose an item from the list", key="choose_an_item_from_the_list")
         rows = _cached(f"{kind}:{item}", lambda: (raw_rows if kind == "raw" else product_rows)(conn, item))
         part, meta = page_of(conn, hid, form, rows, lambda r: r[2])
         rf = refs(conn, [r[2] for _, r in part], hid)

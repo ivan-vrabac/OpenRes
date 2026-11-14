@@ -31,37 +31,37 @@ def _need(sid, key):
 
 def test_needs_open_one_by_one_and_cost_grows_with_the_campus():
     levels = {n: g.supply_level(n) for n in g.SUPPLY_NEEDS}
-    assert levels == {"food": 5, "drinks": 9, "furniture": 12, "clothing": 16, "technology": 24}
+    assert levels == {"food": 8, "drinks": 9, "furniture": 12, "clothing": 16, "technology": 24}
     assert abs(g.SUPPLY_BONUS * len(g.SUPPLY_NEEDS) - 0.10) < 1e-9
     values = [g.supply_bar_value(lv) for lv in range(1, 51)]
     assert values == sorted(values) and values[0] == values[4] == g.SUPPLY_BASE and values[5] > values[4]
-    assert g.supply_bonus(1.0) == g.supply_bonus(0.5) == g.SUPPLY_BONUS            # the whole bonus down to half
-    assert abs(g.supply_bonus(0.25) - g.SUPPLY_BONUS / 2) < 1e-9 and g.supply_bonus(0) == 0
+    assert g.supply_bonus(1.0) == g.supply_bonus(0.01) == g.SUPPLY_BONUS     # the whole bonus while any time is left
+    assert g.supply_bonus(0) == 0                                                  # nothing once it is empty
 
 
 def test_supplying_fills_a_bar_never_past_full_and_boosts_output():
     hid, sid = setup_hq("spa", at=(47.10, 16.30))
-    campus_level(hid, 5)
+    campus_level(hid, 8)                # food opens at Campus 8 now that the fish products are gone from it
     s, food = _need(sid, "food")
     assert s["bonus"] == 0 and food["open"] and not _need(sid, "drinks")[1]["open"]
-    assert [n["from"] for n in s["needs"]] == [5, 9, 12, 16, 24]
-    fish = [x for x in food["goods"] if x["item"] == "fish_products"][0]
-    assert fish["full"] * g.PRICES["fish_products"] >= g.supply_bar_value(5)
-    assert call(GIVE, sid, need="food", item="fish_products", qty=10)["code"] == "stock"
+    assert [n["from"] for n in s["needs"]] == [8, 9, 12, 16, 24]
+    fish = [x for x in food["goods"] if x["item"] == "meals"][0]
+    assert fish["full"] * g.PRICES["meals"] >= g.supply_bar_value(8)
+    assert call(GIVE, sid, need="food", item="meals", qty=10)["code"] == "stock"
     assert call(GIVE, sid, need="drinks", item="juice", qty=10)["code"] == "locked"
     assert call(GIVE, sid, need="food", item="juice", qty=10)["code"] == "bad_input"
-    put(hid, "fish_products", fish["full"] * 3)
+    put(hid, "meals", fish["full"] * 3)
     half = fish["full"] // 4
-    r = call(GIVE, sid, need="food", item="fish_products", qty=half)
+    r = call(GIVE, sid, need="food", item="meals", qty=half)
     assert r["err"] == 0 and r["used"] == half
     s, food = _need(sid, "food")
-    assert 0.24 < food["fill"] <= 0.26 and abs(food["bonus"] - g.SUPPLY_BONUS / 2) < 0.002
-    r = call(GIVE, sid, need="food", item="fish_products", qty=fish["full"] * 2)         # far too much: only what fits
+    assert 0.24 < food["fill"] <= 0.26 and food["bonus"] == g.SUPPLY_BONUS      # binary: full while any time is left
+    r = call(GIVE, sid, need="food", item="meals", qty=fish["full"] * 2)         # far too much: only what fits
     assert r["err"] == 0 and r["used"] <= fish["full"] - half + 1
-    assert _stock(hid, "fish_products") == fish["full"] * 3 - half - r["used"]
+    assert _stock(hid, "meals") == fish["full"] * 3 - half - r["used"]
     s, food = _need(sid, "food")
     assert food["fill"] == 1.0 and abs(s["bonus"] - g.SUPPLY_BONUS) < 1e-9
-    assert call(GIVE, sid, need="food", item="fish_products", qty=1)["code"] == "full"
+    assert call(GIVE, sid, need="food", item="meals", qty=1)["code"] == "full"
     with main.get_db() as conn:
         row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
         assert abs(co.output_factor(conn, hid, row, co.utcnow()) - (1 + g.SUPPLY_BONUS)) < 1e-9
@@ -77,7 +77,7 @@ def test_a_bar_drains_over_thirty_days_and_can_always_be_topped_up():
     assert 0.59 < d["fill"] < 0.61 and d["bonus"] == g.SUPPLY_BONUS and 17 < d["daysLeft"] < 19
     _age(hid, 12)                                                    # 24 days: a fifth left
     s, d = _need(sid, "drinks")
-    assert 0.19 < d["fill"] < 0.21 and 0 < d["bonus"] < g.SUPPLY_BONUS
+    assert 0.19 < d["fill"] < 0.21 and d["bonus"] == g.SUPPLY_BONUS      # still full while any time is left
     assert call(GIVE, sid, need="drinks", item="juice", qty=10 ** 6)["err"] == 0
     assert _need(sid, "drinks")[1]["fill"] == 1.0
     _age(hid, 45)

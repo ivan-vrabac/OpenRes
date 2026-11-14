@@ -106,19 +106,26 @@ def _b64u(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+_REFUSAL_KEYS = {
+    "Sign-in needs the OpenRes app from Google Play on a real device.": "sign_in_needs_play_device",
+    "Sign-in needs the OpenRes app from the App Store.": "sign_in_needs_app_store",
+    "Sign-in needs the OpenRes app from Google Play or the App Store.": "sign_in_needs_play_or_app_store",
+}
+
+
 def _refuse(text: str) -> econ.GameError:
-    return econ.GameError("not_store_app", text)
+    return econ.GameError("not_store_app", text, key=_REFUSAL_KEYS.get(text, "not_store_app"))
 
 
 def check_play(conn, token: str, nonce: str) -> dict:
     if not _take_nonce(conn, nonce):
-        raise econ.GameError("bad_nonce", "Try again")
+        raise econ.GameError("bad_nonce", "Try again", key="try_again")
     if not integrity.configured():
-        raise econ.GameError("store_unavailable", "Sign-in with Google is not available right now.")
+        raise econ.GameError("store_unavailable", "Sign-in with Google is not available right now.", key="sign_in_with_google_is_not_available_right_now")
     try:
         payload = integrity.decode(token)
     except Exception:
-        raise econ.GameError("store_unavailable", "Could not check the app with Google Play. Try again later.")
+        raise econ.GameError("store_unavailable", "Could not check the app with Google Play. Try again later.", key="could_not_check_the_app_with_google_play_try_again_later")
     problems, verdict = integrity.evaluate(payload, nonce, time.time() * 1000)
     if problems:
         print(f"store proof (android) refused: {', '.join(problems)}", flush=True)

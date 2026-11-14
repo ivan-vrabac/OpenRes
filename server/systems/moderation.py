@@ -116,6 +116,14 @@ def active_ban(conn, hid, kind="full") -> dict | None:
     return {"kind": "full", "until": r[0], "reason": r[1]} if r else None
 
 
+def ban_fields(b) -> dict:
+    """{"key", "params"} for ban_text (T3). The reason is appended by the app when it is there."""
+    reason = b.get("reason") or ""
+    if not b["until"]:
+        return {"key": "banned_for_good", "params": {"reason": reason}}
+    return {"key": "banned_until", "params": {"until": b["until"][:16].replace("T", " ") + " UTC", "reason": reason}}
+
+
 def ban_text(b) -> str:
     when = "for good" if not b["until"] else "until " + b["until"][:16].replace("T", " ") + " UTC"
     return f"This company is banned {when}." + (f" Reason: {b['reason']}" if b.get("reason") else "")
@@ -219,7 +227,7 @@ def install(api) -> None:
         """The app's hashed device ID (multi-account detection, owner 2026-10-25)."""
         d = (form.get("device") or "").strip().lower()
         if not re.fullmatch(r"[0-9a-f]{64}", d):
-            raise econ.GameError("bad_input", "Invalid device")
+            raise econ.GameError("bad_input", "Invalid device", key="invalid_device")
         now = econ.utcnow_iso()
         with econ.tx(conn):
             conn.execute("INSERT INTO player_devices(hid, device, first_seen, last_seen) VALUES(?,?,?,?) "
@@ -231,7 +239,7 @@ def install(api) -> None:
         """The app saw a fake (mock) GPS position (owner 2026-11-06). Kept for moderators, nothing else happens."""
         kind = form.get("kind") or ""
         if kind != "mock_gps":
-            raise econ.GameError("bad_input", "Invalid signal")
+            raise econ.GameError("bad_input", "Invalid signal", key="invalid_signal")
         try:
             lat, lng = float(form.get("lat")), float(form.get("lng"))
             if not (math.isfinite(lat) and math.isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180):
@@ -248,13 +256,13 @@ def install(api) -> None:
         kind = form.get("kind", "")
         reason = form.get("reason", "other")
         if kind != "player" or reason not in REASONS:
-            raise econ.GameError("bad_input", "Invalid report")
+            raise econ.GameError("bad_input", "Invalid report", key="invalid_report")
         note = (form.get("note") or "").strip()[:500]
         target = social.hid_of(conn, form.get("pid"))
         if not target:
-            raise econ.GameError("not_found", "Player not found")
+            raise econ.GameError("not_found", "Player not found", key="player_not_found")
         if target == hid:
-            raise econ.GameError("bad_input", "You can't report yourself")
+            raise econ.GameError("bad_input", "You can't report yourself", key="you_can_t_report_yourself")
         with econ.tx(conn):
             conn.execute("INSERT OR IGNORE INTO reports(ts, reporter_hid, target_hid, kind, reason, note) "
                          "VALUES(?,?,?,?,?,?)", (econ.utcnow_iso(), hid, target, kind, reason, note))
@@ -266,8 +274,8 @@ def install(api) -> None:
         def wrapped(conn, hid, form):
             if not _mod_ok(form):
                 if not _mod_fail.allow("mod"):
-                    raise econ.GameError("rate_limited", "Too many attempts. Try again later.")
-                raise econ.GameError("auth", "Wrong moderator password")
+                    raise econ.GameError("rate_limited", "Too many attempts. Try again later.", key="too_many_attempts_try_again_later")
+                raise econ.GameError("auth", "Wrong moderator password", key="wrong_moderator_password")
             return fn(conn, form)
         wrapped.__name__ = fn.__name__
         return wrapped
@@ -357,7 +365,7 @@ def install(api) -> None:
         """Everything about one company (pid) for an investigation."""
         hid_ = social.hid_of(conn, form.get("pid"))
         if not hid_:
-            raise econ.GameError("not_found", "Company not found")
+            raise econ.GameError("not_found", "Company not found", key="company_not_found")
         p = conn.execute("SELECT * FROM players WHERE hID=?", (hid_,)).fetchone()
         keys = p.keys()
         st = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid_,)).fetchone()
@@ -417,10 +425,10 @@ def install(api) -> None:
                 new = (form.get("name") or "").strip()
                 problem = names.name_problem(new)
                 if problem:
-                    raise econ.GameError("invalid_name", problem)
+                    raise econ.GameError("invalid_name", problem, **names.problem_fields(problem))
                 if conn.execute("SELECT 1 FROM players WHERE lower(company_name)=? AND hID<>?",
                                 (h.norm_name(new), target)).fetchone():
-                    raise econ.GameError("name_taken", "That company name is taken")
+                    raise econ.GameError("name_taken", "That company name is taken", key="that_company_name_is_taken")
                 old = name_of(conn, target)
                 conn.execute("UPDATE players SET company_name=? WHERE hID=?", (new, target))
                 h.add_proto(conn, target, "rename", {"from": old, "to": new, "cost": 0})
@@ -436,7 +444,7 @@ def install(api) -> None:
             elif action == "wipe" and target:
                 # banned for good and the whole game removed; the company name typed again confirms it
                 if (form.get("confirm") or "") != name_of(conn, target):
-                    raise econ.GameError("bad_input", "Type the company name to confirm")
+                    raise econ.GameError("bad_input", "Type the company name to confirm", key="type_the_company_name_to_confirm")
                 set_ban(conn, target, "full", None, reason or "cheating")
                 n = wipe_game(conn, target)
                 conn.execute("UPDATE cheat_signals SET reviewed=1 WHERE hid=?", (target,))
@@ -444,7 +452,7 @@ def install(api) -> None:
             elif action == "retention":
                 key = form.get("key") or ""
                 if key not in RETENTION_LIMITS:
-                    raise econ.GameError("bad_input", "Unknown setting")
+                    raise econ.GameError("bad_input", "Unknown setting", key="unknown_setting")
                 try:
                     days = int(form.get("days") or 0)
                 except ValueError:
@@ -452,12 +460,12 @@ def install(api) -> None:
                 most = RETENTION_LIMITS[key][2]
                 if not RETENTION_MIN <= days <= most:
                     raise econ.GameError("bad_input", f"Between {RETENTION_MIN} and {most} days "
-                                                      "(longer needs a new privacy policy)")
+                                                      "(longer needs a new privacy policy)", key="retention_days_range", params={"min": RETENTION_MIN, "max": most})
                 conn.execute("INSERT INTO mod_settings(key, value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET "
                              "value=excluded.value", (f"retention.{key}", str(days)))
                 reason = f"{RETENTION_LIMITS[key][0]}: {days} days"
             elif action != "dismiss":
-                raise econ.GameError("bad_input", "Unknown action")
+                raise econ.GameError("bad_input", "Unknown action", key="unknown_action")
             if r and action != "report_reopen":
                 status = "dismissed" if action == "dismiss" else "actioned"
                 conn.execute("UPDATE reports SET status=?, action=?, handled_at=? WHERE id=? AND status='open'",

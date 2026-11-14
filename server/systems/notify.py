@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+
+from . import notify_text
 import os
 import threading
 import time
@@ -96,19 +98,18 @@ def due(conn, now) -> list:
     out = []
     for r in conn.execute("SELECT id, hid, to_step FROM co_education WHERE finish_at<=? AND finish_at>?", (nowi, day_ago)):
         name = g.EDUCATION.get(r["to_step"], ("education",))[0]
-        out.append((f"edu:{r['id']}", r["hid"], "education_done", "Supervisor trained",
-                    f"A supervisor finished the {name}. Appoint them on your best hex."))
+        out.append((f"edu:{r['id']}", r["hid"], "education_done", "notifSupervisorTrainedTitle",
+                    "notifSupervisorTrainedBody", {"education_id": r["to_step"]}))
     soon = (now + datetime.timedelta(days=LEASE_WARN_DAYS)).isoformat()
     for hid, n in conn.execute("SELECT hid, COUNT(*) FROM co_hexes WHERE op!='campus' AND lease_until>? AND lease_until<=? "
                                "GROUP BY hid", (nowi, soon)):
-        out.append((f"lease:{hid}:{today}", hid, "lease_ending", "Leases ending soon",
-                    f"{n} hex lease{'s end' if n > 1 else ' ends'} within {LEASE_WARN_DAYS} days. "
-                    "Renew in Hexes to keep them."))
+        out.append((f"lease:{hid}:{today}", hid, "lease_ending", "notifLeasesEndingTitle",
+                    "notifLeasesEndingBody", {"count": n}))
     for r in conn.execute("SELECT hid, started_at FROM co_moves"):
         arrived = co.parse(r["started_at"]) + datetime.timedelta(hours=g.MOVE_HOURS)
         if now - datetime.timedelta(days=1) < arrived <= now:
-            out.append((f"move:{r['hid']}:{r['started_at']}", r["hid"], "campus_arrived", "Your Campus has moved",
-                        "It's at its new place and your plants are running again."))
+            out.append((f"move:{r['hid']}:{r['started_at']}", r["hid"], "campus_arrived", "notifCampusMovedTitle",
+                        "notifCampusMovedBody", {}))
     levels = dict(conn.execute("SELECT hid, storage_level FROM co_state"))
     high = dict(conn.execute("SELECT hid, threshold FROM notif_kinds WHERE kind='storage_high' AND threshold IS NOT NULL"))
     for hid, used in conn.execute("SELECT hid, SUM(CASE item WHEN 'electricity' THEN qty / 1000.0 WHEN 'ta180m' THEN 0 "
@@ -117,11 +118,11 @@ def due(conn, now) -> list:
             continue
         cap = g.storage_capacity(levels[hid])
         if used >= cap - 0.5:
-            out.append((f"full:{hid}:{today}", hid, "storage_full", "Central Storage is full",
-                        "Your hexes and plants have stopped. Sell something or upgrade it."))
+            out.append((f"full:{hid}:{today}", hid, "storage_full", "notifStorageFullTitle",
+                        "notifStorageFullBody", {}))
         elif used >= cap * high.get(hid, STORAGE_HIGH_DEFAULT) / 100:
-            out.append((f"high:{hid}:{today}", hid, "storage_high", "Central Storage is filling up",
-                        f"It's {int(used * 100 / cap)} % full. Sell something or upgrade it soon."))
+            out.append((f"high:{hid}:{today}", hid, "storage_high", "notifStorageHighTitle",
+                        "notifStorageHighBody", {"percent": int(used * 100 / cap)}))
     return out
 
 
@@ -221,11 +222,12 @@ def install(api) -> None:
         """Send what the clock brought (each once). Returns how many were new."""
         now = now or econ.utcnow()
         sent = 0
-        for key, hid, kind, title, body in due(conn, now):
+        for key, hid, kind, tkey, bkey, params in due(conn, now):
             with econ.tx(conn):
                 if conn.execute("INSERT OR IGNORE INTO notif_once(key, ts) VALUES(?,?)", (key, now.isoformat())).rowcount != 1:
                     continue
-            notify(hid, kind, title, body, tag=kind, conn=conn)
+            lang = notify_text.lang_of(conn, hid)
+            notify(hid, kind, notify_text.render(lang, tkey), notify_text.render(lang, bkey, **params), tag=kind, conn=conn)
             sent += 1
         with econ.tx(conn):
             conn.execute("DELETE FROM notif_once WHERE ts < ?",
@@ -304,11 +306,11 @@ def install(api) -> None:
     def set_pref(conn, hid, form):
         kind = (form.get("kind") or "").strip()
         if kind not in KINDS:
-            raise econ.GameError("bad_input", "Unknown notification")
+            raise econ.GameError("bad_input", "Unknown notification", key="unknown_notification")
         enabled = 1 if form.get("enabled", "1") in ("1", "true") else 0
         mx = int_arg(form, "maxPerDay", KINDS[kind][1], 0, 1000)
         if mx not in CHOICES:
-            raise econ.GameError("bad_input", "Choose one of the offered limits")
+            raise econ.GameError("bad_input", "Choose one of the offered limits", key="choose_one_of_the_offered_limits")
         with econ.tx(conn):
             conn.execute("INSERT INTO notif_kinds(hid, kind, enabled, max_day) VALUES(?,?,?,?) ON CONFLICT(hid, kind) "
                          "DO UPDATE SET enabled=excluded.enabled, max_day=excluded.max_day", (hid, kind, enabled, mx))
@@ -319,7 +321,7 @@ def install(api) -> None:
         """How full Central Storage has to be for storage_high (% of the total)."""
         pct = int_arg(form, "percent", STORAGE_HIGH_DEFAULT, 0, 100)
         if pct not in STORAGE_HIGH_CHOICES:
-            raise econ.GameError("bad_input", "Choose one of the offered levels")
+            raise econ.GameError("bad_input", "Choose one of the offered levels", key="choose_one_of_the_offered_levels")
         on, mx = prefs(conn, hid)["storage_high"]
         with econ.tx(conn):
             conn.execute("INSERT INTO notif_kinds(hid, kind, enabled, max_day, threshold) VALUES(?,?,?,?,?) "

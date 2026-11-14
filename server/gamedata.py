@@ -51,8 +51,7 @@ OPERATIONS = {
     }, None),
     # owner 2026-11-10: sea fish come from the fish farm, so every player can have them, wherever they live.
     # There is no fishing port (owner 2026-11-11: it was never buildable and would only serve players by the sea).
-    "fish_farm": ("Fish farm", "any", {"carp": (2, 40), "trout": (2, 30), "sardines": (2, 60), "cod": (3, 30),
-                                       "tuna": (3, 20)}, None),
+    "fish_farm": ("Fish farm", "any", {"carp": (2, 40), "trout": (2, 30), "sardines": (2, 60)}, None),
     "solar_farm": ("Solar farm", "any", {"electricity": (2, None)}, None),
     "wind_farm": ("Wind farm", "any", {"electricity": (2, None)}, None),
 }
@@ -67,8 +66,8 @@ ITEM_NAMES = {
     "wood": "Wood", "wheat": "Wheat", "potatoes": "Potatoes", "corn": "Corn", "tomatoes": "Tomatoes",
     "sugar_beet": "Sugar beet", "apples": "Apples", "grapes": "Grapes", "cotton": "Cotton",
     "milk": "Milk", "eggs": "Eggs", "wool": "Wool", "honey": "Honey", "beef": "Beef", "pork": "Pork",
-    "chicken": "Chicken", "carp": "Carp", "trout": "Trout", "sardines": "Sardines", "cod": "Cod",
-    "tuna": "Tuna", "electricity": "Electricity", "smoked_fish": "Smoked fish",
+    "chicken": "Chicken", "carp": "Carp", "trout": "Trout", "sardines": "Sardines",
+    "electricity": "Electricity",
     "lumber": "Lumber", "wood_pellets": "Wood pellets", "paper": "Paper", "books": "Books",
     "furniture": "Furniture", "bricks": "Bricks", "cement": "Cement", "concrete": "Concrete", "glass": "Glass",
     "steel": "Steel", "aluminium": "Aluminium", "copper_wire": "Copper wire", "plastics": "Plastics",
@@ -120,9 +119,6 @@ FACTORIES = {
         ({"carp": 10}, ("fish_products", 8), 1, 5),
         ({"trout": 8}, ("fish_products", 8), 1, 5),
         ({"sardines": 15}, ("fish_products", 8), 1, 5),
-        # the premium fish product: only from the tier-3 fish, smoked over wood
-        ({"cod": 3, "wood": 5}, ("smoked_fish", 4), 1, 10),
-        ({"tuna": 2, "wood": 5}, ("smoked_fish", 4), 1, 10),
     ]),
     "grocery_packing": ("Grocery packing", 8, 0.35, [({"potatoes": 10, "tomatoes": 10, "apples": 5}, ("grocery_packs", 5), 1, 5)]),
     "juice_plant": ("Juice plant", 9, 0.35, [({"apples": 10}, ("juice", 8), 1, 10), ({"grapes": 10}, ("juice", 8), 1, 10)]),
@@ -479,7 +475,7 @@ def quest_books(campus_level: int) -> int:
 # "the quantity required should increase, not just the reward"): an order is worth a few hours of what an active
 # company of that level earns, and pays 10 to 50 % over the goods' system price.
 DELIVERY_ITEMS = ("fish_products", "grocery_packs", "juice", "furniture", "meals", "clothing", "sweets",
-                  "smoked_fish", "phones", "laptops", "medical_devices")
+                  "phones", "laptops", "medical_devices")
 DELIVERY_SLOTS = 3          # open orders per company
 DELIVERY_DAYS = 7           # an order waits this long
 DELIVERY_INCOME_HOURS = 3   # an order's goods are worth this many hours of typical_income() at the Campus level
@@ -529,7 +525,7 @@ def delivery_order(item: str, campus_level: int, roll: float = 0.5) -> dict:
 # level its first goods can be made at, so every new one is a new +2 %.
 # need -> (name, goods that fill it)
 SUPPLY_NEEDS = {
-    "food": ("Food", ("meals", "grocery_packs", "fish_products", "smoked_fish")),
+    "food": ("Food", ("meals", "grocery_packs")),   # owner 2026-11-13: fish products and smoked fish are meals inputs, not supplies
     "drinks": ("Drinks and treats", ("juice", "sweets")),
     "furniture": ("Furniture", ("furniture",)),
     "clothing": ("Clothing", ("clothing",)),
@@ -557,8 +553,9 @@ def supply_bar_value(campus_level: int) -> int:
 
 
 def supply_bonus(fill: float) -> float:
-    """The output bonus of one need whose bar is `fill` (0..1) full."""
-    return SUPPLY_BONUS * max(0.0, min(1.0, fill / SUPPLY_FULL_ABOVE))
+    """The output bonus of one need: the whole bonus while its bar has any time left, nothing once it is empty
+    (owner 2026-11-13: binary, as long as there is any supply the staff are more efficient)."""
+    return SUPPLY_BONUS if fill > 0 else 0.0
 
 
 def streak_materials(day: int, campus_level: int = 1) -> dict:

@@ -9,6 +9,7 @@ the result like the legacy endpoints (zlib JSON).
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sqlite3
 import threading
@@ -18,6 +19,9 @@ import weakref
 
 import anyio
 from fastapi import Request
+
+from auth import session_due_renewal as _session_due
+from . import app_attest
 
 import procs
 import reqstats
@@ -148,7 +152,21 @@ class Api:
                                 integrity.refuse_locked(conn, hid, path)
                             if path in integrity.GUARDED:
                                 integrity.require(conn, hid)
+                            if hid and app_attest.unsigned_refused(conn, hid, path, form)                                     and os.environ.get("APP_ATTEST_ENFORCE", "off").strip().lower() == "on":
+                                logging.getLogger("appattest").warning("unsigned refused: %s", path)
+                                raise econ.GameError("assertion", "Please sign in again.", key="please_sign_in_again")
+                            if hid and "assertion" in form:           # the iPhone's signed request (owner 2026-11-14)
+                                signed_ok = app_attest.check_request(conn, hid, path, form,
+                                                                     os.environ.get("APP_ATTEST_APP_ID", "").strip())
+                                if not signed_ok:
+                                    logging.getLogger("appattest").warning("signature refused: %s", path)
+                                    if os.environ.get("APP_ATTEST_ENFORCE", "off").strip().lower() == "on":
+                                        raise econ.GameError("assertion", "This copy of the app could not be verified.",
+                                                             key="app_attest_failed")
                             out = fn(conn, hid, form)
+                            if hid and path == "/api/v3/me" and form.get("lang"):
+                                from . import notify_text
+                                notify_text.set_lang(conn, hid, form.get("lang", ""))   # the player's language (owner 2026-11-14)
                             if conn.in_transaction:
                                 conn.commit()
                             return out
@@ -164,7 +182,11 @@ class Api:
                                 except Exception:
                                     pass
                             return e.resp()
-                return await anyio.to_thread.run_sync(work, limiter=_db_limiter())
+                out = await anyio.to_thread.run_sync(work, limiter=_db_limiter())
+                # sliding window (owner 2026-11-14): an older session gets a fresh one with a good answer
+                if hid and isinstance(out, dict) and not out.get("err") and _session_due(form.get("sid", "")):
+                    out["sid"] = h.make_sid(hid)
+                return out
             handler.__name__ = fn.__name__
             self.app.add_api_route(path, handler, methods=["POST"])
             return fn

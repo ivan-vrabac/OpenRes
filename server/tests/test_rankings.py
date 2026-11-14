@@ -56,7 +56,6 @@ def test_country_filter_recounts_ranks_and_pages():
         with main.get_db() as conn:
             conn.execute("UPDATE players SET country_code=?, xp=? WHERE hID=?", ("qx" if i != 1 else "yy", 10**9 - i, hid))
             conn.commit()
-        _active(hid, 1)                     # score 0 is hidden (owner 2026-11-13): these companies play
         ids.append((hid, sid))
     rankings._cache.clear()
     r = call("/api/v1/rank/players", ids[2][1], country=1)
@@ -106,8 +105,7 @@ def test_overall_is_value_times_activity():
     import gamedata as g
     from systems import company as co
     v1, v2 = round(1_000_000 + 1000 * g.PRICES["wood"]) - co.START_CREDITS, 5_000_000 - co.START_CREDITS
-    # the company is 11 days old (the creation day counts): 10 active days of 11, and 1 of 11 for the one that stopped
-    assert rows["rkv1"]["score"] == round(v1 * 10 / 11) and rows["rkv2"]["score"] == round(v2 * 1 / 11)
+    assert rows["rkv1"]["score"] == v1 and rows["rkv2"]["score"] == round(v2 * 0.1)
     assert "activity" not in rows["rkv1"] and "value" not in rows["rkv1"]    # hidden from players (owner 2026-11-06)
     assert rows["rkv1"]["rank"] < rows["rkv2"]["rank"]
 
@@ -188,7 +186,7 @@ def test_a_new_company_starts_at_zero():
 def test_boards_show_the_top_100_and_your_own_row():
     """Owner 2026-11-06: no pages; the top 100 and, further down, your own row with the gap to the one above."""
     from systems import company as co
-    me, sid, _ = new_player("rktop", credits=co.START_CREDITS + 1000)     # score 0 is hidden, so it needs some value
+    me, sid, _ = new_player("rktop", credits=co.START_CREDITS + 1)
     with main.get_db() as conn:
         for i in range(105):
             h = f"rktop-fill-{i}"

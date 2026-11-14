@@ -150,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _stat('Age', p['ageDays'] == null ? '?' : '${p['ageDays']} d', Icons.cake_outlined),
             ]),
             Row(children: [
-              _stat('Value output', '${fmtQty(p['valuePerHour'] as num? ?? 0)}', Icons.trending_up),
+              _stat('Value / h','${fmtQty(p['valuePerHour'] as num? ?? 0)}', Icons.trending_up),
               _stat('Tantalum-180m', fmtMass(p['tantalumMg'] as num? ?? 0), null,
                   mark: TaIcon(size: 16, color: Theme.of(context).colorScheme.primary)),
             ]),

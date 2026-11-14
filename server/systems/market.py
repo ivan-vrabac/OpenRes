@@ -177,9 +177,9 @@ def install(api) -> None:
     def item_arg(form) -> str:
         item = (form.get("item") or "").strip()
         if item not in g.ITEM_NAMES:
-            raise econ.GameError("bad_input", "Unknown item")
+            raise econ.GameError("bad_input", "Unknown item", key="unknown_item")
         if not tradable(item):
-            raise econ.GameError("restricted", f"{g.ITEM_NAMES[item]} can't be traded on the market")
+            raise econ.GameError("restricted", f"{g.ITEM_NAMES[item]} can't be traded on the market", key="item_not_tradable", params={"item": item})
         return item
 
     def expire(conn) -> int:
@@ -215,8 +215,11 @@ def install(api) -> None:
     def send(later) -> None:
         """Notifications of a sale, once it is committed: a sale that rolls back tells nobody anything."""
         if getattr(h, "notify", None):
-            for n in later:
-                h.notify(*n)
+            from . import notify_text
+            for hid, kind, tkey, bkey, params in later:
+                with h.get_db() as c:
+                    lang = notify_text.lang_of(c, hid)
+                h.notify(hid, kind, notify_text.render(lang, tkey), notify_text.render(lang, bkey, **params))
 
     def fill(conn, o, seller_hid: str, qty: float, later: list) -> dict:
         """The seller (taker) sells qty into resting buy order o at its price and pays the sales tax."""
@@ -234,8 +237,8 @@ def install(api) -> None:
         if new_open <= 1e-6:
             econ.credit(conn, o["hid"], max(0, round(new_escrow)), "market_escrow_rest", o["id"])
             conn.execute("UPDATE market_orders SET qty_open=0, escrow=0, status='filled' WHERE id=?", (o["id"],))
-            later.append((o["hid"], "order_filled", "Buy order filled",
-                          f"You bought {int(o['qty_total']):,} {g.ITEM_NAMES[o['item']].lower()}. It's in Central Storage."))
+            later.append((o["hid"], "order_filled", "notifBuyOrderFilledTitle", "notifBuyOrderFilledBody",
+                          {"quantity": f"{int(o['qty_total']):,}", "item_key": o["item"]}))
         else:
             conn.execute("UPDATE market_orders SET qty_open=?, escrow=? WHERE id=?", (new_open, new_escrow, o["id"]))
         record(conn, "player", o["item"], qty, o["price"], o["hid"], seller_hid, tax + sales_tax, buy_order=o["id"],
@@ -252,18 +255,18 @@ def install(api) -> None:
     def qty_arg(form) -> int:
         qty = int_arg(form, "qty", None, 0, int(MAX_QTY))     # whole units only
         if qty <= 0:
-            raise econ.GameError("bad_input", "Quantity must be positive")
+            raise econ.GameError("bad_input", "Quantity must be positive", key="quantity_must_be_positive")
         return qty
 
     def check_bid(conn, hid, item, price):
         top = conn.execute("SELECT price FROM market_orders WHERE item=? AND status='open' AND hid<>? "
                            "ORDER BY price DESC, created_at LIMIT 1", (item, hid)).fetchone()
         if top and price > top[0] * MAX_BID_OVER_TOP + 1e-9:
-            raise econ.GameError("price_too_high", f"At most 25 % above the best buy order ({top[0] * MAX_BID_OVER_TOP:.2f})")
+            raise econ.GameError("price_too_high", f"At most 25 % above the best buy order ({top[0] * MAX_BID_OVER_TOP:.2f})", key="price_max_above_best", params={"price": f"{top[0] * MAX_BID_OVER_TOP:.2f}"})
         if price > sys_buy(item) + 1e-9:
-            raise econ.GameError("price_too_high", "Too high: the system sells it for less.")
+            raise econ.GameError("price_too_high", "Too high: the system sells it for less.", key="too_high_the_system_sells_it_for_less")
         if price < g.PRICES[item] - 1e-9:      # the system's buying price is the floor
-            raise econ.GameError("price_too_low", "Too low: the system pays more than this.")
+            raise econ.GameError("price_too_low", "Too low: the system pays more than this.", key="too_low_the_system_pays_more_than_this")
 
     # ── read endpoints ──────────────────────────────────────────────────────
 
@@ -359,7 +362,7 @@ def install(api) -> None:
         if action == "buy_order":                   # the order holds just its value
             value = round(qty * float_arg(form, "price", None, 0))
             return {"err": 0, "value": value, "tax": 0, "total": value, "taxRate": 0}
-        raise econ.GameError("bad_input", "Unknown action")
+        raise econ.GameError("bad_input", "Unknown action", key="unknown_action")
 
     # ── write endpoints ─────────────────────────────────────────────────────
 
@@ -396,13 +399,13 @@ def install(api) -> None:
                 fits = int(room(conn, hid, item))
                 buy = min(qty, fits) if form.get("fit") == "1" else qty
                 if buy < 1 or fits < buy:
-                    raise econ.GameError("storage_full", "Not enough room in Central Storage")
+                    raise econ.GameError("storage_full", "Not enough room in Central Storage", key="not_enough_room_in_central_storage")
                 value = round(buy * sys_buy(item))
                 econ.debit(conn, hid, value, "system_buy")
                 put(conn, hid, item, buy)
                 record(conn, "system_buy", item, buy, sys_buy(item), hid, None)
                 return {"err": 0, "qty": buy, "cost": value, "tax": 0}
-            raise econ.GameError("bad_input", "side must be buy or sell")
+            raise econ.GameError("bad_input", "side must be buy or sell", key="side_must_be_buy_or_sell")
         return idempotent(conn, hid, form, "market_system", run)
 
     def hold(conn, hid, item, qty, price, order_id, exclude=None):
@@ -411,7 +414,7 @@ def install(api) -> None:
         held = conn.execute("SELECT COALESCE(SUM(qty_open), 0) FROM market_orders WHERE hid=? AND item=? AND "
                             "status='open' AND id<>?", (hid, item, exclude or "")).fetchone()[0]
         if room(conn, hid, item) - held < qty:
-            raise econ.GameError("storage_full", "Not enough room in Central Storage for this order")
+            raise econ.GameError("storage_full", "Not enough room in Central Storage for this order", key="not_enough_room_in_central_storage_for_this_order")
         value = round(qty * price)
         escrow = value                              # buying is tax-free (owner 2026-10-31)
         econ.debit(conn, hid, escrow, "market_order_escrow", order_id)
@@ -422,13 +425,13 @@ def install(api) -> None:
         """Place a buy order (the only kind of player order). Credits (price x qty + tax) are held
         until it fills, is edited, cancelled or expires. One open order per item."""
         if form.get("side", "buy") != "buy":
-            raise econ.GameError("bad_input", "Only buy orders can be placed: sell by filling a buy order")
+            raise econ.GameError("bad_input", "Only buy orders can be placed: sell by filling a buy order", key="only_buy_orders_can_be_placed_sell_by_filling_a_buy_order")
         item, qty = item_arg(form), qty_arg(form)
         price = round(float_arg(form, "price", None, 0.01, 1e12), 2)
 
         def run():
             if conn.execute("SELECT 1 FROM market_orders WHERE hid=? AND item=? AND status='open'", (hid, item)).fetchone():
-                raise econ.GameError("duplicate", "You already have a buy order for this item. Edit or cancel it")
+                raise econ.GameError("duplicate", "You already have a buy order for this item. Edit or cancel it", key="you_already_have_a_buy_order_for_this_item_edit_or_cancel_it")
             order_id = uuid.uuid4().hex
             escrow, value = hold(conn, hid, item, qty, price, order_id)
             now = econ.utcnow()
@@ -451,7 +454,7 @@ def install(api) -> None:
             o = conn.execute("SELECT * FROM market_orders WHERE id=? AND hid=? AND status='open'",
                              (order_id, hid)).fetchone()
             if not o:
-                raise econ.GameError("gone", "Order not found or already closed")
+                raise econ.GameError("gone", "Order not found or already closed", key="order_not_found_or_already_closed")
             econ.credit(conn, hid, o["escrow"], "market_edit_refund", o["id"])
             escrow, value = hold(conn, hid, o["item"], qty, price, o["id"], exclude=o["id"])
             now = econ.utcnow()
@@ -473,12 +476,12 @@ def install(api) -> None:
         def run():
             o = conn.execute("SELECT * FROM market_orders WHERE id=? AND status='open'", (order_id,)).fetchone()
             if not o:
-                raise econ.GameError("gone", "This order is no longer available")
+                raise econ.GameError("gone", "This order is no longer available", key="this_order_is_no_longer_available")
             if o["hid"] == hid:
-                raise econ.GameError("own_order", "You can't fill your own order")
+                raise econ.GameError("own_order", "You can't fill your own order", key="you_can_t_fill_your_own_order")
             q = min(qty, o["qty_open"])
             if q <= 0:
-                raise econ.GameError("bad_input", "Quantity must be positive")
+                raise econ.GameError("bad_input", "Quantity must be positive", key="quantity_must_be_positive")
             return {"err": 0, **fill(conn, o, hid, q, later)}
         out = idempotent(conn, hid, form, "market_take", run)
         send(later)
@@ -490,7 +493,7 @@ def install(api) -> None:
         qty = float_arg(form, "qty", lo=0)
         min_price = float_arg(form, "minPrice", 0, lo=0)
         if item not in g.PRICES or item in g.UNTRADABLE:
-            raise econ.GameError("bad_input", "This can't be sold")
+            raise econ.GameError("bad_input", "This can't be sold", key="this_can_t_be_sold")
         later = []
         # all of it in one transaction: goods, credits, orders and the trade records change together or not at all
         with econ.tx(conn):
@@ -503,7 +506,7 @@ def install(api) -> None:
             if item != g.ENERGY:
                 qty = float(int(qty + 1e-9))                    # whole units
             if qty <= 1e-9:
-                raise econ.GameError("stock", f"No {g.ITEM_NAMES.get(item, item).lower()} left in Central Storage")
+                raise econ.GameError("stock", f"No {g.ITEM_NAMES.get(item, item).lower()} left in Central Storage", key="item_none_left_in_storage", params={"item": item})
             left, got, orders = qty, 0, 0
             if tradable(item):
                 for o in conn.execute("SELECT * FROM market_orders WHERE item=? AND status='open' AND hid<>? "
@@ -538,7 +541,7 @@ def install(api) -> None:
         """What the buy orders of other companies take, best first, and the system price under them."""
         item = (form.get("item") or "").strip()
         if item not in g.PRICES or item in g.UNTRADABLE:
-            raise econ.GameError("bad_input", "This can't be sold")
+            raise econ.GameError("bad_input", "This can't be sold", key="this_can_t_be_sold")
         levels = [{"price": b["price"], "qty": int(b["qty"]), "name": b["name"]}
                   for b in (bids(conn, hid, item, 200) if tradable(item) else []) if not b["isMine"]]
         return {"err": 0, "item": item, "levels": levels, "system": g.PRICES[item], "taxRate": tax_rate(conn, item)}
@@ -550,7 +553,7 @@ def install(api) -> None:
             o = conn.execute("SELECT * FROM market_orders WHERE id=? AND hid=? AND status='open'",
                              (order_id, hid)).fetchone()
             if not o:
-                raise econ.GameError("gone", "Order not found or already closed")
+                raise econ.GameError("gone", "Order not found or already closed", key="order_not_found_or_already_closed")
             refund = round(o["escrow"])
             close_order(conn, o, "cancelled")
         return {"err": 0, "side": "buy", "refunded": refund}
