@@ -25,6 +25,13 @@ class IosPush {
   static Future<void> start(String sid) async {
     if (!enabled) return;
     _sid = sid;
+    if (Platform.isIOS) {
+      // a push arrived (AppDelegate tells us): fetch the notification itself from the inbox and show it
+      _apns.setMethodCallHandler((call) async {
+        if (call.method == 'push') await fetch();
+        return null;
+      });
+    }
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -81,6 +88,12 @@ class IosPush {
   /// remembers where the inbox is, so an old backlog is not shown all at once (as on Android).
   static Future<void> fetch() => fetchWith(_sid);
 
+  /// Back in the app (2026-11-15): the iPhone fetches what came while it was away. The push alert only says
+  /// "You have a new notification"; before, the notification itself was fetched only at the next start.
+  static Future<void> resumed() async {
+    if (!kIsWeb && Platform.isIOS && _sid != null) await fetch();
+  }
+
   /// The same, for a given session (also used when a push arrives with the app closed).
   static Future<void> fetchWith(String? sid) async {
     if (sid == null) return;
@@ -100,6 +113,14 @@ class IosPush {
         }
       }
       if (next > after) await prefs.setInt('ios_notify_after', next);
+      if (Platform.isIOS && after >= 0) {
+        // the generic push alerts have done their job: the notifications themselves are shown now
+        try {
+          await _apns.invokeMethod('clearPushAlerts');
+        } catch (_) {
+          // an older native side without it: the generic alert stays
+        }
+      }
     } catch (e) {
       // a failed fetch is tried again at the next start
 }

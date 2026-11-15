@@ -54,6 +54,7 @@ class _PreloadObserver with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && _wentToBackground) {
       _wentToBackground = false;
       _again();
+      IosPush.resumed();                         // iPhone: the notifications that came while away
     }
   }
 

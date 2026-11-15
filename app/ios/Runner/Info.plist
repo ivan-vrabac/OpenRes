@@ -30,6 +30,10 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>OpenRes is played on the real map around you: your location places your Campus and hexes within 100 m of where you stand and is checked when you build or visit.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

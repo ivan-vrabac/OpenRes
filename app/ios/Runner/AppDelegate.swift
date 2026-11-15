@@ -14,6 +14,7 @@ import FirebaseMessaging
   private var apnsToken: Data?
   private var apnsError: String?
   private var apnsHanded = false
+  private var apnsChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -41,6 +42,36 @@ import FirebaseMessaging
     super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
   }
 
+  /// A push arrived (2026-11-15). The push only says "something new" (the game's text never passes through
+  /// Apple or Google): Dart fetches the notification from the game's inbox and shows it, and the generic
+  /// alert is taken away. Called in the foreground, and in the background while iOS lets the app run.
+  override func application(_ application: UIApplication,
+                            didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                            fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+    guard let channel = apnsChannel else {
+      completionHandler(.noData)                // no Flutter engine yet: the app fetches at its next start
+      return
+    }
+    var answered = false
+    let finish: (UIBackgroundFetchResult) -> Void = { value in
+      if answered { return }
+      answered = true
+      completionHandler(value)
+    }
+    channel.invokeMethod("push", arguments: nil) { _ in finish(.newData) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 20) { finish(.noData) }   // iOS allows about 30 s
+  }
+
+  /// Takes away the generic "new notification" alerts that came by push; the game's own (local)
+  /// notifications stay.
+  private func clearPushAlerts() {
+    let center = UNUserNotificationCenter.current()
+    center.getDeliveredNotifications { delivered in
+      let ids = delivered.filter { $0.request.trigger is UNPushNotificationTrigger }.map { $0.request.identifier }
+      if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+    }
+  }
+
   /// Gives Apple's token to Firebase when both exist. Safe to call again.
   private func handTokenToFirebase() {
     guard let token = apnsToken, FirebaseApp.app() != nil else { return }
@@ -60,6 +91,7 @@ import FirebaseMessaging
     // Push token hand-over (2026-11-15): Dart calls "sync" after Firebase has started.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenResApns") {
       let apns = FlutterMethodChannel(name: "openres/apns", binaryMessenger: registrar.messenger())
+      apnsChannel = apns
       apns.setMethodCallHandler { [weak self] call, result in
         guard let self = self else { result(nil); return }
         switch call.method {
@@ -69,6 +101,9 @@ import FirebaseMessaging
           result(self.apnsStatus())
         case "status":
           result(self.apnsStatus())
+        case "clearPushAlerts":
+          self.clearPushAlerts()
+          result(nil)
         default:
           result(FlutterMethodNotImplemented)
         }
