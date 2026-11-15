@@ -22,23 +22,9 @@ class IosPush {
   static String? _sid;
   static const _apns = MethodChannel('openres/apns');   // iPhone: Apple's push token, kept by AppDelegate
 
-  /// Diagnostic (build 0.7.4 test, 2026-11-15): each step of the push start shows a short phone
-  /// notification, so the failing step can be read without a Mac. Remove when the push works.
-  /// The step is also sent to the server (as a marked row next to the push tokens, platform 'ios-diag'),
-  /// because the phone did not show the notifications of the first diagnostic build.
-  static Future<void> _diag(String text) async {
-    final sid = _sid;
-    if (sid != null) {
-      final line = 'diag|${DateTime.now().toUtc().toIso8601String()}|$text';
-      await ApiService.registerFcmToken(sid, line.length > 500 ? line.substring(0, 500) : line, platform: 'ios-diag');
-    }
-    await NotificationService.showNow(9100 + text.hashCode.abs() % 50, 'OpenRes push check', text);
-  }
-
   static Future<void> start(String sid) async {
     if (!enabled) return;
     _sid = sid;
-    await _diag('0 push start');
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -51,10 +37,8 @@ class IosPush {
           ),
         );
       }
-      await _diag('0b Firebase ready');
       final fm = FirebaseMessaging.instance;
-      final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
-      await _diag('1 permission: ${perm.authorizationStatus.name}');
+      await fm.requestPermission(alert: true, badge: true, sound: true);
       await fm.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true)
           .timeout(const Duration(seconds: 5), onTimeout: () {});
       if (!_listening) {
@@ -63,33 +47,26 @@ class IosPush {
         FirebaseMessaging.onMessage.listen((_) => fetch());
         FirebaseMessaging.onMessageOpenedApp.listen((_) => fetch());
       }
-      await _diag('1b listening');
       // The Apple push token comes first; Firebase needs it before it can make the FCM token. The app's
       // native side keeps Apple's token and hands it to Firebase here (2026-11-15): the plugin does not
       // receive it by itself with this app's start-up.
-      Map? native;
-      String? apns;
-      for (var i = 0; i < 15; i++) {
-        if (Platform.isIOS) {
+      if (Platform.isIOS) {
+        for (var i = 0; i < 15; i++) {
           try {
-            native = await _apns.invokeMethod<Map>('sync').timeout(const Duration(seconds: 3));
-          } catch (e) {
-            native = {'channelError': '$e'};
+            await _apns.invokeMethod<Map>('sync').timeout(const Duration(seconds: 3));
+          } catch (_) {
+            // an older native side without the channel: Firebase may still get the token by itself
           }
+          final apns = await fm.getAPNSToken().timeout(const Duration(seconds: 3), onTimeout: () => null);
+          if (apns != null) break;
+          await Future.delayed(const Duration(seconds: 1));
         }
-        apns = await fm.getAPNSToken().timeout(const Duration(seconds: 3), onTimeout: () => null);
-        if (apns != null) break;
-        await Future.delayed(const Duration(seconds: 1));
       }
-      await _diag('2 Apple token: ${apns == null ? "none" : "yes"}; native: $native');
       final token = await fm.getToken().timeout(const Duration(seconds: 30));
-      await _diag('3 Firebase token: ${token == null ? "none" : "yes"}');
       if (token != null) await _register(token);
-      await _diag('4 registered with the server');
       await fetch();
     } catch (e) {
       // push is never a reason for the game not to work
-      await _diag('failed: $e');
     }
   }
 
