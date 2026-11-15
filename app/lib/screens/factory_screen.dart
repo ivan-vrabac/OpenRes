@@ -612,7 +612,9 @@ class _EnergyCard extends StatelessWidget {
       }
     }
     final used = kwhUse ?? target;                                 // the server's figure; `target` if it is missing
-    final made = fromHexes + fromPlants;                           // what is made right now (live)
+    // what is made right now (live). Central Storage full: the server adds no electricity (hexes or plants),
+    // so nothing is made (audit 2026-11-15)
+    final made = _storageFull(co) ? 0.0 : fromHexes + fromPlants;
     // owner 2026-11-13: the Plants row: what all plants make per hour, and the kWh used and made
     final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['valuePerHour'] as num?) ?? 0));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
