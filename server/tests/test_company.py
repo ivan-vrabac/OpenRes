@@ -756,3 +756,17 @@ def test_income_per_hour_leaves_out_expired_and_cancelled_hexes():
     with main.get_db() as conn:
         row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
         assert co.income_per_hour(conn, hid, row).get("wood", 0) == 0
+
+
+def test_hex_owner_names_the_company_on_tap():
+    # owner 2026-11-15: a tapped hex of another company shows its owner (the app asks only then)
+    spot = find("wood", near=(45.46, 16.37))
+    hid, sid = setup_hq("own1", at=(spot[0] + 0.01, spot[1]))
+    r = call("/api/v3/hex/build", sid, lat=spot[0], lng=spot[1], plat=spot[0], plng=spot[1], op="logging_camp", item="wood")
+    other, other_sid = setup_hq("own2", at=(spot[0] + 0.02, spot[1]))
+    mine = call("/api/v3/hex/owner", sid, id=r["id"])
+    assert mine["err"] == 0 and mine["own"] is True
+    theirs = call("/api/v3/hex/owner", other_sid, id=r["id"])
+    assert theirs["own"] is False and theirs["name"] and theirs["name"] != other_sid
+    assert call("/api/v3/hex/owner", sid, id=999999999)["code"] == "not_found"
+    assert call("/api/v3/hex/owner", sid, id="abc")["code"] == "bad_input"

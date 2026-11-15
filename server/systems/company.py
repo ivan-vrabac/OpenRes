@@ -1019,6 +1019,20 @@ def install(api) -> None:
                 cost=lease_price(r["op"], item))
         return {"err": 0, "quality": q}
 
+    @api.endpoint("/api/v3/hex/owner")
+    def hex_owner(conn, hid, form):
+        """The company that owns a hex (owner 2026-11-15): asked only when a player taps another company's hex,
+        so the map itself does not carry names. A Campus is not a hex and is not answered here."""
+        try:
+            hex_id = int(form.get("id") or "")
+        except ValueError:
+            raise econ.GameError("bad_input", "No hex", key="no_hex")
+        row = conn.execute("SELECT h.hid, p.company_name FROM co_hexes h JOIN players p ON p.hID=h.hid "
+                           "WHERE h.id=? AND h.op!='campus'", (hex_id,)).fetchone()
+        if not row:
+            raise econ.GameError("not_found", "Hex not found", key="hex_not_found")
+        return {"err": 0, "name": row["company_name"], "own": row["hid"] == hid}
+
     @api.endpoint("/api/v3/hex/cancel")
     def hex_cancel(conn, hid, form):
         ids = [int(x) for x in (form.get("ids") or form.get("id") or "").split(",") if x.strip().isdigit()][:10_000]
