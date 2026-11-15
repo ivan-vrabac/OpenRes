@@ -37,8 +37,12 @@ class _Bar extends StatelessWidget {
               child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
           const SizedBox(height: 8),
           Text('${(done * 100).round()}%',
-              style: const TextStyle(fontSize: 13, color: Colors.white70, decoration: TextDecoration.none,
-                  fontWeight: FontWeight.normal)),
+              // nothing inherited: the start screen sits inside a page and the loading screen above the pages, and
+              // inherited styles made the same number look different in the two (owner 2026-11-15)
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(inherit: false, fontFamily: 'NotoSans', fontSize: 13, height: 1.2,
+                  letterSpacing: 0, color: Colors.white70, fontWeight: FontWeight.w400,
+                  decoration: TextDecoration.none)),
         ]),
       );
 }
