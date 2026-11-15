@@ -724,6 +724,10 @@ async def fcm_register(request: Request):
     hid = hid_from_sid(form.get("sid", ""))
     token = form.get("token", "").strip()
     platform = form.get("platform", "android")
+    # only real push tokens are kept (2026-11-15): app builds 0.7.5 and 0.7.6 also send temporary diagnostic lines
+    # here (platform "...-diag"); they are dropped, so they cannot fill the table or be pushed to
+    if platform not in ("android", "ios"):
+        return plain_resp("OK")
     if hid and token:
         with get_db() as conn:
             conn.execute(

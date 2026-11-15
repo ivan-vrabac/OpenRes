@@ -5,7 +5,7 @@ import datetime
 import econ
 import gamedata as g
 import main
-from helpers import call, new_player
+from helpers import call, client, new_player
 
 
 def _inbox(hid):
@@ -125,3 +125,13 @@ def test_an_iphone_gets_a_visible_generic_alert_and_no_game_text(monkeypatch):
     monkeypatch.delenv("IOS_PUSH_TEXT")
     assert main.fcm_message("tok", "ios", "t", "b")["message"]["apns"]["payload"]["aps"]["alert"]["body"] == "You have a new notification"
     assert "apns" not in main.fcm_message("tok")["message"]
+
+
+def test_only_real_push_tokens_are_kept():
+    """Builds 0.7.5 and 0.7.6 send diagnostic lines to the token endpoint (platform '...-diag'): dropped."""
+    hid, sid, _ = new_player("nsw9")
+    client.post("/api/game/push/register", data={"sid": sid, "token": "diag|x|app start", "platform": "ios-diag"})
+    client.post("/api/game/push/register", data={"sid": sid, "token": "real-token", "platform": "ios"})
+    with main.get_db() as conn:
+        rows = [tuple(r) for r in conn.execute("SELECT token, platform FROM fcm_tokens WHERE hid=?", (hid,))]
+    assert rows == [("real-token", "ios")]
