@@ -11,7 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../branding.dart';
 import '../constants.dart';
 import 'api_service.dart';
-import 'diag.dart';
 import 'notification_service.dart';
 import 'storage_service.dart';
 
@@ -26,17 +25,12 @@ class IosPush {
   static const _apns = MethodChannel('openres/apns');   // iPhone: Apple's push token, kept by AppDelegate
 
   static Future<void> start(String sid) async {
-    Diag.sid = sid;
-    Diag.report('app start, push enabled $enabled');
     if (!enabled) return;
     _sid = sid;
     if (Platform.isIOS) {
       // a push arrived (AppDelegate tells us): fetch the notification itself from the inbox and show it
       _apns.setMethodCallHandler((call) async {
-        if (call.method == 'push') {
-          await Diag.report('push from native, app state ${call.arguments}');
-          await fetch();
-        }
+        if (call.method == 'push') await fetch();
         return null;
       });
     }
@@ -99,10 +93,7 @@ class IosPush {
   /// Back in the app (2026-11-15): the iPhone fetches what came while it was away. The push alert only says
   /// "You have a new notification"; before, the notification itself was fetched only at the next start.
   static Future<void> resumed() async {
-    if (!kIsWeb && Platform.isIOS && _sid != null) {
-      await Diag.report('resumed: fetching the inbox');
-      await fetch();
-    }
+    if (!kIsWeb && Platform.isIOS && _sid != null) await fetch();
   }
 
   /// The same, for a given session (also used when a push arrives with the app closed).
@@ -117,15 +108,9 @@ class IosPush {
       // packed answers of the other endpoints, so every fetch failed and the iPhone showed only the generic alert.
       final resp = await http.post(Uri.parse('$kBaseUrl/api/v1/notify/poll'),
           body: {'sid': sid, 'after': '$after', 'wait': '0'}).timeout(const Duration(seconds: 20));
-      if (resp.statusCode != 200) {
-        await Diag.report('fetch failed: http ${resp.statusCode}');
-        return;
-      }
+      if (resp.statusCode != 200) return;
       final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      if ((data['err'] ?? 0) != 0) {
-        await Diag.report('fetch failed: ${data['code']}');
-        return;
-      }
+      if ((data['err'] ?? 0) != 0) return;
       final next = (data['next'] as num?)?.toInt() ?? after;
       final items = (data['items'] as List?) ?? const [];
       // the server put the notification's own words into the push (owner 2026-11-15): the iPhone has shown them
@@ -139,7 +124,6 @@ class IosPush {
           await NotificationService.showNow(id, (it['title'] ?? 'OpenRes').toString(), (it['body'] ?? '').toString());
         }
       }
-      await Diag.report('fetch: after $after next $next items ${items.length} byPush $byPush');
       if (next > after) await prefs.setInt('ios_notify_after', next);
       if (Platform.isIOS && after >= 0 && !byPush) {
         // the generic push alerts have done their job: the notifications themselves are shown now
@@ -151,7 +135,6 @@ class IosPush {
       }
     } catch (e) {
       // a failed fetch is tried again at the next start
-      await Diag.report('fetch failed: $e');
 }
   }
 }
