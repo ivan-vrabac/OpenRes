@@ -872,8 +872,10 @@ def fcm_message(token: str, platform: str = "android") -> dict:
     details come from the inbox when the app is opened."""
     msg = {"token": token, "data": {"poll": "1"}}
     if platform == "ios":
+        # content-available (2026-11-15): iOS also wakes the app, which fetches the notification itself from the
+        # inbox, shows it and takes this generic alert away. Without it the iPhone showed only the generic words.
         msg["apns"] = {"payload": {"aps": {"alert": {"title": "OpenRes", "body": "You have a new notification"},
-                                           "sound": "default"}}}
+                                           "sound": "default", "content-available": 1}}}
     else:
         msg["android"] = {"priority": "HIGH"}
     return {"message": msg}

@@ -116,4 +116,5 @@ def test_an_iphone_gets_a_visible_generic_alert_and_no_game_text():
     ios = main.fcm_message("tok", "ios")["message"]
     assert ios["data"] == {"poll": "1"}
     assert ios["apns"]["payload"]["aps"]["alert"] == {"title": "OpenRes", "body": "You have a new notification"}
+    assert ios["apns"]["payload"]["aps"]["content-available"] == 1     # wakes the app to fetch the real text
     assert "apns" not in main.fcm_message("tok")["message"]
