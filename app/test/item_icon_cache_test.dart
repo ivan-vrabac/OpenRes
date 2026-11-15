@@ -15,7 +15,7 @@ void main() {
       final resized = image as ResizeImage;
       expect(resized.width, kSmallPicturePx);
       expect(resized.height, isNull);
-      expect(resized.imageProvider, const AssetImage('assets/game/items/wood.png'));
+      expect(resized.imageProvider, const ExactAssetImage('assets/game/items/wood.png'));
     });
   }
 }

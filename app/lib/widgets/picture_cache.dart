@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
@@ -99,6 +100,17 @@ Future<void>? _running;            // one load at a time; a second request joins
 
 bool _kept(ImageProvider p) => _pins[_keyOf(p)]?.loaded ?? false;
 
+/// Diagnostics (2026-11-15, temporary): what the preload and the image cache hold right now.
+String pictureState() {
+  final pins = _pins.values;
+  final cache = PaintingBinding.instance.imageCache;
+  final indexReady = AssetManifest.loadFromAssetBundle(rootBundle) is SynchronousFuture;
+  return 'wanted ${[...?_wanted, ...?_wantedBig].length} missing ${missingGamePictures()} '
+      'pins ${pins.length} ok ${pins.where((p) => p.loaded).length} failed ${pins.where((p) => p.failed).length} '
+      'cache ${cache.currentSize} live ${cache.liveImageCount} pending ${cache.pendingImageCount} '
+      '${cache.currentSizeBytes ~/ 1048576}MB indexReady $indexReady';
+}
+
 /// How many of the wanted pictures are not decoded (0 before the first load has listed them).
 int missingGamePictures() => [...?_wanted, ...?_wantedBig].where((p) => !_kept(p)).length;
 
@@ -153,16 +165,16 @@ Future<void> _warmAll() async {
       final big = <ImageProvider>[];
       for (final path in await assetsIn(_folders)) {
         if (path.startsWith('assets/game/campus/')) {
-          wanted.add(ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path)));
+          wanted.add(ResizeImage.resizeIfNeeded(kCampusPicturePx, null, ExactAssetImage(path)));
         } else {
-          wanted.add(ResizeImage.resizeIfNeeded(kSmallPicturePx, null, AssetImage(path)));
+          wanted.add(ResizeImage.resizeIfNeeded(kSmallPicturePx, null, ExactAssetImage(path)));
           if (path.startsWith('assets/game/plants/')) {
-            big.add(ResizeImage.resizeIfNeeded(kBigPicturePx, null, AssetImage(path)));
+            big.add(ResizeImage.resizeIfNeeded(kBigPicturePx, null, ExactAssetImage(path)));
           }
         }
       }
       for (final path in await assetsIn(const ['assets/images_countryflags/'])) {
-        wanted.add(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)));
+        wanted.add(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, ExactAssetImage(path)));
       }
       if (Branding.logoAsset.isNotEmpty) wanted.add(const AssetImage(Branding.logoAsset));   // the logo on splash and login
       _wanted = wanted;

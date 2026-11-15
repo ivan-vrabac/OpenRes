@@ -22,6 +22,12 @@ const kSmallPicturePx = 128;
 const kBigPicturePx = 360;
 
 /// [px] screen pixels wide: decode at [kSmallPicturePx] when that is enough, else at full size (null).
+/// One of the game's pictures at a kept size. `ExactAssetImage` names the file itself, so finding the kept
+/// copy never waits for Flutter's asset index: the system's memory warning empties that index, and with
+/// `Image.asset` every icon then appeared a moment late after a return to the app (2026-11-15).
+ImageProvider gamePictureProvider(String path, int cacheWidth) =>
+    ResizeImage.resizeIfNeeded(cacheWidth, null, ExactAssetImage(path));
+
 int? pictureCacheWidth(double px) => px <= kSmallPicturePx ? kSmallPicturePx : null;
 
 /// One of the game's pictures (items, plants, operations, land), like `Image.asset`, but drawn small it uses
@@ -40,8 +46,8 @@ class GamePicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // one decoded size per picture (owner 2026-11-14): the same size the preload keeps for it
-    return Image.asset(path, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: errorBuilder,
-        cacheWidth: cacheWidth);
+    return Image(image: gamePictureProvider(path, cacheWidth), width: width, height: height, fit: fit,
+        gaplessPlayback: true, errorBuilder: errorBuilder);
   }
 }
 
@@ -60,8 +66,8 @@ class HexPicture extends StatelessWidget {
         child: ClipPath(
           clipper: const HexClipper(),
           // the small decoded copy the preload keeps (2026-11-15): at full size it was never the kept picture
-          child: Transform.scale(scale: 1.1, child: Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true,
-              cacheWidth: kSmallPicturePx,
+          child: Transform.scale(scale: 1.1, child: Image(image: gamePictureProvider(asset, kSmallPicturePx),
+              fit: BoxFit.cover, gaplessPlayback: true,
               errorBuilder: (_, __, ___) => Icon(Icons.hexagon_outlined, size: size * 0.8, color: AppColors.t38))),
         ),
       ),
@@ -175,10 +181,9 @@ class GameItemIcon extends StatelessWidget {
       // owner 2026-11-13: goods that are not made on hexes are squares with rounded edges (hexes stay hexes)
       : hex ? HexPicture('assets/game/items/$item.png', size: size) : ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.22),
-        child: Image.asset(
-          'assets/game/items/$item.png',
+        child: Image(
+          image: gamePictureProvider('assets/game/items/$item.png', kSmallPicturePx),   // the copy the preload keeps
           width: size, height: size, fit: BoxFit.contain, gaplessPlayback: true,
-          cacheWidth: kSmallPicturePx,       // the copy the preload keeps (2026-11-15): shows at once
           errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: size * 0.8, color: AppColors.t38),
         ),
       );

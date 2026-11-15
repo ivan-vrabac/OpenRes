@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../branding.dart';
 import 'api_service.dart';
+import 'diag.dart';
 import 'game_api.dart';
 import 'notification_service.dart';
 import 'storage_service.dart';
@@ -23,12 +24,17 @@ class IosPush {
   static const _apns = MethodChannel('openres/apns');   // iPhone: Apple's push token, kept by AppDelegate
 
   static Future<void> start(String sid) async {
+    Diag.sid = sid;
+    Diag.report('app start, push enabled $enabled');
     if (!enabled) return;
     _sid = sid;
     if (Platform.isIOS) {
       // a push arrived (AppDelegate tells us): fetch the notification itself from the inbox and show it
       _apns.setMethodCallHandler((call) async {
-        if (call.method == 'push') await fetch();
+        if (call.method == 'push') {
+          await Diag.report('push from native, app state ${call.arguments}');
+          await fetch();
+        }
         return null;
       });
     }
@@ -91,7 +97,10 @@ class IosPush {
   /// Back in the app (2026-11-15): the iPhone fetches what came while it was away. The push alert only says
   /// "You have a new notification"; before, the notification itself was fetched only at the next start.
   static Future<void> resumed() async {
-    if (!kIsWeb && Platform.isIOS && _sid != null) await fetch();
+    if (!kIsWeb && Platform.isIOS && _sid != null) {
+      await Diag.report('resumed: fetching the inbox');
+      await fetch();
+    }
   }
 
   /// The same, for a given session (also used when a push arrives with the app closed).
@@ -101,7 +110,10 @@ class IosPush {
       final prefs = await SharedPreferences.getInstance();
       final after = prefs.getInt('ios_notify_after') ?? -1;
       final r = await GameApi.call('/api/v1/notify/poll', sid, {'after': '$after', 'wait': '0'});
-      if (!r.ok) return;
+      if (!r.ok) {
+        await Diag.report('fetch failed: ${r.code}');
+        return;
+      }
       final next = (r.data['next'] as num?)?.toInt() ?? after;
       final items = (r.data['items'] as List?) ?? const [];
       if (after >= 0) {
@@ -112,6 +124,7 @@ class IosPush {
           await NotificationService.showNow(id, (it['title'] ?? 'OpenRes').toString(), (it['body'] ?? '').toString());
         }
       }
+      await Diag.report('fetch: after $after next $next items ${items.length}');
       if (next > after) await prefs.setInt('ios_notify_after', next);
       if (Platform.isIOS && after >= 0) {
         // the generic push alerts have done their job: the notifications themselves are shown now

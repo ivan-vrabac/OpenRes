@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'services/ios_push.dart';
+import 'services/diag.dart';
 import 'package:provider/provider.dart';
 import 'services/mock_guard.dart';
 import 'widgets/picture_cache.dart';
@@ -53,13 +54,18 @@ class _PreloadObserver with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _wentToBackground = true;
     if (state == AppLifecycleState.resumed && _wentToBackground) {
       _wentToBackground = false;
+      Diag.report('resumed: ${pictureState()} memWarnings ${Diag.memoryWarnings}');
       _again();
       IosPush.resumed();                         // iPhone: the notifications that came while away
+      Future.delayed(const Duration(seconds: 3), () => Diag.report('resumed+3s: ${pictureState()}'));
     }
   }
 
   @override
-  void didHaveMemoryPressure() => _again();
+  void didHaveMemoryPressure() {
+    Diag.memoryWarnings++;
+    _again();
+  }
 
   void _again() {
     final ctx = _navigator.currentContext;

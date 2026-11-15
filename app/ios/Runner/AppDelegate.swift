@@ -58,17 +58,22 @@ import FirebaseMessaging
       answered = true
       completionHandler(value)
     }
-    channel.invokeMethod("push", arguments: nil) { _ in finish(.newData) }
+    channel.invokeMethod("push", arguments: application.applicationState.rawValue) { _ in finish(.newData) }
     DispatchQueue.main.asyncAfter(deadline: .now() + 20) { finish(.noData) }   // iOS allows about 30 s
   }
 
   /// Takes away the generic "new notification" alerts that came by push; the game's own (local)
   /// notifications stay.
   private func clearPushAlerts() {
+    // now and twice more: the generic alert can reach the phone a moment after the app was woken for it
     let center = UNUserNotificationCenter.current()
-    center.getDeliveredNotifications { delivered in
-      let ids = delivered.filter { $0.request.trigger is UNPushNotificationTrigger }.map { $0.request.identifier }
-      if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+    for delay in [0.0, 2.0, 5.0] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        center.getDeliveredNotifications { delivered in
+          let ids = delivered.filter { $0.request.trigger is UNPushNotificationTrigger }.map { $0.request.identifier }
+          if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+        }
+      }
     }
   }
 
