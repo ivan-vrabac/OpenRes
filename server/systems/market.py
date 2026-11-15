@@ -10,7 +10,7 @@ Rules (unchanged from 1.2.3 unless noted):
   Quantities are whole units.
 - Sales tax (owner 2026-10-31): paid by the SELLER, on sales into buy orders and to the system;
   buying (orders, from the system) is tax-free. The rate is per item and set once a day from the
-  value of player-to-player sales in the last 7 days (owner 2026-11-15; system sales do not count):
+  value of all sales in the last 7 days, to players and to the system (owner 2026-11-15):
   TAX_MIN for an item nobody sold up to TAX_MAX for the item with the most sales, so an oversupplied
   good pays more (TAX_RATE while nobody has sold anything yet). Orders placed before this held a
   buyer tax: they keep it (their tax_rate column).
@@ -126,10 +126,12 @@ def makers(conn) -> dict:
 
 
 def sold_value(conn) -> dict:
-    """item: credits of player-to-player sales in the last TAX_WINDOW_DAYS (system sales do not count)."""
+    """item: credits of sales in the last TAX_WINDOW_DAYS, player-to-player and to the system (owner 2026-11-15:
+    system sales count too, so nobody avoids selling to players)."""
     start = (econ.utcnow() - datetime.timedelta(days=TAX_WINDOW_DAYS)).isoformat()
     return {item: float(v or 0) for item, v in conn.execute(
-        "SELECT item, SUM(price * qty) FROM market_trades WHERE kind='player' AND ts>=? GROUP BY item", (start,))}
+        "SELECT item, SUM(price * qty) FROM market_trades WHERE kind IN ('player','system_sell') AND ts>=? "
+        "GROUP BY item", (start,))}
 
 
 def tax_rates(conn) -> dict:
