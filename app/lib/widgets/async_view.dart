@@ -59,7 +59,9 @@ class HexPicture extends StatelessWidget {
         width: size, height: size * 0.866,
         child: ClipPath(
           clipper: const HexClipper(),
+          // the small decoded copy the preload keeps (2026-11-15): at full size it was never the kept picture
           child: Transform.scale(scale: 1.1, child: Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true,
+              cacheWidth: kSmallPicturePx,
               errorBuilder: (_, __, ___) => Icon(Icons.hexagon_outlined, size: size * 0.8, color: AppColors.t38))),
         ),
       ),
@@ -176,6 +178,7 @@ class GameItemIcon extends StatelessWidget {
         child: Image.asset(
           'assets/game/items/$item.png',
           width: size, height: size, fit: BoxFit.contain, gaplessPlayback: true,
+          cacheWidth: kSmallPicturePx,       // the copy the preload keeps (2026-11-15): shows at once
           errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: size * 0.8, color: AppColors.t38),
         ),
       );

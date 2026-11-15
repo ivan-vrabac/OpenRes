@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_colors.dart';
 import '../widgets/top_banner.dart';
+import '../widgets/async_view.dart' show kSmallPicturePx;
 import '../l10n/l10n_ext.dart';
 import '../l10n/app_global.dart';
 import '../l10n/server_text.dart';
@@ -47,7 +48,7 @@ class _CreditsScreenState extends State<CreditsScreen> {
       leading: file.isEmpty
           ? const SizedBox(width: 40)
           : ClipRRect(borderRadius: BorderRadius.circular(8),
-              child: Image.asset('assets/game/$file', width: 40, height: 40, fit: BoxFit.cover,
+              child: Image.asset('assets/game/$file', width: 40, height: 40, fit: BoxFit.cover, cacheWidth: kSmallPicturePx,
                   errorBuilder: (_, __, ___) => const SizedBox(width: 40))),
       title: Text(r['picture'] ?? ''),
       subtitle: Text('${ServerText.term('credits', r['title'] ?? '', r['title'] ?? '')}\n${(r['author'] ?? '').isEmpty ? tr.unknownAuthor : r['author']} · '

@@ -86,7 +86,7 @@ Future<void> _pin(ImageProvider provider) async {
 /// Every asset whose path starts with one of [folders].
 Future<List<String>> assetsIn(List<String> folders) async {
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-  return manifest.listAssets().where((a) => folders.any(a.startsWith) && a.endsWith('.png')).toList();
+  return manifest.listAssets().where((a) => folders.any(a.startsWith) && (a.endsWith('.png') || a.endsWith('.webp'))).toList();   // the campuses are .webp
 }
 
 /// True while pictures are loaded again after a return to the app: the app shows a loading screen meanwhile
