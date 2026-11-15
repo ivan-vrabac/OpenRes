@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../branding.dart';
@@ -19,6 +20,7 @@ class IosPush {
 
   static bool _listening = false;
   static String? _sid;
+  static const _apns = MethodChannel('openres/apns');   // iPhone: Apple's push token, kept by AppDelegate
 
   /// Diagnostic (build 0.7.4 test, 2026-11-15): each step of the push start shows a short phone
   /// notification, so the failing step can be read without a Mac. Remove when the push works.
@@ -53,20 +55,34 @@ class IosPush {
       final fm = FirebaseMessaging.instance;
       final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
       await _diag('1 permission: ${perm.authorizationStatus.name}');
-      await fm.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+      await fm.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true)
+          .timeout(const Duration(seconds: 5), onTimeout: () {});
       if (!_listening) {
         _listening = true;
         fm.onTokenRefresh.listen(_register);
         FirebaseMessaging.onMessage.listen((_) => fetch());
         FirebaseMessaging.onMessageOpenedApp.listen((_) => fetch());
       }
-      // the Apple push token comes first; Firebase needs it before it can make the FCM token
-      for (var i = 0; i < 15 && await fm.getAPNSToken() == null; i++) {
+      await _diag('1b listening');
+      // The Apple push token comes first; Firebase needs it before it can make the FCM token. The app's
+      // native side keeps Apple's token and hands it to Firebase here (2026-11-15): the plugin does not
+      // receive it by itself with this app's start-up.
+      Map? native;
+      String? apns;
+      for (var i = 0; i < 15; i++) {
+        if (Platform.isIOS) {
+          try {
+            native = await _apns.invokeMethod<Map>('sync').timeout(const Duration(seconds: 3));
+          } catch (e) {
+            native = {'channelError': '$e'};
+          }
+        }
+        apns = await fm.getAPNSToken().timeout(const Duration(seconds: 3), onTimeout: () => null);
+        if (apns != null) break;
         await Future.delayed(const Duration(seconds: 1));
       }
-      final apns = await fm.getAPNSToken();
-      await _diag('2 Apple token: ${apns == null ? "none" : "yes"}');
-      final token = await fm.getToken();
+      await _diag('2 Apple token: ${apns == null ? "none" : "yes"}; native: $native');
+      final token = await fm.getToken().timeout(const Duration(seconds: 30));
       await _diag('3 Firebase token: ${token == null ? "none" : "yes"}');
       if (token != null) await _register(token);
       await _diag('4 registered with the server');

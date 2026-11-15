@@ -2,21 +2,78 @@ import Flutter
 import GameKit
 import StoreKit
 import UIKit
+import UserNotifications
+import FirebaseCore
+import FirebaseMessaging
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  // Apple's push token, kept here (2026-11-15): the Firebase plugin is registered after the app's
+  // "finished launching" event, so it never hooks in and never receives the token itself. The app
+  // hands the token to Firebase once Firebase is started (from Dart, after sign-in).
+  private var apnsToken: Data?
+  private var apnsError: String?
+  private var apnsHanded = false
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // notifications are shown while the game is open too (the plugins answer through this delegate)
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
     // the push token from Apple (Firebase messaging needs it; owner 2026-11-12)
     application.registerForRemoteNotifications()
     return ok
   }
 
+  override func application(_ application: UIApplication,
+                            didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    apnsToken = deviceToken
+    apnsError = nil
+    handTokenToFirebase()
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func application(_ application: UIApplication,
+                            didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    apnsError = error.localizedDescription
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+  }
+
+  /// Gives Apple's token to Firebase when both exist. Safe to call again.
+  private func handTokenToFirebase() {
+    guard let token = apnsToken, FirebaseApp.app() != nil else { return }
+    Messaging.messaging().apnsToken = token
+    apnsHanded = true
+  }
+
+  private func apnsStatus() -> [String: Any] {
+    let linked = true
+    let started = FirebaseApp.app() != nil
+    return ["token": apnsToken != nil, "error": apnsError ?? "", "firebaseLinked": linked,
+            "firebaseStarted": started, "handed": apnsHanded]
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Push token hand-over (2026-11-15): Dart calls "sync" after Firebase has started.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenResApns") {
+      let apns = FlutterMethodChannel(name: "openres/apns", binaryMessenger: registrar.messenger())
+      apns.setMethodCallHandler { [weak self] call, result in
+        guard let self = self else { result(nil); return }
+        switch call.method {
+        case "sync":
+          self.handTokenToFirebase()
+          if self.apnsToken == nil { UIApplication.shared.registerForRemoteNotifications() }
+          result(self.apnsStatus())
+        case "status":
+          result(self.apnsStatus())
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
     // Store proof for sign-in (owner 2026-11-11): the install's AppTransaction, signed by Apple.
     // The server checks the signature and that it is a Production install of our app.
     // Game Center (owner 2026-11-12): sign the player in to Game Center so the game shows there. No achievements yet.
