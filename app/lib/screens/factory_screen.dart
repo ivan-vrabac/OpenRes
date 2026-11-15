@@ -558,6 +558,8 @@ class _EnergyCard extends StatelessWidget {
       final mix = _mix(p);
       for (final i in mix) {
         final rec = (p['recipes'] as List)[i] as Map<String, dynamic>;
+        // STANDBY: a recipe runs only with its full inputs and electricity in Central Storage (production.py)
+        if (_short(co, rec).isNotEmpty) continue;
         final per = (p['level'] as num) / (rec['hours'] as num) * co.outputFactor / mix.length;
         if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * per;
         used += (rec['kwh'] as num) * per;
