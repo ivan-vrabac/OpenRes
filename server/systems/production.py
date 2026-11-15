@@ -116,6 +116,19 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
                          "DO UPDATE SET produced=produced+excluded.produced", (hid, made))
 
 
+def kwh_target(key: str, p) -> float:
+    """kWh per hour a running plant needs at full target (owner 2026-11-15): every recipe it runs, at its level,
+    whether or not storage holds the inputs. Making is live; this is the target."""
+    if not p or not p["running"]:
+        return 0.0
+    mix = mix_of(key, p)
+    total = 0.0
+    for i in mix:
+        _inputs, _out, hours, kwh = batch(key, i)
+        total += kwh * p["level"] / hours / len(mix)
+    return total
+
+
 def plant_info(key: str, p, campus_level: int) -> dict:
     name, unlock, _m, recipes = g.FACTORIES[key]
     lv = p["level"] if p else 0
@@ -159,7 +172,8 @@ def install(api) -> None:
         with econ.tx(conn):
             row = co.collect(conn, hid)
         have = {r["key"]: r for r in conn.execute("SELECT * FROM co_plants WHERE hid=?", (hid,))}
-        return {"err": 0, "plants": [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER]}
+        return {"err": 0, "plants": [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER],
+                "kwhUsePerHour": round(sum(kwh_target(k, have.get(k)) for k in ORDER), 2)}
 
     @api.endpoint("/api/v3/plants/build")
     def plants_build(conn, hid, form):

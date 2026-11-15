@@ -147,3 +147,19 @@ def test_a_plant_can_run_several_recipes_that_share_it_evenly():
     # choosing a single recipe the old way ends the mix
     assert call("/api/v3/plants/recipe", sid, key="textile_mill", recipe=1)["err"] == 0
     assert _plant(sid, "textile_mill")["mix"] == [1] and _plant(sid, "textile_mill")["recipe"] == 1
+
+
+def test_kwh_using_is_the_target_even_when_standby_and_zero_when_off():
+    # owner 2026-11-15: "using" is the target a running plant needs per hour, whatever storage holds
+    hid, sid = setup_hq("pl3", at=(45.22, 16.52))
+    set_hq(hid, 5)
+    assert call("/api/v3/plants/build", sid, key="paper_mill")["err"] == 0
+    _p_in, _p_out, p_h, p_kwh = pr.batch("paper_mill", 0)
+    with main.get_db() as conn:
+        conn.execute("UPDATE players SET credits=? WHERE hID=?", (10**13, hid))
+        conn.commit()
+    put(hid, "electricity", 0)                       # no power in storage: STANDBY, but still a target
+    total = call("/api/v3/plants", sid)["kwhUsePerHour"]
+    assert abs(total - round(p_kwh / p_h, 2)) < 0.02
+    call("/api/v3/plants/run", sid, key="paper_mill", on=0)
+    assert call("/api/v3/plants", sid)["kwhUsePerHour"] == 0
