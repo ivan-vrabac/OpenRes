@@ -584,11 +584,15 @@ def hex_value_per_hour(op, item, quality) -> float:
 
 
 def income_per_hour(conn, hid, row) -> dict:
-    eff = output_factor(conn, hid, row, utcnow())
+    now = utcnow()
+    eff = output_factor(conn, hid, row, now)
     out: dict[str, float] = {}
+    # owner 2026-11-15: a hex whose lease ran out is not income any more (collect stops counting it at its end);
+    # a cancelled hex is deleted, so it is not in the table at all
     for op, item, edu, quality in conn.execute(        # summed in the database, like collect()
             "SELECT h.op, h.item, s.edu, SUM(h.quality) FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id = h.id "
-            "WHERE h.hid=? AND h.op!='campus' GROUP BY h.op, h.item, s.edu", (hid,)):
+            "WHERE h.hid=? AND h.op!='campus' AND (h.lease_until IS NULL OR h.lease_until>=?) "
+            "GROUP BY h.op, h.item, s.edu", (hid, iso(now))):
         boost = 1 + (g.EDUCATION[edu][1] if edu is not None else 0)
         out[item] = out.get(item, 0) + rate_per_hour(op, item, quality) * boost * eff
     return out

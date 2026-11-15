@@ -737,3 +737,22 @@ def test_a_campus_move_ends_on_the_server_without_its_owner():
     # someone else's map shows it at the new place, and no move any more; the owner has not been back
     m = call("/api/v3/map", watcher, south=to[0] - 0.01, west=to[1] - 0.01, north=to[0] + 0.01, east=to[1] + 0.01)
     assert m["moves"] == []
+
+
+def test_income_per_hour_leaves_out_expired_and_cancelled_hexes():
+    # owner 2026-11-15: a hex whose lease ran out, or that was cancelled, is not income any more
+    spot = find("wood", near=(45.44, 16.36))
+    hid, sid = setup_hq("inc", at=(spot[0] + 0.01, spot[1]))
+    r = call("/api/v3/hex/build", sid, lat=spot[0], lng=spot[1], plat=spot[0], plng=spot[1], op="logging_camp", item="wood")
+    with main.get_db() as conn:
+        row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
+        assert co.income_per_hour(conn, hid, row).get("wood", 0) > 0
+        # expired, but collect has not run yet (the moment the bug was visible)
+        conn.execute("UPDATE co_hexes SET lease_until=? WHERE id=?",
+                     ((datetime.datetime.utcnow() - datetime.timedelta(minutes=5)).isoformat(), r["id"]))
+        conn.commit()
+        assert co.income_per_hour(conn, hid, row).get("wood", 0) == 0
+    call("/api/v3/hex/cancel", sid, ids=str(r["id"]))
+    with main.get_db() as conn:
+        row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
+        assert co.income_per_hour(conn, hid, row).get("wood", 0) == 0
