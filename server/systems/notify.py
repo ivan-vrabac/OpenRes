@@ -290,7 +290,7 @@ def install(api) -> None:
             await asyncio.sleep(1)
             if latest.get(hid, 0) > after:
                 rows, nxt = await run_in_threadpool(fetch)
-        return JSONResponse({"err": 0, "next": nxt, "items": [
+        return JSONResponse({"err": 0, "next": nxt, "iosText": h.ios_push_text(), "items": [
             {"id": r[0], "kind": r[1], "title": r[2], "body": r[3], "tag": r[4], "ts": r[5]} for r in rows]})
 
     @api.endpoint("/api/v1/notify/prefs")

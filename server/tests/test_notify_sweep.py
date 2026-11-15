@@ -101,7 +101,7 @@ def test_a_push_carries_no_text():
 def test_every_new_notification_wakes_the_phone_and_a_dead_token_is_dropped(monkeypatch):
     hid, sid, _ = new_player("nsw6")
     sent = []
-    monkeypatch.setattr(main, "_send_fcm", lambda t, platform="android": sent.append(t) or ("gone" if t == "old" else "ok"))
+    monkeypatch.setattr(main, "_send_fcm", lambda t, platform="android", title="", body="": sent.append(t) or ("gone" if t == "old" else "ok"))
     with main.get_db() as conn:
         for t in ("old", "new"):
             conn.execute("INSERT INTO fcm_tokens(hid, token, platform, updated_at) VALUES(?,?,?,?)",
@@ -112,9 +112,16 @@ def test_every_new_notification_wakes_the_phone_and_a_dead_token_is_dropped(monk
     assert sorted(sent) == ["new", "old"] and left == ["new"]
 
 
-def test_an_iphone_gets_a_visible_generic_alert_and_no_game_text():
+def test_an_iphone_gets_a_visible_generic_alert_and_no_game_text(monkeypatch):
     ios = main.fcm_message("tok", "ios")["message"]
     assert ios["data"] == {"poll": "1"}
     assert ios["apns"]["payload"]["aps"]["alert"] == {"title": "OpenRes", "body": "You have a new notification"}
     assert ios["apns"]["payload"]["aps"]["content-available"] == 1     # wakes the app to fetch the real text
+    # the switch (owner decision): the push carries the notification's own words
+    monkeypatch.setenv("IOS_PUSH_TEXT", "on")
+    real = main.fcm_message("tok", "ios", "Education finished", "Your course is done")["message"]
+    assert real["apns"]["payload"]["aps"]["alert"] == {"title": "Education finished", "body": "Your course is done"}
+    assert "apns" not in main.fcm_message("tok", "android", "t", "b")["message"]
+    monkeypatch.delenv("IOS_PUSH_TEXT")
+    assert main.fcm_message("tok", "ios", "t", "b")["message"]["apns"]["payload"]["aps"]["alert"]["body"] == "You have a new notification"
     assert "apns" not in main.fcm_message("tok")["message"]

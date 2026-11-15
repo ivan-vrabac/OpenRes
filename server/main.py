@@ -865,7 +865,13 @@ def _get_fcm_token() -> str:
     except Exception:
         return ""
 
-def fcm_message(token: str, platform: str = "android") -> dict:
+def ios_push_text() -> bool:
+    """IOS_PUSH_TEXT=on (owner decision, off by default): the iPhone push carries the notification's own title and
+    text, so it shows at once also when the app is closed. Off: the push says only "You have a new notification"
+    and the app fetches the text from the inbox (the text then never passes through Apple or Google)."""
+    return os.environ.get("IOS_PUSH_TEXT", "off").strip().lower() == "on"
+
+def fcm_message(token: str, platform: str = "android", title: str = "", body: str = "") -> dict:
     """A push that only says "check now": the phone fetches the notification from its inbox, so
     nothing is shown twice and the text doesn't pass through Google. An iPhone gets a visible alert
     with the same generic words (owner 2026-11-12): iOS shows nothing for a silent push, and the
@@ -874,13 +880,15 @@ def fcm_message(token: str, platform: str = "android") -> dict:
     if platform == "ios":
         # content-available (2026-11-15): iOS also wakes the app, which fetches the notification itself from the
         # inbox, shows it and takes this generic alert away. Without it the iPhone showed only the generic words.
-        msg["apns"] = {"payload": {"aps": {"alert": {"title": "OpenRes", "body": "You have a new notification"},
-                                           "sound": "default", "content-available": 1}}}
+        alert = {"title": "OpenRes", "body": "You have a new notification"}
+        if ios_push_text() and (title or body):
+            alert = {"title": title or "OpenRes", "body": body}
+        msg["apns"] = {"payload": {"aps": {"alert": alert, "sound": "default", "content-available": 1}}}
     else:
         msg["android"] = {"priority": "HIGH"}
     return {"message": msg}
 
-def _send_fcm(token: str, platform: str = "android") -> str:
+def _send_fcm(token: str, platform: str = "android", title: str = "", body: str = "") -> str:
     """Send one push through the FCM HTTP v1 API: "ok", "gone" (the phone no longer has this token)
     or "failed"."""
     bearer = _get_fcm_token()
@@ -889,7 +897,7 @@ def _send_fcm(token: str, platform: str = "android") -> str:
     import urllib.error
     import urllib.request
     url = f"https://fcm.googleapis.com/v1/projects/{_FIREBASE_PROJECT_ID}/messages:send"
-    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform)).encode("utf-8"), method="POST",
+    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform, title, body)).encode("utf-8"), method="POST",
                                  headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -903,7 +911,7 @@ def _push_to_player(conn, hid: str, title: str, body: str):
     """Wake every phone of a player (title and body stay in the inbox the phone fetches)."""
     rows = conn.execute("SELECT token, platform FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
     for row in rows:
-        if _send_fcm(row["token"], row["platform"] or "android") == "gone":
+        if _send_fcm(row["token"], row["platform"] or "android", title, body) == "gone":
             conn.execute("DELETE FROM fcm_tokens WHERE hid=? AND token=?", (hid, row["token"]))
             conn.commit()
 
@@ -950,7 +958,7 @@ SYSTEM_HELPERS = _types.SimpleNamespace(
     get_db=get_db, hid_from_sid=hid_from_sid, read_form=read_form, zlib_resp=zlib_resp,
     make_sid=make_sid, create_company=create_company, check_password_login=check_password_login,
     remove_password=remove_password, norm_name=norm_name, add_proto=add_proto, check_travel=check_travel,
-    push=_push_to_player, new_id=new_id, record_daily_activity=record_daily_activity,
+    push=_push_to_player, ios_push_text=ios_push_text, new_id=new_id, record_daily_activity=record_daily_activity,
 )
 INSTALLED_SYSTEMS = systems.install_all(app, SYSTEM_HELPERS)
 with get_db() as _conn:
