@@ -4,6 +4,7 @@ concurrency."""
 import threading
 import uuid
 
+import econ
 import gamedata as g
 import main
 from helpers import call, credits, new_player
@@ -203,18 +204,19 @@ def test_storage_sell_fills_best_orders_then_system_above_the_min_price():
         sysv - round(sysv * rate(WOOL))
 
 
-def test_sales_tax_is_low_for_rarely_made_items():
+def test_sales_tax_follows_player_sales_of_the_last_week():
     with main.get_db() as conn:
+        conn.execute("DELETE FROM market_tax WHERE day=?", (econ.utcnow().date().isoformat(),))   # today's rates are cached
         rates = market.tax_rates(conn)
-        n = market.makers(conn)
+        sold = market.sold_value(conn)
         conn.commit()
-    top = max((n.get(i, 0) for i in rates), default=0)
     assert all(TAX_MIN - 1e-9 <= r <= TAX_MAX + 1e-9 for r in rates.values())
-    if top:                                            # the most made item pays the most, an unmade one the least
-        busiest = max(rates, key=lambda i: n.get(i, 0))
+    top = max((v for i, v in sold.items() if i in rates), default=0.0)
+    if top > 0:                                        # the item sold most pays the most, one nobody sold the least
+        busiest = max((i for i in rates if sold.get(i, 0) > 0), key=lambda i: sold[i])
         assert abs(rates[busiest] - TAX_MAX) < 1e-6
-        unmade = [i for i in rates if n.get(i, 0) == 0]
-        assert not unmade or abs(rates[unmade[0]] - TAX_MIN) < 1e-6
+        unsold = [i for i in rates if sold.get(i, 0) == 0]
+        assert not unsold or abs(rates[unsold[0]] - TAX_MIN) < 1e-6
     else:
         assert all(abs(r - TAX_RATE) < 1e-9 for r in rates.values())
     q = call(M + "overview", player("taxov")[1])

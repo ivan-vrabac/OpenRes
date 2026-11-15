@@ -87,6 +87,12 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
         p = plants[key]
         inputs, (out, qty), bh, kwh = batch(key, recipe)
         n = p["level"] * hours / bh * eff * share               # batches time allows
+        # owner 2026-11-15: a plant needs its full inputs (and electricity) in stock to run at all; no partial
+        # running on what is left. Once they are all there, it runs at the time-based rate as before.
+        if any(have.get(item, 0.0) < q for item, q in inputs.items()):
+            continue
+        if kwh and have.get(g.ENERGY, 0.0) < units(g.ENERGY, kwh):
+            continue
         for item, q in inputs.items():
             n = min(n, have.get(item, 0.0) / q)
         if kwh:

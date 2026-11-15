@@ -9,10 +9,11 @@ Rules (unchanged from 1.2.3 unless noted):
   Buy orders escrow credits (price x qty + tax) and stay open ORDER_DAYS days, then are refunded.
   Quantities are whole units.
 - Sales tax (owner 2026-10-31): paid by the SELLER, on sales into buy orders and to the system;
-  buying (orders, from the system) is tax-free. The rate is per item and set once a day from how
-  many companies make the item (hexes or plants): TAX_MIN for an item nobody makes up to TAX_MAX for
-  the one most companies make, so switching to a rarely made resource pays (TAX_RATE while nothing
-  is made yet). Orders placed before this held a buyer tax: they keep it (their tax_rate column).
+  buying (orders, from the system) is tax-free. The rate is per item and set once a day from the
+  value of player-to-player sales in the last 7 days (owner 2026-11-15; system sales do not count):
+  TAX_MIN for an item nobody sold up to TAX_MAX for the item with the most sales, so an oversupplied
+  good pays more (TAX_RATE while nobody has sold anything yet). Orders placed before this held a
+  buyer tax: they keep it (their tax_rate column).
 - A buy order may bid at most 25 % above the current best bid, never above the system's selling
   price (150 %) and never below the system's buying price (100 %).
 - Not tradable: Tantalum-180m (gamedata.UNTRADABLE) and electricity (sold to the system from
@@ -38,8 +39,9 @@ from . import float_arg, int_arg
 ORDER_DAYS = 2
 SYSTEM_BUY_MARKUP = 1.5
 MAX_BID_OVER_TOP = 1.25
-TAX_RATE = 0.15                # the starting rate (and every item's rate while nothing is made yet)
+TAX_RATE = 0.15                # the starting rate (and every item's rate while nothing has sold yet)
 TAX_MIN, TAX_MAX = 0.05, 0.25
+TAX_WINDOW_DAYS = 7            # the sales the tax follows (owner 2026-11-15)
 MAX_QTY = 1e12
 
 
@@ -123,19 +125,27 @@ def makers(conn) -> dict:
     return {i: len(h) for i, h in who.items()}
 
 
+def sold_value(conn) -> dict:
+    """item: credits of player-to-player sales in the last TAX_WINDOW_DAYS (system sales do not count)."""
+    start = (econ.utcnow() - datetime.timedelta(days=TAX_WINDOW_DAYS)).isoformat()
+    return {item: float(v or 0) for item, v in conn.execute(
+        "SELECT item, SUM(price * qty) FROM market_trades WHERE kind='player' AND ts>=? GROUP BY item", (start,))}
+
+
 def tax_rates(conn) -> dict:
     """Today's sales tax of every tradable item (worked out once a day, inside the caller's tx or not)."""
     day = econ.utcnow().date().isoformat()
     rows = {r[0]: r[1] for r in conn.execute("SELECT item, rate FROM market_tax WHERE day=?", (day,))}
     if rows:
         return rows
-    n = makers(conn)
-    top = max((n.get(i, 0) for i in g.PRICES if tradable(i) or i == g.ENERGY), default=0)
+    sold = sold_value(conn)
+    n = makers(conn)                       # kept in the table for the record only; the rate follows the sales
+    top = max((v for i, v in sold.items() if i not in g.UNTRADABLE), default=0.0)
     rates = {}
     for i in g.PRICES:
         if i in g.UNTRADABLE:
             continue
-        rates[i] = TAX_RATE if top == 0 else round(TAX_MIN + (TAX_MAX - TAX_MIN) * n.get(i, 0) / top, 4)
+        rates[i] = TAX_RATE if top <= 0 else round(TAX_MIN + (TAX_MAX - TAX_MIN) * sold.get(i, 0.0) / top, 4)
         conn.execute("INSERT OR IGNORE INTO market_tax(day, item, rate, makers) VALUES(?,?,?,?)",
                      (day, i, rates[i], n.get(i, 0)))
     return rates
