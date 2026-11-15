@@ -139,6 +139,20 @@ extension _MapSheets on _MapTabState {
   }
 
   /// The hexes sharing the spot under the tap; with more than one, a picker. True when it handled the tap.
+  /// Another company's hex: says whose it is (owner 2026-11-15, like a Campus). The server answers one hex at a time.
+  Future<void> _showHexOwner(Map<String, dynamic> m) async {
+    final item = _co.itemName(m['item'] as String? ?? '');
+    final op = _co.opName(m['op'] as String? ?? '');
+    String? owner;
+    final id = m['id'];
+    if (id != null) {
+      final r = await _co.call('/api/v3/hex/owner', {'id': id});
+      if (r.ok) owner = r.get<String>('name');
+    }
+    if (!mounted) return;
+    _snack(owner == null ? context.l10n.itemOfAnotherCompany(item) : '$item · ${context.l10n.opOwnerLine(op, owner)}');
+  }
+
   Future<bool> _pickFromStack(LatLng tapped) async {
     Map<String, dynamic>? nearest;
     double bestD = 15;
@@ -202,7 +216,7 @@ extension _MapSheets on _MapTabState {
     if (picked['isMine'] == true && picked['id'] != null) {
       _openOwnHex((picked['id'] as num).toInt());
     } else {
-      _snack(context.l10n.itemOfAnotherCompany(_co.itemName(picked['item'] as String? ?? '')));
+      _showHexOwner(picked);     // owner 2026-11-15: the company's name, asked only now
     }
     return true;
   }

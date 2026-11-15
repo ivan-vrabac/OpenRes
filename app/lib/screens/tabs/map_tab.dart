@@ -513,7 +513,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
       if (d <= 15 && d < bestD) { best = m; bestD = d; }
     }
     if (best != null) {
-      _snack(context.l10n.itemOpOfAnotherCompany(_co.itemName(best['item'] as String? ?? ''), _co.opName(best['op'] as String? ?? '')));
+      _showHexOwner(best);       // owner 2026-11-15: whose hex it is
       return;
     }
     if (_showCampuses && _mapCtrl.camera.zoom >= kHexZoom) {
