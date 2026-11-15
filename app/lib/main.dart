@@ -213,10 +213,16 @@ class OpenResApp extends StatelessWidget {
                   Positioned.fill(child: ValueListenableBuilder<bool>(
                     valueListenable: picturesLoading,
                     // it appears at once and fades out (owner 2026-11-15: it used to just vanish)
-                    builder: (_, busy, __) => AnimatedSwitcher(
-                      duration: Duration.zero,
-                      reverseDuration: const Duration(milliseconds: 350),
-                      child: busy ? const _PreloadingScreen() : const SizedBox.shrink(),
+                    // always there, shown by its opacity: at once when it is needed, and a fade of half a second when
+                    // it goes (the first version switched widgets and could look like it just vanished)
+                    builder: (_, busy, __) => IgnorePointer(
+                      ignoring: !busy,
+                      child: AnimatedOpacity(
+                        opacity: busy ? 1 : 0,
+                        duration: busy ? Duration.zero : const Duration(milliseconds: 500),
+                        curve: Curves.easeOut,
+                        child: const _PreloadingScreen(),
+                      ),
                     ),
                   )),
                   Positioned.fill(child: ValueListenableBuilder<bool>(
