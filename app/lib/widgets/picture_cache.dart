@@ -153,22 +153,78 @@ void recachePinnedPictures() {
 /// pinned picture survives the cache being emptied. Only pictures that are missing (failed, stuck, or never
 /// decoded) are decoded again, with the loading screen while that runs. Before, every picture was let go
 /// and decoded again each time, partly while the app was in the background, and some never came back.
-Future<void> rewarmGamePictures(BuildContext context) async {
+Future<void> rewarmGamePictures(BuildContext context, {bool screen = false}) async {
   recachePinnedPictures();
   final state = WidgetsBinding.instance.lifecycleState;
   if (state != null && state != AppLifecycleState.resumed) return;   // in the background nothing is decoded
   final running = _running;
   if (running != null) await running;         // the start-up load first: it has its own screen
-  if (_wanted == null || missingGamePictures() == 0) return;
-  picturesLoading.value = true;
+  if (_wanted == null) return;
+  if (!screen && missingGamePictures() == 0) return;
+  // Back in the app (owner 2026-11-15): the loading screen is shown, everything is checked, and what is
+  // missing is loaded like at a fresh start. The game shows again only when all of it is there.
+  final shownAt = DateTime.now();
+  _showProgress();
+  _loading(true);
   try {
-    for (var pass = 0; pass < 3 && missingGamePictures() > 0; pass++) {
+    for (var pass = 0; pass < 3 && _somethingMissing(); pass++) {
       if (pass > 0) await Future.delayed(const Duration(milliseconds: 500));
-      await _warm().timeout(const Duration(seconds: 15), onTimeout: () {});
+      await _warm().timeout(const Duration(seconds: 30), onTimeout: () {});
+      _showProgress();
     }
+    recachePinnedPictures();
+    _showProgress();
+    // long enough to be seen as a check, not a flicker
+    final left = const Duration(milliseconds: 400) - DateTime.now().difference(shownAt);
+    if (screen && left > Duration.zero) await Future.delayed(left);
+    // the map refreshes on a return: its hexes are drawn again before the game shows
+    if (screen) await _mapSettled(since: HexTiles.scenes.value, limit: const Duration(seconds: 3), needScene: false);
   } finally {
-    picturesLoading.value = false;
+    _loading(false);
   }
+}
+
+int _holders = 0;
+
+void _loading(bool on) {
+  _holders += on ? 1 : -1;
+  if (_holders < 0) _holders = 0;
+  picturesLoading.value = _holders > 0;
+}
+
+/// Waits until the map has an answer from the server and its hex tiles are drawn, steady for a moment.
+Future<void> _mapSettled({required int since, required Duration limit, required bool needScene}) async {
+  final end = DateTime.now().add(limit);
+  var steady = 0;
+  while (DateTime.now().isBefore(end)) {
+    await Future.delayed(const Duration(milliseconds: 100));
+    final answered = !needScene || HexTiles.scenes.value > since;
+    steady = answered && HexTiles.idle ? steady + 1 : 0;
+    if (steady >= 4) return;                  // 400 ms with nothing left to draw
+  }
+}
+
+/// The start screen is over, but the game underneath is still fetching the map and drawing its hexes: the
+/// loading screen stays on top until that is done (owner 2026-11-15: at 100 % the game must be complete).
+/// At most [limit], so a phone with no connection or no position still gets into the game.
+Future<void> holdUntilGameSettled({Duration limit = const Duration(seconds: 8)}) async {
+  final since = HexTiles.scenes.value;
+  _loading(true);
+  try {
+    await _mapSettled(since: since, limit: limit, needScene: true);
+  } finally {
+    _loading(false);
+  }
+}
+
+bool _somethingMissing() => missingGamePictures() > 0 || _hexDone < (_hexPictures?.length ?? 0);
+
+/// The bar on the loading screen: how much is there right now (it may be less than before).
+void _showProgress() {
+  final total = (_wanted?.length ?? 0) + (_wantedBig?.length ?? 0) + (_hexPictures?.length ?? 0);
+  if (total == 0) return;
+  final done = [...?_wanted, ...?_wantedBig].where(_kept).length + _hexDone;
+  picturesProgress.value = (done / total).clamp(0.0, 1.0);
 }
 
 const _group = 24;   // pictures loaded at the same time

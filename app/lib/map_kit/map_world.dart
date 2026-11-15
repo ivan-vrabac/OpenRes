@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 import 'package:latlong2/latlong.dart';
 
 import '../services/game_api.dart';
+import '../widgets/hex_tiles.dart';
 import 'smoke.dart';
 
 /// Below this zoom the hexes are clouds.
@@ -304,6 +305,7 @@ class MapWorld extends ChangeNotifier {
 
   void _rebuild() {
     scene = MapScene.of(hexes, campuses, moves, _picture);
+    HexTiles.scenes.value++;
     notifyListeners();
   }
 }

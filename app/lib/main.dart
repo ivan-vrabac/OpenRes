@@ -55,7 +55,7 @@ class _PreloadObserver with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && _wentToBackground) {
       _wentToBackground = false;
       Diag.report('resumed: ${pictureState()} memWarnings ${Diag.memoryWarnings}');
-      _again();
+      _again(screen: true);                      // the loading screen, a check, and a reload of what is missing
       IosPush.resumed();                         // iPhone: the notifications that came while away
       Future.delayed(const Duration(seconds: 3), () => Diag.report('resumed+3s: ${pictureState()}'));
     }
@@ -67,9 +67,9 @@ class _PreloadObserver with WidgetsBindingObserver {
     _again();
   }
 
-  void _again() {
+  void _again({bool screen = false}) {
     final ctx = _navigator.currentContext;
-    if (ctx != null) rewarmGamePictures(ctx);
+    if (ctx != null) rewarmGamePictures(ctx, screen: screen);
   }
 }
 
@@ -116,7 +116,16 @@ class _PreloadingScreen extends StatelessWidget {
         color: Theme.of(context).colorScheme.surface,
         child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (Branding.logoAsset.isNotEmpty) ...[Image.asset(Branding.logoAsset, height: 96), const SizedBox(height: 24)],
-          const CircularProgressIndicator(),
+          ValueListenableBuilder<double>(
+            valueListenable: picturesProgress,
+            builder: (_, done, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
+              const SizedBox(height: 8),
+              Text('${(done * 100).round()}%',
+                  style: const TextStyle(fontSize: 13, decoration: TextDecoration.none)),
+            ]),
+          ),
         ])),
       ));
 }

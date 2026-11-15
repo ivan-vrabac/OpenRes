@@ -20,6 +20,13 @@ class HexTiles {
   static final _pictures = <String, Future<ui.Image?>>{};
   static final _busy = <String>{};
 
+  /// Counts the map answers put on the map (map_kit/map_world.dart bumps it). With [idle] it tells the loading
+  /// screen when the map is really drawn (owner 2026-11-15).
+  static final scenes = ValueNotifier<int>(0);
+
+  /// No hex tile or Campus picture is being made right now.
+  static bool get idle => _busy.isEmpty && _campusBusy.isEmpty;
+
   /// Bumps when a new tile is ready (the mine layer listens and rebuilds once).
   static final ready = ValueNotifier<int>(0);
 

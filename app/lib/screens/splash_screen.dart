@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../branding.dart';
@@ -74,6 +75,8 @@ class _SplashScreenState extends State<SplashScreen> {
     // finish is skipped after 3 seconds by the loader; 45 seconds is only a last limit.
     await (_picturesReady ?? Future<void>.value()).timeout(const Duration(seconds: 45), onTimeout: () {});
     if (!mounted) return;
+    // the loading screen stays over the game until the map has its data and its hexes are drawn
+    if (screen is GameScreen) unawaited(holdUntilGameSettled());
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => screen));
   }
