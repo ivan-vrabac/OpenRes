@@ -113,18 +113,6 @@ def init_schema(conn) -> None:
     conn.commit()
 
 
-def makers(conn) -> dict:
-    """item: how many companies make it now (hexes or plants)."""
-    from . import production
-    who: dict = {}
-    for item, hid in conn.execute("SELECT DISTINCT item, hid FROM co_hexes WHERE op!='campus'"):
-        who.setdefault(item, set()).add(hid)
-    for hid, key, recipe in conn.execute("SELECT hid, key, recipe FROM co_plants"):
-        out = production.batch(key, recipe)[1][0]
-        who.setdefault(out, set()).add(hid)
-    return {i: len(h) for i, h in who.items()}
-
-
 def sold_value(conn) -> dict:
     """item: credits of sales in the last TAX_WINDOW_DAYS, player-to-player and to the system (owner 2026-11-15:
     system sales count too, so nobody avoids selling to players)."""
@@ -141,15 +129,13 @@ def tax_rates(conn) -> dict:
     if rows:
         return rows
     sold = sold_value(conn)
-    n = makers(conn)                       # kept in the table for the record only; the rate follows the sales
     top = max((v for i, v in sold.items() if i not in g.UNTRADABLE), default=0.0)
     rates = {}
     for i in g.PRICES:
         if i in g.UNTRADABLE:
             continue
         rates[i] = TAX_RATE if top <= 0 else round(TAX_MIN + (TAX_MAX - TAX_MIN) * sold.get(i, 0.0) / top, 4)
-        conn.execute("INSERT OR IGNORE INTO market_tax(day, item, rate, makers) VALUES(?,?,?,?)",
-                     (day, i, rates[i], n.get(i, 0)))
+        conn.execute("INSERT OR IGNORE INTO market_tax(day, item, rate) VALUES(?,?,?)", (day, i, rates[i]))
     return rates
 
 
