@@ -1,30 +1,89 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../branding.dart';
 import 'picture_cache.dart';
 
-/// The one loading look (owner 2026-11-15): a black screen with the logo exactly in the middle, always the
-/// same size, and the bar under it. The start screen and the loading screen shown on a return to the app both
-/// use it, so one cannot be told from the other. [below] replaces the bar (the start screen's "no connection").
+/// The one loading look (owner 2026-11-15): a black screen with the logo exactly in the middle of the DISPLAY,
+/// always the same size. The start screen and the loading screen shown on a return to the app both use it, so
+/// one cannot be told from the other. The bar and the percentage show under the logo only while something is
+/// loading. [below] replaces the bar (the start screen's "no connection").
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.below});
   final Widget? below;
 
   static const double logoSize = 96;
+  static const double _room = 220;            // under (and, mirrored, over) the logo: the bar or the message
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: Colors.black,
-        child: Stack(children: [
-          if (Branding.logoAsset.isNotEmpty)
-            const Center(child: Image(image: AssetImage(Branding.logoAsset), width: logoSize, height: logoSize)),
-          // under the logo, without moving it: the logo stays in the exact middle
-          Center(child: Padding(
-            padding: const EdgeInsets.only(top: logoSize + 2 * 150),
-            child: SizedBox(height: 150, child: Align(alignment: Alignment.topCenter, child: below ?? const _Bar())),
-          )),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final view = View.of(context);
+    final display = view.physicalSize / view.devicePixelRatio;
+    return ColoredBox(
+      color: Colors.black,
+      // The logo is placed by the display, not by the box this screen gets: the start screen is a page, the
+      // loading screen lies over the pages, and their boxes can differ by a system bar (owner 2026-11-15:
+      // "no offset on any devices").
+      child: _DisplayCentered(
+        display: display,
+        child: SizedBox(
+          width: 320, height: logoSize + 2 * _room,
+          child: Stack(alignment: Alignment.center, children: [
+            if (Branding.logoAsset.isNotEmpty)
+              const Image(image: AssetImage(Branding.logoAsset), width: logoSize, height: logoSize),
+            Positioned(top: _room + logoSize + 72, left: 0, right: 0,
+                child: Center(child: below ?? const _Bar())),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fills its box and paints its child so that the child's middle is the middle of the display.
+class _DisplayCentered extends SingleChildRenderObjectWidget {
+  const _DisplayCentered({required this.display, super.child});
+  final Size display;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderDisplayCentered(display);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant _RenderDisplayCentered renderObject) {
+    renderObject.display = display;
+  }
+}
+
+class _RenderDisplayCentered extends RenderShiftedBox {
+  _RenderDisplayCentered(this._display) : super(null);
+
+  Size _display;
+  set display(Size value) {
+    if (value == _display) return;
+    _display = value;
+    markNeedsLayout();
+  }
+
+  Offset _childOffset() {
+    final c = child!;
+    final origin = attached ? localToGlobal(Offset.zero) : Offset.zero;
+    return Offset(_display.width / 2, _display.height / 2) - origin - c.size.center(Offset.zero);
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    child?.layout(const BoxConstraints(), parentUsesSize: true);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final c = child;
+    if (c == null) return;
+    final at = _childOffset();
+    (c.parentData! as BoxParentData).offset = at;       // taps (the "try again" button) land where it is drawn
+    context.paintChild(c, offset + at);
+  }
 }
 
 class _Bar extends StatelessWidget {
