@@ -54,6 +54,7 @@ def test_password_registration_closed_and_old_company_links_once(google, monkeyp
     assert g("sub-x:d@x.org", link_name=name, link_password=_PW)["code"] == "wrong_password"
 
 
+@pytest.mark.real_password_gate
 def test_google_account_never_opened_by_unsigned_session(google, monkeypatch):
     r = g("sub-uns:e@x.org", name="Unsigned Co")
     forged = base64.b64encode(json.dumps({"hID": r["hID"]}).encode()).decode()

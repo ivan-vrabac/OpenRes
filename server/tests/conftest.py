@@ -29,3 +29,20 @@ def _fresh_request_counts():
     c.execute("DELETE FROM caps")
     c.execute("DELETE FROM hits")
     yield
+
+
+import pytest  # noqa: E402
+
+
+class _EveryCompanyHasPassword:
+    """Tests sign companies in with a password; in production only LEGACY_LOGIN_HIDS may (owner 2026-11-12)."""
+    def __contains__(self, hid):
+        return True
+
+
+@pytest.fixture(autouse=True)
+def _password_for_test_companies(monkeypatch, request):
+    import auth
+    if request.node.get_closest_marker("real_password_gate"):
+        return
+    monkeypatch.setattr(auth, "LEGACY_HIDS", _EveryCompanyHasPassword())
