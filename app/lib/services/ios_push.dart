@@ -128,7 +128,10 @@ class IosPush {
       }
       final next = (data['next'] as num?)?.toInt() ?? after;
       final items = (data['items'] as List?) ?? const [];
-      if (after >= 0) {
+      // the server put the notification's own words into the push (owner 2026-11-15): the iPhone has shown them
+      // already, so they are not shown a second time and the push alerts stay
+      final byPush = data['iosText'] == true;
+      if (after >= 0 && !byPush) {
         for (final raw in items) {
           final it = raw as Map;
           final id = (it['id'] as num?)?.toInt() ?? 0;
@@ -136,9 +139,9 @@ class IosPush {
           await NotificationService.showNow(id, (it['title'] ?? 'OpenRes').toString(), (it['body'] ?? '').toString());
         }
       }
-      await Diag.report('fetch: after $after next $next items ${items.length}');
+      await Diag.report('fetch: after $after next $next items ${items.length} byPush $byPush');
       if (next > after) await prefs.setInt('ios_notify_after', next);
-      if (Platform.isIOS && after >= 0) {
+      if (Platform.isIOS && after >= 0 && !byPush) {
         // the generic push alerts have done their job: the notifications themselves are shown now
         try {
           await _apns.invokeMethod('clearPushAlerts');
