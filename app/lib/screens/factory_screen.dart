@@ -426,7 +426,36 @@ _Status _status(Company co, Map<String, dynamic> p) {
   // runs has what it needs; ACTIVE as long as one of its recipes is working
   if (_storageFull(co)) return _Status.standby;
   final recipes = (p['recipes'] as List).cast<Map<String, dynamic>>();
-  return _mix(p).any((i) => _short(co, recipes[i]).isEmpty) ? _Status.active : _Status.standby;
+  return _mix(p).any((i) => !_starved(co, recipes[i])) ? _Status.active : _Status.standby;
+}
+
+/// A recipe with nothing of one of its inputs (or of the electricity) in Central Storage: it cannot run at all.
+/// Owner 2026-11-15: the plant runs on whatever is left, so being short of a whole batch is not STANDBY.
+bool _starved(Company co, Map<String, dynamic> rec) {
+  final stock = co.stock;
+  for (final e in (rec['inputs'] as Map).entries) {
+    if (((stock[e.key] as num?) ?? 0) <= 0) return true;
+  }
+  return (rec['kwh'] as num) > 0 && ((stock['electricity'] as num?) ?? 0) <= 0;
+}
+
+/// The part (0 to 1) of a recipe's rate that storage can feed right now: the smallest of stock / need over the
+/// inputs and the electricity. A plant on leftovers makes that part of its rate.
+double _runShare(Company co, Map<String, dynamic> rec) {
+  final stock = co.stock;
+  var share = 1.0;
+  for (final e in (rec['inputs'] as Map).entries) {
+    final need = (e.value as num).toDouble();
+    if (need <= 0) continue;
+    final s = ((stock[e.key] as num?) ?? 0).toDouble() / need;
+    if (s < share) share = s;
+  }
+  final kwh = (rec['kwh'] as num).toDouble();
+  if (kwh > 0) {
+    final s = ((stock['electricity'] as num?) ?? 0).toDouble() / (kwh * 1000);
+    if (s < share) share = s;
+  }
+  return share < 0 ? 0 : share;
 }
 
 /// Central Storage has no room left (used up to its capacity, less one unit).
@@ -577,9 +606,9 @@ class _EnergyCard extends StatelessWidget {
         final rec = (p['recipes'] as List)[i] as Map<String, dynamic>;
         final rate = (p['level'] as num) / (rec['hours'] as num) / mix.length;
         target += (rec['kwh'] as num) * rate;                      // kWh per hour at full target, standby or not
-        // STANDBY: a recipe makes only with its full inputs and electricity in Central Storage (production.py)
-        if (_short(co, rec).isNotEmpty) continue;
-        if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * rate * co.outputFactor;
+        // STANDBY: nothing of an input is left, so the recipe makes nothing; on leftovers it makes its share
+        if (_starved(co, rec)) continue;
+        if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * rate * co.outputFactor * _runShare(co, rec);
       }
     }
     final used = kwhUse ?? target;                                 // the server's figure; `target` if it is missing
