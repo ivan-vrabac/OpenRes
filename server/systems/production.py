@@ -129,6 +129,33 @@ def kwh_target(key: str, p) -> float:
     return total
 
 
+def ready_recipes(key: str, p, stock: dict) -> list:
+    """The recipes of a running plant that have a full batch of inputs and electricity in stock now (indexes).
+    Switched off or STANDBY: none (owner 2026-11-15)."""
+    if not p or not p["running"]:
+        return []
+    ready = []
+    for i in mix_of(key, p):
+        inputs, _out, _hours, kwh = batch(key, i)
+        if all(stock.get(item, 0.0) >= q for item, q in inputs.items()) and                 (not kwh or stock.get(g.ENERGY, 0.0) >= units(g.ENERGY, kwh)):
+            ready.append(i)
+    return ready
+
+
+def value_now(key: str, p, stock: dict) -> float:
+    """Credits per hour this plant makes right now, valued at prices. A plant that is off or on STANDBY makes 0.
+    Several recipes share the level (run_plants), so each counts at its share of the plant."""
+    if not p:
+        return 0.0
+    mix = mix_of(key, p)
+    total = 0.0
+    for i in ready_recipes(key, p, stock):
+        _inputs, (o, qty), hours, _kwh = batch(key, i)
+        if o not in g.UNTRADABLE:
+            total += p["level"] * qty / hours / len(mix) * g.PRICES.get(o, 0)
+    return total
+
+
 def plant_info(key: str, p, campus_level: int) -> dict:
     name, unlock, _m, recipes = g.FACTORIES[key]
     lv = p["level"] if p else 0
@@ -140,13 +167,9 @@ def plant_info(key: str, p, campus_level: int) -> dict:
         inputs, (o, qty), hours, kwh = batch(key, i)
         out["recipes"].append({"inputs": inputs, "output": o, "qty": qty, "hours": hours, "kwh": kwh,
                                "profitPerHour": round(g.recipe_profit_per_hour(key, i), 1)})
-    # owner 2026-11-13: what this plant makes per hour, valued at prices (the same rule as Output / Value / h)
-    value = 0.0
-    if p:
-        _inputs, (o, qty), hours, _kwh = batch(key, p["recipe"])
-        if o not in g.UNTRADABLE:
-            value = lv * qty / hours * g.PRICES.get(o, 0)
-    out["valuePerHour"] = round(value)
+    # the value per hour is set by the caller, from the storage it can see (value_now): a switched-off or standby
+    # plant makes nothing now, so it is worth nothing per hour (owner 2026-11-15)
+    out["valuePerHour"] = 0
     return out
 
 
@@ -172,7 +195,11 @@ def install(api) -> None:
         with econ.tx(conn):
             row = co.collect(conn, hid)
         have = {r["key"]: r for r in conn.execute("SELECT * FROM co_plants WHERE hid=?", (hid,))}
-        return {"err": 0, "plants": [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER],
+        stock = co.stock(conn, hid)
+        plants_out = [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER]
+        for item in plants_out:
+            item["valuePerHour"] = round(value_now(item["key"], have.get(item["key"]), stock))
+        return {"err": 0, "plants": plants_out,
                 "kwhUsePerHour": round(sum(kwh_target(k, have.get(k)) for k in ORDER), 2)}
 
     @api.endpoint("/api/v3/plants/build")
