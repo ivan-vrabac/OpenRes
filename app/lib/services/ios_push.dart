@@ -20,9 +20,15 @@ class IosPush {
   static bool _listening = false;
   static String? _sid;
 
+  /// Diagnostic (build 0.7.4 test, 2026-11-15): each step of the push start shows a short phone
+  /// notification, so the failing step can be read without a Mac. Remove when the push works.
+  static Future<void> _diag(String text) =>
+      NotificationService.showNow(9100 + text.hashCode.abs() % 50, 'OpenRes push check', text);
+
   static Future<void> start(String sid) async {
     if (!enabled) return;
     _sid = sid;
+    await _diag('0 push start');
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -36,7 +42,8 @@ class IosPush {
         );
       }
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission(alert: true, badge: true, sound: true);
+      final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
+      await _diag('1 permission: ${perm.authorizationStatus.name}');
       await fm.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
       if (!_listening) {
         _listening = true;
@@ -48,11 +55,16 @@ class IosPush {
       for (var i = 0; i < 15 && await fm.getAPNSToken() == null; i++) {
         await Future.delayed(const Duration(seconds: 1));
       }
+      final apns = await fm.getAPNSToken();
+      await _diag('2 Apple token: ${apns == null ? "none" : "yes"}');
       final token = await fm.getToken();
+      await _diag('3 Firebase token: ${token == null ? "none" : "yes"}');
       if (token != null) await _register(token);
+      await _diag('4 registered with the server');
       await fetch();
     } catch (e) {
       // push is never a reason for the game not to work
+      await _diag('failed: $e');
     }
   }
 
