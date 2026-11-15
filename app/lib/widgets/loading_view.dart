@@ -32,7 +32,9 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<double>(
         valueListenable: picturesProgress,
-        builder: (_, done, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+        // only while something is loading (owner 2026-11-15): with everything there (the check on a return to the
+        // app, and the last moment of the start) the screen is the logo alone, never a bar at 100 %
+        builder: (_, done, __) => done >= 1 ? const SizedBox.shrink() : Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
           const SizedBox(height: 8),
