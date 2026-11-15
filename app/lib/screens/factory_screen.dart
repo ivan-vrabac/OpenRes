@@ -309,8 +309,10 @@ class _FactoryScreenState extends State<FactoryScreen> {
                       ? (_busy ? null : (i) => act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i}))
                       : (i) => _tapRecipe(p, i, () => set(() {}))),
               const SizedBox(height: 8),
-              Text(context.l10n.addsOfValuePerHour(fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())),
-                  style: TextStyle(fontSize: 12, color: AppColors.t54)),
+              // owner 2026-11-15: only while the plant is producing
+              if (_status(co, p) == _Status.active)
+                Text(context.l10n.addsOfValuePerHour(fmtNum((mix.fold<double>(0, (a, i) => a + (recipes[i]['profitPerHour'] as num)) / mix.length * level * co.outputFactor).round())),
+                    style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const SizedBox(height: 16),
               SlideToConfirm(
                 label: context.l10n.upgradeToLevel('${level + 1}'),
@@ -351,7 +353,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(ServerText.term('plants', p['key'] as String, p['name'] as String), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
                   Text(locked ? context.l10n.unlocksAtCampus('${p['unlock']}')
-                      : context.l10n.addsOfValuePerHourAt(fmtNum((recipes.first['profitPerHour'] as num).round())),
+                      : _status(co, p) == _Status.active ? context.l10n.addsOfValuePerHourAt(fmtNum((recipes.first['profitPerHour'] as num).round())) : '',
                       style: TextStyle(fontSize: 12, color: locked ? Colors.orangeAccent : AppColors.t54)),
                 ])),
               ]),
@@ -420,8 +422,20 @@ List<int> _mix(Map<String, dynamic> p) {
 
 _Status _status(Company co, Map<String, dynamic> p) {
   if (p['running'] != true) return _Status.idle;
-  final rec = (p['recipes'] as List)[(p['recipe'] as num).toInt()] as Map<String, dynamic>;
-  return _short(co, rec).isEmpty ? _Status.active : _Status.standby;
+  // owner 2026-11-15: STANDBY while Central Storage is full (nothing can be stored) or when no recipe the plant
+  // runs has what it needs; ACTIVE as long as one of its recipes is working
+  if (_storageFull(co)) return _Status.standby;
+  final recipes = (p['recipes'] as List).cast<Map<String, dynamic>>();
+  return _mix(p).any((i) => _short(co, recipes[i]).isEmpty) ? _Status.active : _Status.standby;
+}
+
+/// Central Storage has no room left (used up to its capacity, less one unit).
+bool _storageFull(Company co) {
+  final s = co.state['storage'] as Map?;
+  if (s == null) return false;
+  final cap = (s['capacity'] as num?)?.toDouble() ?? 0;
+  final used = (s['used'] as num?)?.toDouble() ?? 0;
+  return cap > 0 && used >= cap - 1;
 }
 
 // owner 2026-11-13: solid colour and white bold text, so ACTIVE, STANDBY and IDLE read apart at a glance
