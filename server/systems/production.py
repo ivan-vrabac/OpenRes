@@ -87,12 +87,8 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
         p = plants[key]
         inputs, (out, qty), bh, kwh = batch(key, recipe)
         n = p["level"] * hours / bh * eff * share               # batches time allows
-        # owner 2026-11-15: a plant needs its full inputs (and electricity) in stock to run at all; no partial
-        # running on what is left. Once they are all there, it runs at the time-based rate as before.
-        if any(have.get(item, 0.0) < q for item, q in inputs.items()):
-            continue
-        if kwh and have.get(g.ENERGY, 0.0) < units(g.ENERGY, kwh):
-            continue
+        # owner 2026-11-15: a plant works with what storage holds (no full batch needed): it runs at the time-based
+        # rate, limited by the stock of each input and of the electricity (the lines below)
         for item, q in inputs.items():
             n = min(n, have.get(item, 0.0) / q)
         if kwh:
@@ -130,14 +126,15 @@ def kwh_target(key: str, p) -> float:
 
 
 def ready_recipes(key: str, p, stock: dict) -> list:
-    """The recipes of a running plant that have a full batch of inputs and electricity in stock now (indexes).
+    """The recipes of a running plant that have something of every input and of the electricity in stock now.
     Switched off or STANDBY: none (owner 2026-11-15)."""
     if not p or not p["running"]:
         return []
     ready = []
     for i in mix_of(key, p):
         inputs, _out, _hours, kwh = batch(key, i)
-        if all(stock.get(item, 0.0) >= q for item, q in inputs.items()) and                 (not kwh or stock.get(g.ENERGY, 0.0) >= units(g.ENERGY, kwh)):
+        # can work at all: something of every input and of the electricity is in storage
+        if all(stock.get(item, 0.0) > 0 for item in inputs) and (not kwh or stock.get(g.ENERGY, 0.0) > 0):
             ready.append(i)
     return ready
 
