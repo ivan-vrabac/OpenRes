@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+
+import '../branding.dart';
+import 'picture_cache.dart';
+
+/// The one loading look (owner 2026-11-15): a black screen with the logo exactly in the middle, always the
+/// same size, and the bar under it. The start screen and the loading screen shown on a return to the app both
+/// use it, so one cannot be told from the other. [below] replaces the bar (the start screen's "no connection").
+class LoadingView extends StatelessWidget {
+  const LoadingView({super.key, this.below});
+  final Widget? below;
+
+  static const double logoSize = 96;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: Colors.black,
+        child: Stack(children: [
+          if (Branding.logoAsset.isNotEmpty)
+            const Center(child: Image(image: AssetImage(Branding.logoAsset), width: logoSize, height: logoSize)),
+          // under the logo, without moving it: the logo stays in the exact middle
+          Center(child: Padding(
+            padding: const EdgeInsets.only(top: logoSize + 2 * 150),
+            child: SizedBox(height: 150, child: Align(alignment: Alignment.topCenter, child: below ?? const _Bar())),
+          )),
+        ]),
+      );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar();
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+        valueListenable: picturesProgress,
+        builder: (_, done, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
+          const SizedBox(height: 8),
+          Text('${(done * 100).round()}%',
+              style: const TextStyle(fontSize: 13, color: Colors.white70, decoration: TextDecoration.none,
+                  fontWeight: FontWeight.normal)),
+        ]),
+      );
+}

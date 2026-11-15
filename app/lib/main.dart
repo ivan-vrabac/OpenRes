@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'services/ios_push.dart';
+import 'widgets/loading_view.dart';
 import 'services/diag.dart';
 import 'package:provider/provider.dart';
 import 'services/mock_guard.dart';
@@ -112,22 +113,7 @@ void main() async {
 class _PreloadingScreen extends StatelessWidget {
   const _PreloadingScreen();
   @override
-  Widget build(BuildContext context) => AbsorbPointer(child: ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (Branding.logoAsset.isNotEmpty) ...[Image.asset(Branding.logoAsset, height: 96), const SizedBox(height: 24)],
-          ValueListenableBuilder<double>(
-            valueListenable: picturesProgress,
-            builder: (_, done, __) => Column(mainAxisSize: MainAxisSize.min, children: [
-              SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
-              const SizedBox(height: 8),
-              Text('${(done * 100).round()}%',
-                  style: const TextStyle(fontSize: 13, decoration: TextDecoration.none)),
-            ]),
-          ),
-        ])),
-      ));
+  Widget build(BuildContext context) => const AbsorbPointer(child: LoadingView());
 }
 
 class _CheatingLock extends StatelessWidget {

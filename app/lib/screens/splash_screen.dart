@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../branding.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/app_attest.dart';
@@ -11,6 +10,7 @@ import '../models/player_provider.dart';
 import 'login_screen.dart';
 import 'legal_screen.dart';
 import 'game_screen.dart';
+import '../widgets/loading_view.dart';
 import '../widgets/picture_cache.dart';
 import '../l10n/l10n_ext.dart';
 import '../l10n/app_language.dart';
@@ -84,23 +84,10 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (Branding.logoAsset.isNotEmpty) ...[
-          Image.asset(Branding.logoAsset, height: 96),
-          const SizedBox(height: 16),
-        ],
-        Text(Branding.appTitle, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 24),
-        if (!_offline) ValueListenableBuilder<double>(
-          valueListenable: picturesProgress,
-          builder: (_, done, __) => Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
-            const SizedBox(height: 8),
-            Text('${(done * 100).round()}%', style: const TextStyle(fontSize: 13)),
-          ]),
-        )
-        else ...[
+      backgroundColor: Colors.black,
+      body: LoadingView(below: !_offline ? null : Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(context.l10n.couldNotReachTheServer, textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16)),
           const SizedBox(height: 6),
@@ -108,8 +95,8 @@ class _SplashScreenState extends State<SplashScreen> {
               style: const TextStyle(fontSize: 13, color: Colors.white70)),
           const SizedBox(height: 16),
           FilledButton(onPressed: _init, child: Text(context.l10n.tryAgain)),
-        ],
-      ]))),
+        ]),
+      )),
     );
   }
 }
