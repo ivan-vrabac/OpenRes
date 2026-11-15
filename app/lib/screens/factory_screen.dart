@@ -32,6 +32,7 @@ class FactoryScreen extends StatefulWidget {
 
 class _FactoryScreenState extends State<FactoryScreen> {
   List<Map<String, dynamic>>? _plants;
+  double? _kwhUse;                         // the server's target kWh per hour of the running plants (owner 2026-11-15)
   bool _loading = true;
   bool _busy = false;
   Timer? _refreshTimer;
@@ -85,6 +86,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
       _loading = false;
       if (r.ok) {
         _plants = r.list('plants');
+        _kwhUse = (r.data['kwhUsePerHour'] as num?)?.toDouble();
         Kept.save(_keptKey, {'plants': _plants});
       }
     });
@@ -180,7 +182,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
               child: Text(context.l10n.placeYourCampusOnTheMap,
                   style: const TextStyle(color: Colors.orangeAccent, fontSize: 13)),
             ),
-          _EnergyCard(co: co, plants: mine),
+          _EnergyCard(co: co, plants: mine, kwhUse: _kwhUse),
           const SizedBox(height: 14),
           if (mine.isNotEmpty) ...[
             Text(context.l10n.yourPlants),
@@ -546,26 +548,28 @@ class _RecipeList extends StatelessWidget {
 class _EnergyCard extends StatelessWidget {
   final Company co;
   final List<Map<String, dynamic>> plants;
-  const _EnergyCard({required this.co, required this.plants});
+  final double? kwhUse;                    // the server's target: every running plant at full need (owner 2026-11-15)
+  const _EnergyCard({required this.co, required this.plants, this.kwhUse});
 
   @override
   Widget build(BuildContext context) {
     final income = (co.state['incomePerHour'] as Map?) ?? const {};
     final fromHexes = ((income['electricity'] as num?) ?? 0) / 1000;               // Wh per hour
-    var fromPlants = 0.0, used = 0.0;
+    var fromPlants = 0.0, target = 0.0;
     for (final p in plants) {
       if (p['running'] != true) continue;
       final mix = _mix(p);
       for (final i in mix) {
         final rec = (p['recipes'] as List)[i] as Map<String, dynamic>;
-        // STANDBY: a recipe runs only with its full inputs and electricity in Central Storage (production.py)
+        final rate = (p['level'] as num) / (rec['hours'] as num) / mix.length;
+        target += (rec['kwh'] as num) * rate;                      // kWh per hour at full target, standby or not
+        // STANDBY: a recipe makes only with its full inputs and electricity in Central Storage (production.py)
         if (_short(co, rec).isNotEmpty) continue;
-        final per = (p['level'] as num) / (rec['hours'] as num) * co.outputFactor / mix.length;
-        if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * per;
-        used += (rec['kwh'] as num) * per;
+        if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * rate * co.outputFactor;
       }
     }
-    final made = fromHexes + fromPlants;
+    final used = kwhUse ?? target;                                 // the server's figure; `target` if it is missing
+    final made = fromHexes + fromPlants;                           // what is made right now (live)
     // owner 2026-11-13: the Plants row: what all plants make per hour, and the kWh used and made
     final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['valuePerHour'] as num?) ?? 0));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
