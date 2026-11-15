@@ -22,8 +22,16 @@ class IosPush {
 
   /// Diagnostic (build 0.7.4 test, 2026-11-15): each step of the push start shows a short phone
   /// notification, so the failing step can be read without a Mac. Remove when the push works.
-  static Future<void> _diag(String text) =>
-      NotificationService.showNow(9100 + text.hashCode.abs() % 50, 'OpenRes push check', text);
+  /// The step is also sent to the server (as a marked row next to the push tokens, platform 'ios-diag'),
+  /// because the phone did not show the notifications of the first diagnostic build.
+  static Future<void> _diag(String text) async {
+    final sid = _sid;
+    if (sid != null) {
+      final line = 'diag|${DateTime.now().toUtc().toIso8601String()}|$text';
+      await ApiService.registerFcmToken(sid, line.length > 500 ? line.substring(0, 500) : line, platform: 'ios-diag');
+    }
+    await NotificationService.showNow(9100 + text.hashCode.abs() % 50, 'OpenRes push check', text);
+  }
 
   static Future<void> start(String sid) async {
     if (!enabled) return;
@@ -41,6 +49,7 @@ class IosPush {
           ),
         );
       }
+      await _diag('0b Firebase ready');
       final fm = FirebaseMessaging.instance;
       final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
       await _diag('1 permission: ${perm.authorizationStatus.name}');
