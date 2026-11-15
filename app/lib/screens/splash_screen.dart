@@ -69,8 +69,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   // owner 2026-11-13: the first screen opens only when the game's pictures are in memory (no blank frames)
   Future<void> _go(Widget screen) async {
-    // at most 3 seconds (owner 2026-11-14): pictures still loading after that appear as they finish
-    await (_picturesReady ?? Future<void>.value()).timeout(const Duration(seconds: 3), onTimeout: () {});
+    // everything is loaded before the game opens, as long as it takes, with a bar that shows how far it is
+    // (owner 2026-11-15: the 3 seconds of 2026-11-14 let the game open half loaded). A picture that does not
+    // finish is skipped after 3 seconds by the loader; 45 seconds is only a last limit.
+    await (_picturesReady ?? Future<void>.value()).timeout(const Duration(seconds: 45), onTimeout: () {});
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => screen));
@@ -86,7 +88,15 @@ class _SplashScreenState extends State<SplashScreen> {
         ],
         Text(Branding.appTitle, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
         const SizedBox(height: 24),
-        if (!_offline) const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+        if (!_offline) ValueListenableBuilder<double>(
+          valueListenable: picturesProgress,
+          builder: (_, done, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(width: 220, child: ClipRRect(borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(value: done <= 0 ? null : done, minHeight: 6))),
+            const SizedBox(height: 8),
+            Text('${(done * 100).round()}%', style: const TextStyle(fontSize: 13)),
+          ]),
+        )
         else ...[
           Text(context.l10n.couldNotReachTheServer, textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16)),

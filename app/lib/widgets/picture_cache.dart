@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import '../branding.dart';
 import 'async_view.dart' show kBigPicturePx, kSmallPicturePx;
+import 'hex_tiles.dart';
 
 
 /// The game's own pictures (items, plants, operations, land: 122 of them, decoded at the small icon size,
@@ -94,6 +95,26 @@ Future<List<String>> assetsIn(List<String> folders) async {
 /// (owner 2026-11-13).
 final picturesLoading = ValueNotifier<bool>(false);
 
+final _essential = Completer<void>();
+
+/// Done when the pictures every screen needs at once (items, plants, operations, land, the logo) are decoded.
+/// The start screen waits for this (2026-11-15); the campuses and the flags follow while the game is open.
+Future<void> get essentialPicturesReady => _essential.future;
+
+int _essentialCount = 0;
+List<String>? _hexPictures;        // the pictures the map's hexes are made of (widgets/hex_tiles.dart)
+int _hexDone = 0;
+
+/// How much of the start-up load is done, 0 to 1 (the start screen's bar, owner 2026-11-15).
+final picturesProgress = ValueNotifier<double>(0);
+
+void _progress() {
+  final total = (_wanted?.length ?? 0) + (_wantedBig?.length ?? 0) + (_hexPictures?.length ?? 0);
+  if (total == 0) return;
+  final done = [...?_wanted, ...?_wantedBig].where(_kept).length + _hexDone;
+  final value = (done / total).clamp(0.0, 1.0);
+  if (value > picturesProgress.value) picturesProgress.value = value;   // the bar never goes back
+}
 List<ImageProvider>? _wanted;      // every picture the game keeps: icons, campuses, flags, the logo
 List<ImageProvider>? _wantedBig;   // the large plant copies (Production's cards)
 Future<void>? _running;            // one load at a time; a second request joins the first
@@ -148,6 +169,7 @@ Future<void> _pinGroups(List<ImageProvider> pictures) async {
 /// (it stays pinned and is there when its decode ends; a stuck one is started again at the next return).
 Future<void> _pinOrSkip(ImageProvider provider) async {
   await _pin(provider).timeout(const Duration(seconds: 3), onTimeout: () {}).catchError((_) {});
+  _progress();
 }
 
 /// Decodes and pins every game picture that is not kept yet. Safe to call at any time: with everything kept
@@ -162,10 +184,16 @@ Future<void> _warmAll() async {
       // Each picture is kept at the size its widgets decode: small icons, the campuses at their size, and the
       // plants also large for the Production cards (owner 2026-11-14).
       final wanted = <ImageProvider>[];
+      final later = <ImageProvider>[];           // the campuses (50 large files) and the flags: after the rest
       final big = <ImageProvider>[];
+      final hex = <String>[];
       for (final path in await assetsIn(_folders)) {
+        if (path.startsWith('assets/game/items/') || path.startsWith('assets/game/land/') ||
+            path.startsWith('assets/game/operations/')) {
+          hex.add(path);
+        }
         if (path.startsWith('assets/game/campus/')) {
-          wanted.add(ResizeImage.resizeIfNeeded(kCampusPicturePx, null, ExactAssetImage(path)));
+          later.add(ResizeImage.resizeIfNeeded(kCampusPicturePx, null, ExactAssetImage(path)));
         } else {
           wanted.add(ResizeImage.resizeIfNeeded(kSmallPicturePx, null, ExactAssetImage(path)));
           if (path.startsWith('assets/game/plants/')) {
@@ -174,17 +202,32 @@ Future<void> _warmAll() async {
         }
       }
       for (final path in await assetsIn(const ['assets/images_countryflags/'])) {
-        wanted.add(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, ExactAssetImage(path)));
+        later.add(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, ExactAssetImage(path)));
       }
       if (Branding.logoAsset.isNotEmpty) wanted.add(const AssetImage(Branding.logoAsset));   // the logo on splash and login
+      _essentialCount = wanted.length;
+      wanted.addAll(later);
+      _hexPictures = hex;
       _wanted = wanted;
       _wantedBig = big;
     }
     // the large plant copies load beside the others, so the start does not wait for them
+    await _pinGroups(_wanted!.sublist(0, _essentialCount));
+    if (!_essential.isCompleted) _essential.complete();
+    if (_hexDone < _hexPictures!.length) {
+      _hexDone = 0;
+      await HexTiles.warm(_hexPictures!, onOne: () {
+        _hexDone++;
+        _progress();
+      }).timeout(const Duration(seconds: 15), onTimeout: () {});
+    }
     final bigDone = _pinGroups(_wantedBig!);
-    await _pinGroups(_wanted!);
+    await _pinGroups(_wanted!.sublist(_essentialCount));
     await bigDone;
+    picturesProgress.value = 1;
   } catch (_) {
     // a failed load is tried again at the next call
+  } finally {
+    if (!_essential.isCompleted) _essential.complete();   // the start screen never waits for a failed load
   }
 }

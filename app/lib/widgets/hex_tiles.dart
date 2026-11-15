@@ -89,6 +89,17 @@ class HexTiles {
     }
   }
 
+  /// Decodes the pictures the map's hexes are made of before the map is shown (2026-11-15): the first look
+  /// at the map no longer waits for them. [onOne] is called as each one is ready.
+  static Future<void> warm(List<String> assets, {void Function()? onOne}) async {
+    const group = 24;
+    for (var i = 0; i < assets.length; i += group) {
+      await Future.wait([
+        for (final a in assets.skip(i).take(group)) _picture(a).then((_) => onOne?.call()),
+      ]);
+    }
+  }
+
   /// A resource picture, decoded once.
   static Future<ui.Image?> _picture(String asset) => _pictures.putIfAbsent(asset, () async {
         try {
