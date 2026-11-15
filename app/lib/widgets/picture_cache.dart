@@ -21,22 +21,66 @@ const kFlagPicturePx = 128;
 /// Campus pictures are 600 px tall in the file: kept at this width (owner 2026-11-13: all pictures preloaded at
 /// start, the campus ones at a medium size so the memory stays low on older phones).
 const kCampusPicturePx = 300;
-final _pinned = <(ImageStream, ImageStreamListener)>[];
-var _warm = false;
 
-/// Decode [provider] and keep it in the cache for as long as the app runs.
-Future<void> pinPicture(ImageProvider provider, BuildContext context) {
+/// One pinned picture: its stream and listener, and whether it is decoded, failed, or still on its way.
+class _Pin {
+  ImageStream? stream;
+  ImageStreamListener? listener;
+  bool loaded = false;
+  bool failed = false;
+  final started = DateTime.now();
   final done = Completer<void>();
+
+  void drop() {
+    final s = stream, l = listener;
+    if (s != null && l != null) s.removeListener(l);
+  }
+}
+
+final _pins = <Object, _Pin>{};
+
+/// A pending picture older than this is taken as stuck (a decode started while the app went to the
+/// background may never finish) and is started again.
+const _stuckAfter = Duration(seconds: 5);
+
+// `ResizeImage` has no equality of its own: the picture under it and the size identify it.
+Object _keyOf(ImageProvider p) => p is ResizeImage ? (p.imageProvider, p.width, p.height) : p;
+
+/// Decode [provider] and keep it in the cache for as long as the app runs. Asked again for a picture that is
+/// already kept, it does nothing; a picture that failed or got stuck is decoded again (2026-11-15).
+Future<void> pinPicture(ImageProvider provider, BuildContext context) => _pin(provider);
+
+Future<void> _pin(ImageProvider provider) async {
+  final key = _keyOf(provider);
+  final old = _pins[key];
+  if (old != null) {
+    if (old.loaded) return;
+    final stuck = !old.failed && DateTime.now().difference(old.started) > _stuckAfter;
+    if (!old.failed && !stuck) return old.done.future;
+    old.drop();
+    _pins.remove(key);
+    try {
+      await provider.evict();                 // a failed or stuck entry stays in the cache until it is taken out
+    } catch (_) {
+      // nothing kept under that key: the new decode starts anyway
+    }
+  }
+  final pin = _Pin();
+  _pins[key] = pin;
   // no BuildContext: the preload goes on even when the splash screen that started it has gone (owner 2026-11-13)
   final stream = provider.resolve(const ImageConfiguration());
   final listener = ImageStreamListener((_, __) {
-    if (!done.isCompleted) done.complete();
+    pin.loaded = true;
+    pin.failed = false;
+    if (!pin.done.isCompleted) pin.done.complete();
   }, onError: (_, __) {
-    if (!done.isCompleted) done.complete();
+    pin.failed = true;
+    if (!pin.done.isCompleted) pin.done.complete();
   });
+  pin.stream = stream;
+  pin.listener = listener;
   stream.addListener(listener);
-  _pinned.add((stream, listener));
-  return done.future;
+  return pin.done.future;
 }
 
 /// Every asset whose path starts with one of [folders].
@@ -45,19 +89,35 @@ Future<List<String>> assetsIn(List<String> folders) async {
   return manifest.listAssets().where((a) => folders.any(a.startsWith) && a.endsWith('.png')).toList();
 }
 
-// owner 2026-11-13: Android may clear the picture memory while the phone sleeps: preload again on resume
-/// True while the pictures are loaded again: the app shows a loading screen meanwhile (owner 2026-11-13).
+/// True while pictures are loaded again after a return to the app: the app shows a loading screen meanwhile
+/// (owner 2026-11-13).
 final picturesLoading = ValueNotifier<bool>(false);
 
+List<ImageProvider>? _wanted;      // every picture the game keeps: icons, campuses, flags, the logo
+List<ImageProvider>? _wantedBig;   // the large plant copies (Production's cards)
+Future<void>? _running;            // one load at a time; a second request joins the first
+
+bool _kept(ImageProvider p) => _pins[_keyOf(p)]?.loaded ?? false;
+
+/// How many of the wanted pictures are not decoded (0 before the first load has listed them).
+int missingGamePictures() => [...?_wanted, ...?_wantedBig].where((p) => !_kept(p)).length;
+
+/// Back in the app, or the system asked for memory (2026-11-15). The pinned pictures stay where they are: a
+/// pinned picture survives the cache being emptied. Only pictures that are missing (failed, stuck, or never
+/// decoded) are decoded again, with the loading screen while that runs. Before, every picture was let go
+/// and decoded again each time, partly while the app was in the background, and some never came back.
 Future<void> rewarmGamePictures(BuildContext context) async {
+  final state = WidgetsBinding.instance.lifecycleState;
+  if (state != null && state != AppLifecycleState.resumed) return;   // in the background nothing is decoded
+  final running = _running;
+  if (running != null) await running;         // the start-up load first: it has its own screen
+  if (_wanted == null || missingGamePictures() == 0) return;
   picturesLoading.value = true;
   try {
-    for (final (stream, listener) in _pinned) {
-      stream.removeListener(listener);
+    for (var pass = 0; pass < 3 && missingGamePictures() > 0; pass++) {
+      if (pass > 0) await Future.delayed(const Duration(milliseconds: 500));
+      await _warm().timeout(const Duration(seconds: 15), onTimeout: () {});
     }
-    _pinned.clear();
-    _warm = false;
-    await warmGamePictures(context);
   } finally {
     picturesLoading.value = false;
   }
@@ -65,58 +125,54 @@ Future<void> rewarmGamePictures(BuildContext context) async {
 
 const _group = 24;   // pictures loaded at the same time
 
-
-/// The large plant copies (Production's cards): a group at a time, in the background, so the start does not wait.
-Future<void> _loadBigPlants(List<(String, ImageProvider)> jobs, BuildContext context) async {
-  for (var i = 0; i < jobs.length; i += _group) {
-    await Future.wait([for (final (path, provider) in jobs.skip(i).take(_group)) _pinOrSkip(path, provider, context)]);
+/// A group at a time, all of a group at once: one picture after another took 20 s on the phone.
+Future<void> _pinGroups(List<ImageProvider> pictures) async {
+  for (var i = 0; i < pictures.length; i += _group) {
+    await Future.wait([for (final p in pictures.skip(i).take(_group)) _pinOrSkip(p)]);
   }
 }
 
-/// One picture, but never longer than 3 seconds: a picture that does not finish must not hold up the others.
-Future<void> _pinOrSkip(String path, ImageProvider provider, BuildContext context) async {
-  await pinPicture(provider, context).timeout(const Duration(seconds: 3), onTimeout: () {}).catchError((_) {});
+/// One picture, but never longer than 3 seconds: a picture that does not finish must not hold up the others
+/// (it stays pinned and is there when its decode ends; a stuck one is started again at the next return).
+Future<void> _pinOrSkip(ImageProvider provider) async {
+  await _pin(provider).timeout(const Duration(seconds: 3), onTimeout: () {}).catchError((_) {});
 }
 
-Future<void> warmGamePictures(BuildContext context) async {
-  if (_warm) return;
-  _warm = true;
+/// Decodes and pins every game picture that is not kept yet. Safe to call at any time: with everything kept
+/// it returns at once, and while a load runs a second call joins it.
+Future<void> warmGamePictures(BuildContext context) => _warm();
+
+Future<void> _warm() => _running ??= _warmAll().whenComplete(() => _running = null);
+
+Future<void> _warmAll() async {
   try {
-    // a group at a time, all of a group at once: one picture after another took 20 s on the phone.
-    // Each picture is kept at the size its widgets decode: small icons, the campuses at their size, and the
-    // plants also large for the Production cards (owner 2026-11-14).
-    final paths = await assetsIn(_folders);
-    final jobs = <(String, ImageProvider)>[];
-    final bigPlants = <(String, ImageProvider)>[];   // the large plant copies: loaded after the game opens
-    for (final path in paths) {
-      if (path.startsWith('assets/game/campus/')) {
-        jobs.add((path, ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path))));
-      } else {
-        jobs.add((path, ResizeImage.resizeIfNeeded(kSmallPicturePx, null, AssetImage(path))));
-        if (path.startsWith('assets/game/plants/')) {
-          bigPlants.add((path, ResizeImage.resizeIfNeeded(kBigPicturePx, null, AssetImage(path))));
+    if (_wanted == null) {
+      // Each picture is kept at the size its widgets decode: small icons, the campuses at their size, and the
+      // plants also large for the Production cards (owner 2026-11-14).
+      final wanted = <ImageProvider>[];
+      final big = <ImageProvider>[];
+      for (final path in await assetsIn(_folders)) {
+        if (path.startsWith('assets/game/campus/')) {
+          wanted.add(ResizeImage.resizeIfNeeded(kCampusPicturePx, null, AssetImage(path)));
+        } else {
+          wanted.add(ResizeImage.resizeIfNeeded(kSmallPicturePx, null, AssetImage(path)));
+          if (path.startsWith('assets/game/plants/')) {
+            big.add(ResizeImage.resizeIfNeeded(kBigPicturePx, null, AssetImage(path)));
+          }
         }
       }
+      for (final path in await assetsIn(const ['assets/images_countryflags/'])) {
+        wanted.add(ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)));
+      }
+      if (Branding.logoAsset.isNotEmpty) wanted.add(const AssetImage(Branding.logoAsset));   // the logo on splash and login
+      _wanted = wanted;
+      _wantedBig = big;
     }
-    if (!context.mounted) return;
-    unawaited(_loadBigPlants(bigPlants, context));
-    for (var i = 0; i < jobs.length; i += _group) {
-      if (!context.mounted) return;
-      await Future.wait([
-        for (final (path, provider) in jobs.skip(i).take(_group)) _pinOrSkip(path, provider, context),
-      ]);
-    }
-    final flags = await assetsIn(const ['assets/images_countryflags/']);
-    for (var i = 0; i < flags.length; i += _group) {
-      if (!context.mounted) return;
-      await Future.wait([
-        for (final path in flags.skip(i).take(_group))
-          _pinOrSkip(path, ResizeImage.resizeIfNeeded(kFlagPicturePx, null, AssetImage(path)), context),
-      ]);
-    }
-    if (!context.mounted) return;
-    if (Branding.logoAsset.isNotEmpty) await pinPicture(const AssetImage(Branding.logoAsset), context);   // the logo on splash and login
+    // the large plant copies load beside the others, so the start does not wait for them
+    final bigDone = _pinGroups(_wantedBig!);
+    await _pinGroups(_wanted!);
+    await bigDone;
   } catch (_) {
-    _warm = false;                            // try again next time
+    // a failed load is tried again at the next call
   }
 }
