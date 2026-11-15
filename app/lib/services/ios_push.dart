@@ -1,15 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show MethodChannel;
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../branding.dart';
+import '../constants.dart';
 import 'api_service.dart';
 import 'diag.dart';
-import 'game_api.dart';
 import 'notification_service.dart';
 import 'storage_service.dart';
 
@@ -105,17 +107,27 @@ class IosPush {
 
   /// The same, for a given session (also used when a push arrives with the app closed).
   static Future<void> fetchWith(String? sid) async {
-    if (sid == null) return;
+    // iPhone only: Android shows its notifications from its own native service (this fetch never worked there,
+    // and working now it would show every notification twice)
+    if (sid == null || !Platform.isIOS) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final after = prefs.getInt('ios_notify_after') ?? -1;
-      final r = await GameApi.call('/api/v1/notify/poll', sid, {'after': '$after', 'wait': '0'});
-      if (!r.ok) {
-        await Diag.report('fetch failed: ${r.code}');
+      // The inbox answers in plain JSON (2026-11-15). It was read with the game's own call, which expects the
+      // packed answers of the other endpoints, so every fetch failed and the iPhone showed only the generic alert.
+      final resp = await http.post(Uri.parse('$kBaseUrl/api/v1/notify/poll'),
+          body: {'sid': sid, 'after': '$after', 'wait': '0'}).timeout(const Duration(seconds: 20));
+      if (resp.statusCode != 200) {
+        await Diag.report('fetch failed: http ${resp.statusCode}');
         return;
       }
-      final next = (r.data['next'] as num?)?.toInt() ?? after;
-      final items = (r.data['items'] as List?) ?? const [];
+      final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      if ((data['err'] ?? 0) != 0) {
+        await Diag.report('fetch failed: ${data['code']}');
+        return;
+      }
+      final next = (data['next'] as num?)?.toInt() ?? after;
+      final items = (data['items'] as List?) ?? const [];
       if (after >= 0) {
         for (final raw in items) {
           final it = raw as Map;
@@ -136,6 +148,7 @@ class IosPush {
       }
     } catch (e) {
       // a failed fetch is tried again at the next start
+      await Diag.report('fetch failed: $e');
 }
   }
 }
