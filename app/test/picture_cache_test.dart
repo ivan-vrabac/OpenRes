@@ -76,7 +76,9 @@ void main() {
 
     cache.clear();                                        // what the system's memory warning does
     expect(cache.statusForKey(key).live, isTrue, reason: 'still held by its pin');
+    expect(cache.containsKey(key), isFalse, reason: 'alive, but no longer listed: a fast scroll would wait for it');
     await tester.runAsync(() => rewarmGamePictures(ctx));  // back in the app: nothing is let go
+    expect(cache.containsKey(key), isTrue, reason: 'listed again, so a fast scroll shows it at once');
     await tester.runAsync(() => pinPicture(pinned, ctx));
     expect(cache.statusForKey(key).live, isTrue);
   });

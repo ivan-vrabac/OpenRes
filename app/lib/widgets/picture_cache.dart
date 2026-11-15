@@ -26,6 +26,8 @@ const kCampusPicturePx = 300;
 
 /// One pinned picture: its stream and listener, and whether it is decoded, failed, or still on its way.
 class _Pin {
+  _Pin(this.provider);
+  final ImageProvider provider;
   ImageStream? stream;
   ImageStreamListener? listener;
   bool loaded = false;
@@ -67,7 +69,7 @@ Future<void> _pin(ImageProvider provider) async {
       // nothing kept under that key: the new decode starts anyway
     }
   }
-  final pin = _Pin();
+  final pin = _Pin(provider);
   _pins[key] = pin;
   // no BuildContext: the preload goes on even when the splash screen that started it has gone (owner 2026-11-13)
   final stream = provider.resolve(const ImageConfiguration());
@@ -101,6 +103,7 @@ final _essential = Completer<void>();
 /// The start screen waits for this (2026-11-15); the campuses and the flags follow while the game is open.
 Future<void> get essentialPicturesReady => _essential.future;
 
+Timer? _relist;
 int _essentialCount = 0;
 List<String>? _hexPictures;        // the pictures the map's hexes are made of (widgets/hex_tiles.dart)
 int _hexDone = 0;
@@ -135,11 +138,23 @@ String pictureState() {
 /// How many of the wanted pictures are not decoded (0 before the first load has listed them).
 int missingGamePictures() => [...?_wanted, ...?_wantedBig].where((p) => !_kept(p)).length;
 
+/// Puts the pinned pictures back into the ordinary image cache (2026-11-15). The system's memory warning
+/// empties that cache. The pinned pictures stay alive, but Flutter's `Image` only shows a picture at once
+/// during a fast scroll when the cache lists it (`ImageCache.containsKey` does not count pictures that are
+/// merely alive): after a warning, scrolling Market quickly showed blanks until the scrolling slowed down.
+/// Asking for a pinned picture again lists it again; nothing is decoded.
+void recachePinnedPictures() {
+  for (final pin in _pins.values.toList()) {
+    if (pin.loaded) pin.provider.resolve(const ImageConfiguration());
+  }
+}
+
 /// Back in the app, or the system asked for memory (2026-11-15). The pinned pictures stay where they are: a
 /// pinned picture survives the cache being emptied. Only pictures that are missing (failed, stuck, or never
 /// decoded) are decoded again, with the loading screen while that runs. Before, every picture was let go
 /// and decoded again each time, partly while the app was in the background, and some never came back.
 Future<void> rewarmGamePictures(BuildContext context) async {
+  recachePinnedPictures();
   final state = WidgetsBinding.instance.lifecycleState;
   if (state != null && state != AppLifecycleState.resumed) return;   // in the background nothing is decoded
   final running = _running;
@@ -225,6 +240,9 @@ Future<void> _warmAll() async {
     await _pinGroups(_wanted!.sublist(_essentialCount));
     await bigDone;
     picturesProgress.value = 1;
+    // the map's tiles go through the same cache and can push the pinned pictures off its list: list them again
+    // every 20 seconds (cheap: nothing is decoded)
+    _relist ??= Timer.periodic(const Duration(seconds: 20), (_) => recachePinnedPictures());
   } catch (_) {
     // a failed load is tried again at the next call
   } finally {
