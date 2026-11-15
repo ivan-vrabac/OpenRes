@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The same picture as the iPhone icon (owner 2026-11-15): the whole icon is the background layer, with the
+     gradient carried on past its edge for the launcher's mask; nothing is drawn over it. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <background android:drawable="@mipmap/ic_launcher_bg"/>
+    <foreground android:drawable="@android:color/transparent"/>
 </adaptive-icon>

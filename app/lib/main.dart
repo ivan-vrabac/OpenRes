@@ -52,7 +52,10 @@ class _PreloadObserver with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _wentToBackground = true;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _wentToBackground = true;
+      coverForBackground();                      // the logo screen as soon as the app is hidden
+    }
     if (state == AppLifecycleState.resumed && _wentToBackground) {
       _wentToBackground = false;
       Diag.report('resumed: ${pictureState()} memWarnings ${Diag.memoryWarnings}');
@@ -70,7 +73,12 @@ class _PreloadObserver with WidgetsBindingObserver {
 
   void _again({bool screen = false}) {
     final ctx = _navigator.currentContext;
-    if (ctx != null) rewarmGamePictures(ctx, screen: screen);
+    if (ctx == null) {
+      if (screen) uncoverAfterBackground();
+      return;
+    }
+    final check = rewarmGamePictures(ctx, screen: screen);
+    if (screen) check.whenComplete(uncoverAfterBackground);
   }
 }
 
@@ -204,7 +212,12 @@ class OpenResApp extends StatelessWidget {
                   // the loading screen while the pictures are loaded again (owner 2026-11-13)
                   Positioned.fill(child: ValueListenableBuilder<bool>(
                     valueListenable: picturesLoading,
-                    builder: (_, busy, __) => busy ? const _PreloadingScreen() : const SizedBox.shrink(),
+                    // it appears at once and fades out (owner 2026-11-15: it used to just vanish)
+                    builder: (_, busy, __) => AnimatedSwitcher(
+                      duration: Duration.zero,
+                      reverseDuration: const Duration(milliseconds: 350),
+                      child: busy ? const _PreloadingScreen() : const SizedBox.shrink(),
+                    ),
                   )),
                   Positioned.fill(child: ValueListenableBuilder<bool>(
                     valueListenable: MockGuard.detected,

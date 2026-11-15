@@ -184,6 +184,23 @@ Future<void> rewarmGamePictures(BuildContext context, {bool screen = false}) asy
   }
 }
 
+bool _covered = false;
+
+/// The app is no longer on screen (owner 2026-11-15): the loading screen goes over the game at once, so the
+/// game is not drawn while nobody sees it and the first thing shown on a return is the logo, not an old frame.
+void coverForBackground() {
+  if (_covered || _wanted == null) return;    // not before the game has opened
+  _covered = true;
+  _loading(true);
+}
+
+/// Back in the app and checked: the cover goes (the loading screen fades out).
+void uncoverAfterBackground() {
+  if (!_covered) return;
+  _covered = false;
+  _loading(false);
+}
+
 int _holders = 0;
 
 void _loading(bool on) {
