@@ -189,18 +189,18 @@ def test_a_plant_short_of_an_input_reports_the_part_of_its_rate_it_really_ran_at
     put(hid, "coal", 0)
     age(hid, 1)
     assert _plant(sid, "coal_power")["live"]["0"] == 0.0
-    # owner 2026-11-16: no jumping between a percentage and ACTIVE. A short burst at full rate after running at
-    # nothing only moves the figure part of the way; a few minutes of it bring it to ACTIVE (exactly 1, no creeping).
+    # Full rate and nothing show at once; only a part in between is averaged over about half a minute.
     put(hid, "electricity", 0)
     put(hid, "coal", inputs["coal"] * 2 / hours)
-    age(hid, 10 / 3600)                               # 10 seconds at full rate
-    part = _plant(sid, "coal_power")["live"]["0"]
-    assert 0.2 < part < 0.36, part
-    age(hid, 5 / 60)                                  # 5 minutes more
+    age(hid, 10 / 3600)                               # 10 seconds at full rate, straight after nothing
     assert _plant(sid, "coal_power")["live"]["0"] == 1.0
+    put(hid, "coal", inputs["coal"] * 5 / 3600 / hours)   # fuel for 5 of the next 10 seconds: half the rate
+    age(hid, 10 / 3600)
+    part = _plant(sid, "coal_power")["live"]["0"]
+    assert 0.8 < part < 0.9, part                     # on its way from 1 to 0.5, not there at once
     put(hid, "coal", 0)
-    age(hid, 10 / 3600)                               # a 10 second gap: still nearly full
-    assert _plant(sid, "coal_power")["live"]["0"] > 0.6
+    age(hid, 10 / 3600)                               # nothing left: nothing, at once
+    assert _plant(sid, "coal_power")["live"]["0"] == 0.0
     # switched off: no measurement
     call("/api/v3/plants/run", sid, key="coal_power", on=0)
     age(hid, 1)

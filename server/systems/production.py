@@ -102,12 +102,9 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
             old = float(json.loads(plants[key]["live"] or "{}").get(str(recipe), now_part))
         except (ValueError, TypeError):
             old = now_part
-        new = old + (now_part - old) * weight
-        # settled: all of it or none of it, once the average is within 1 % (else it would creep there for ever)
-        if now_part >= 1.0 and new >= 0.99:
-            new = 1.0
-        if now_part <= 0.0 and new <= 0.01:
-            new = 0.0
+        # owner 2026-11-16: nothing ran, or all of it ran: that shows AT ONCE (the plant sat on a percentage for half
+        # a minute after its input was gone, or after it came back). Only a part in between is averaged.
+        new = now_part if now_part <= 0.0 or now_part >= 1.0 else old + (now_part - old) * weight
         live.setdefault(key, {})[str(recipe)] = round(min(1.0, max(0.0, new)), 3)
     for key, recipe, share in jobs:
         p = plants[key]
