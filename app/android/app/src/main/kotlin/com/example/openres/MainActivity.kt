@@ -82,6 +82,10 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         Poller.foreground = true
+        // back in the game (2026-11-16): note where the inbox is, so what Android showed while the game was away is
+        // not shown again when the next push arrives with the game open
+        val ctx = applicationContext
+        Thread { try { Poller.pollOnce(ctx, 0) } catch (_: Exception) {} }.start()
     }
 
     override fun onPause() {

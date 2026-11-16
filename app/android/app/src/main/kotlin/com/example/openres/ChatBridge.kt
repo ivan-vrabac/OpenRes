@@ -186,7 +186,7 @@ object Poller {
      * One request; with [waitSec] the server holds it until a notification arrives.
      * Returns false when signed out (stop trying).
      */
-    fun pollOnce(ctx: Context, waitSec: Int): Boolean {
+    fun pollOnce(ctx: Context, waitSec: Int, fromPush: Boolean = false): Boolean {
         val p = prefs(ctx)
         val base = p.getString("base", null) ?: return false
         val sid = p.getString("sid", null) ?: return false
@@ -206,7 +206,7 @@ object Poller {
                 if (j.optString("code") == "auth") { p.edit().remove("sid").apply(); return false }
                 return true
             }
-            show(ctx, j)
+            show(ctx, j, fromPush)
             return true
         } finally {
             c.disconnect()
@@ -214,15 +214,17 @@ object Poller {
     }
 
     @Synchronized
-    private fun show(ctx: Context, j: JSONObject) {
+    private fun show(ctx: Context, j: JSONObject, fromPush: Boolean) {
         val p = prefs(ctx)
         val stored = p.getLong("after", -1)
         val items = j.optJSONArray("items")
         val next = j.optLong("next", stored)
         // owner 2026-11-16: the server now puts the notification's text into the push, and Android shows it by
-        // itself, also while the app is closed. Only with the game open does Android leave a push to the app, so
-        // only then is the fetched copy shown here; in the background it would be the same notification twice.
-        val shownByAndroid = j.optBoolean("androidText", false) && !foreground
+        // itself, also while the app is closed. Only with the game open does Android leave a push to the app
+        // (PushService, fromPush): only then is the fetched copy shown here. Every other check (opening the game,
+        // coming back to it, the alarms) only notes where the inbox is: showing those again gave every
+        // notification twice once the game was opened.
+        val shownByAndroid = j.optBoolean("androidText", false) && !(fromPush && foreground)
         if (stored >= 0 && items != null && !shownByAndroid) {
             channels(ctx)
             for (k in 0 until items.length()) {
