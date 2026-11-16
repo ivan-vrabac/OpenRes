@@ -165,43 +165,53 @@ def test_kwh_using_is_the_target_even_when_standby_and_zero_when_off():
     assert call("/api/v3/plants", sid)["kwhUsePerHour"] == 0
 
 
-def test_a_plant_short_of_an_input_reports_the_part_of_its_rate_it_really_ran_at():
-    """owner 2026-11-16: a power plant with too little fuel showed its full kWh. The server now measures what each
-    recipe really made in the last stretch of time, as a part of its rate, and sends it as `live`."""
-    hid, sid = setup_hq("pl-live", at=(45.21, 16.51))
+def test_the_part_of_its_rate_a_plant_runs_at_is_calculated_at_once_and_does_not_jump():
+    """owner 2026-11-16: a power plant short of fuel showed its full kWh. The part of its rate each running recipe
+    runs at is calculated from this moment's state (no measuring over time, no waiting, no jumping):
+    an input in storage does not limit; an input that is not in storage limits to what comes in per hour."""
+    from systems import company as co
+    hid, sid = setup_hq("pl-part", at=(45.21, 16.51))
     set_hq(hid, 5)
     assert call("/api/v3/plants/build", sid, key="coal_power")["err"] == 0
-    assert _plant(sid, "coal_power")["live"] in ({}, {"0": 0.0})       # nothing measured yet, or nothing to burn
     inputs, (out, qty), hours, _ = pr.batch("coal_power", 0)
     assert out == g.ENERGY
-    put(hid, "electricity", 0)
-    put(hid, "coal", inputs["coal"] * 3 / hours)      # fuel for 3 hours of running
-    age(hid, 10)                                      # 10 hours pass
-    p = _plant(sid, "coal_power")
-    assert abs(p["live"]["0"] - 0.3) < 0.005, p["live"]
-    assert abs(stock(sid)["electricity"] - qty * 1000 * 3 / hours) < qty * 1000 * 1e-3
-    # plenty of fuel: the full rate
-    put(hid, "electricity", 0)
-    put(hid, "coal", inputs["coal"] * 4 / hours)      # fuel for 4 hours, 2 pass
-    age(hid, 2)
-    assert _plant(sid, "coal_power")["live"]["0"] == 1.0
-    # no fuel at all: nothing
+
+    def part(key="coal_power"):
+        return _plant(sid, key)["live"]
+
     put(hid, "coal", 0)
-    age(hid, 1)
-    assert _plant(sid, "coal_power")["live"]["0"] == 0.0
-    # Full rate and nothing show at once; only a part in between is averaged over about half a minute.
-    put(hid, "electricity", 0)
-    put(hid, "coal", inputs["coal"] * 2 / hours)
-    age(hid, 10 / 3600)                               # 10 seconds at full rate, straight after nothing
-    assert _plant(sid, "coal_power")["live"]["0"] == 1.0
-    put(hid, "coal", inputs["coal"] * 5 / 3600 / hours)   # fuel for 5 of the next 10 seconds: half the rate
-    age(hid, 10 / 3600)
-    part = _plant(sid, "coal_power")["live"]["0"]
-    assert 0.8 < part < 0.9, part                     # on its way from 1 to 0.5, not there at once
+    assert part() == {"0": 0.0}                       # nothing in storage, nothing coming in: STANDBY
+    put(hid, "coal", inputs["coal"] / hours)          # an hour of fuel in storage: all of it, at once
+    assert part() == {"0": 1.0}
     put(hid, "coal", 0)
-    age(hid, 10 / 3600)                               # nothing left: nothing, at once
-    assert _plant(sid, "coal_power")["live"]["0"] == 0.0
-    # switched off: no measurement
+    assert part() == {"0": 0.0}                       # taken away: nothing, at once (no percentage in between)
+    # a coal hex that delivers less than the plant burns: the plant runs at exactly that part
+    with main.get_db() as conn:
+        conn.execute("INSERT INTO co_hexes(hid, lat, lng, op, item, quality, built_at, lease_until) "
+                     "VALUES(?,?,?,?,?,?,?,?)", (hid, 45.2101, 16.5101, "mine", "coal", 30, "2026-01-01", "2099-01-01"))
+        conn.commit()
+        row = co.state_row(conn, hid)
+        coming = co.income_per_hour(conn, hid, row)["coal"]
+        eff = co.output_factor(conn, hid, row, co.utcnow())
+    want = coming / (inputs["coal"] / hours * eff)
+    assert 0.01 < want < 0.99, want                   # (the test needs a hex that is too small for the plant)
+    put(hid, "coal", 0)
+    seen = []
+    for seconds in (0, 3, 5, 2, 40, 5, 1, 7):         # looked at again and again, at uneven moments
+        if seconds:
+            age(hid, seconds / 3600)
+        seen.append(part()["0"])
+    assert all(abs(v - want) < 0.002 for v in seen), (want, seen)
+    # a second plant that needs the same coal comes after the power plant and finds none left
+    assert call("/api/v3/plants/build", sid, key="brick_works")["err"] == 0
+    b_in, _b_out, b_h, _b_kwh = pr.batch("brick_works", 0)
+    put(hid, "clay", b_in["clay"] * 10)
+    put(hid, "electricity", 10_000_000)
+    assert part("brick_works") == {"0": 0.0}
+    assert abs(part()["0"] - want) < 0.002
+    # with coal in storage both run in full
+    put(hid, "coal", (inputs["coal"] / hours + b_in["coal"] / b_h) * 2)
+    assert part() == {"0": 1.0} and part("brick_works") == {"0": 1.0}
+    # switched off: nothing to report
     call("/api/v3/plants/run", sid, key="coal_power", on=0)
-    age(hid, 1)
-    assert _plant(sid, "coal_power")["live"] == {}
+    assert part() == {}
