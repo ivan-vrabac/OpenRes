@@ -31,7 +31,9 @@ ENERGY_FIRST = [k for k, (_n, _u, _m, recipes) in g.FACTORIES.items() if recipes
 ORDER = ENERGY_FIRST + sorted((k for k in g.FACTORIES if k not in ENERGY_FIRST), key=lambda k: g.FACTORIES[k][1])
 
 
-LIVE_MINUTES = 3.0    # how long the measured running rate of a plant remembers (see run_plants)
+# How long the measured running rate of a plant remembers (see run_plants). Owner 2026-11-16: minutes were too
+# much; half a minute smooths the bursts of a few seconds and a real change shows within a minute or two.
+LIVE_MINUTES = 0.5
 
 
 def init_schema(conn) -> None:
@@ -91,7 +93,7 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
             for m in (mix_of(key, plants[key]),) for i in m]
     live = {}                                                   # key -> {recipe: part of its rate it really ran at}
     # owner 2026-11-16: the figure must not jump between a percentage and ACTIVE every few seconds (a plant fed by
-    # another plant, or by a small stock, runs in bursts). It is an average over the last minutes: each stretch of
+    # another plant, or by a small stock, runs in bursts). It is an average over the last half minute or so: each stretch of
     # time counts by its length (LIVE_MINUTES is the memory), so a long stretch simply replaces the old figure.
     weight = 1 - math.exp(-hours * 60 / LIVE_MINUTES)
 
