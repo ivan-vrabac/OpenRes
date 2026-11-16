@@ -20,6 +20,7 @@ Endpoints (/api/v3/..., signed-in):
 from __future__ import annotations
 
 import json
+import math
 
 import econ
 import gamedata as g
@@ -28,6 +29,9 @@ from . import company as co
 
 ENERGY_FIRST = [k for k, (_n, _u, _m, recipes) in g.FACTORIES.items() if recipes[0][1][0] == g.ENERGY]
 ORDER = ENERGY_FIRST + sorted((k for k in g.FACTORIES if k not in ENERGY_FIRST), key=lambda k: g.FACTORIES[k][1])
+
+
+LIVE_MINUTES = 3.0    # how long the measured running rate of a plant remembers (see run_plants)
 
 
 def init_schema(conn) -> None:
@@ -86,6 +90,23 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
     jobs = [(key, i, 1 / len(m)) for key in ORDER if key in plants and plants[key]["running"]
             for m in (mix_of(key, plants[key]),) for i in m]
     live = {}                                                   # key -> {recipe: part of its rate it really ran at}
+    # owner 2026-11-16: the figure must not jump between a percentage and ACTIVE every few seconds (a plant fed by
+    # another plant, or by a small stock, runs in bursts). It is an average over the last minutes: each stretch of
+    # time counts by its length (LIVE_MINUTES is the memory), so a long stretch simply replaces the old figure.
+    weight = 1 - math.exp(-hours * 60 / LIVE_MINUTES)
+
+    def smooth(key, recipe, now_part):
+        try:
+            old = float(json.loads(plants[key]["live"] or "{}").get(str(recipe), now_part))
+        except (ValueError, TypeError):
+            old = now_part
+        new = old + (now_part - old) * weight
+        # settled: all of it or none of it, once the average is within 1 % (else it would creep there for ever)
+        if now_part >= 1.0 and new >= 0.99:
+            new = 1.0
+        if now_part <= 0.0 and new <= 0.01:
+            new = 0.0
+        live.setdefault(key, {})[str(recipe)] = round(min(1.0, max(0.0, new)), 3)
     for key, recipe, share in jobs:
         p = plants[key]
         inputs, (out, qty), bh, kwh = batch(key, recipe)
@@ -101,9 +122,9 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
         net = co.stock_units(out, units(out, qty)) - sum(co.stock_units(i, units(i, q)) for i, q in inputs.items())             - (kwh or 0)
         if net > 1e-9:
             n = min(n, max(0.0, co.free_units(conn, hid, row["storage_level"])) / net)
-        live.setdefault(key, {})[str(recipe)] = round(min(1.0, max(0.0, n / full)), 3) if full > 1e-12 else 0.0
+        ran = min(1.0, max(0.0, n / full)) if full > 1e-12 and n > 1e-9 else 0.0
+        smooth(key, recipe, 1.0 if ran >= 0.9995 else ran)
         if n <= 1e-9:
-            live[key][str(recipe)] = 0.0
             continue
         for item, q in inputs.items():
             co.take_stock(conn, hid, item, q * n)
