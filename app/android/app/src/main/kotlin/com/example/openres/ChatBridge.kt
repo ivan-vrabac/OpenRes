@@ -123,7 +123,9 @@ object Poller {
                 c.readTimeout = 15_000
                 c.doOutput = true
                 c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                val body = "sid=${URLEncoder.encode(sid, "UTF-8")}&token=${URLEncoder.encode(token, "UTF-8")}"
+                // text=1 (2026-11-16): this app leaves showing to Android when a push carries its text
+                val body = "sid=${URLEncoder.encode(sid, "UTF-8")}&token=${URLEncoder.encode(token, "UTF-8")}" +
+                    "&platform=android&text=1"
                 c.outputStream.use { it.write(body.toByteArray()) }
                 c.responseCode
             } finally {
@@ -217,7 +219,11 @@ object Poller {
         val stored = p.getLong("after", -1)
         val items = j.optJSONArray("items")
         val next = j.optLong("next", stored)
-        if (stored >= 0 && items != null) {
+        // owner 2026-11-16: the server now puts the notification's text into the push, and Android shows it by
+        // itself, also while the app is closed. Only with the game open does Android leave a push to the app, so
+        // only then is the fetched copy shown here; in the background it would be the same notification twice.
+        val shownByAndroid = j.optBoolean("androidText", false) && !foreground
+        if (stored >= 0 && items != null && !shownByAndroid) {
             channels(ctx)
             for (k in 0 until items.length()) {
                 val it = items.getJSONObject(k)

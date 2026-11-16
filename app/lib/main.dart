@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart' show kReleaseMode;
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'services/ios_push.dart';
 import 'widgets/loading_view.dart';
@@ -90,7 +88,8 @@ void main() async {
   };
   WidgetsFlutterBinding.ensureInitialized();
   // Android: a push while the app is closed fetches the new notifications (owner 2026-11-14)
-  if (Platform.isAndroid) FirebaseMessaging.onBackgroundMessage(openResBackgroundMessage);
+  // (2026-11-16: no Dart handler for Android pushes any more. It only started the game's engine in the background
+  // and showed nothing; Android shows a push that carries its text, and the app's own service does the rest.)
   WidgetsBinding.instance.addObserver(_PreloadObserver());
   // no limit on how many pictures are kept (owner 2026-11-06), only on their memory: the cache's 100 MB cap
   // (0 would mean no cache, so "no limit" is a number it never reaches)

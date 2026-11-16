@@ -88,7 +88,8 @@ class ApiService {
   static Future<void> registerFcmToken(String sid, String token, {String platform = 'android'}) async {
     try {
       await http.post(Uri.parse('$kBaseUrl/api/game/push/register'),
-          body: {'sid': sid, 'token': token, 'platform': platform})
+          // text=1 (2026-11-16): the Android app leaves showing to Android when a push carries its text
+          body: {'sid': sid, 'token': token, 'platform': platform, if (platform == 'android') 'text': '1'})
           .timeout(const Duration(seconds: 10));
     } catch (_) {}
   }
