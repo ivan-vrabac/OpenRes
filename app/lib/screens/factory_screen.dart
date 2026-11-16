@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:provider/provider.dart';
 import '../models/player_provider.dart';
+import '../models/tab_config.dart';
 import '../services/kept.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/top_banner.dart';
@@ -36,6 +37,9 @@ class _FactoryScreenState extends State<FactoryScreen> {
   bool _loading = true;
   bool _busy = false;
   Timer? _refreshTimer;
+  Timer? _liveTimer;
+  bool _liveBusy = false;
+  VoidCallback? _sheetRedraw;              // redraws the open plant sheet when fresh figures arrive
   // The recipes just tapped, per plant, until the server has them (owner 2026-11-11: two quick taps lost one,
   // and the on/off switch flickered). Taps change this at once; one request goes out when the tapping stops.
   final Map<String, List<int>> _mixDraft = {};
@@ -67,6 +71,20 @@ class _FactoryScreenState extends State<FactoryScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _load(silent: true));
+    // owner 2026-11-16: the status and the percentages follow by themselves while Production is looked at
+    _liveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _tickLive());
+  }
+
+  /// Fetches the plants again, but only while this page is really on screen and the app is open.
+  void _tickLive() {
+    if (!mounted || _busy || _liveBusy) return;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
+    // on screen: Production is the tab shown, or it was opened as a page of its own (from More)
+    final route = ModalRoute.of(context);
+    if (shownGameTab != GameTabId.factories && (route == null || route.isFirst)) return;
+    _liveBusy = true;
+    _load(silent: true).whenComplete(() => _liveBusy = false);
   }
 
   @override
@@ -75,6 +93,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
       t.cancel();
     }
     _refreshTimer?.cancel();
+    _liveTimer?.cancel();
     super.dispose();
   }
 
@@ -90,6 +109,9 @@ class _FactoryScreenState extends State<FactoryScreen> {
         Kept.save(_keptKey, {'plants': _plants});
       }
     });
+    try {
+      _sheetRedraw?.call();
+    } catch (_) {}                                                // the sheet is closed
   }
 
   void _snack(String msg, {bool error = false}) => AppNotify.show(context, msg, isError: error);
@@ -263,6 +285,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
         context: context,
         isScrollControlled: true,
         builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+          _sheetRedraw = () => set(() {});
           final co = context.read<Company>();
           final p = (_plants ?? const []).firstWhere((x) => x['key'] == p0['key'], orElse: () => p0);
           final level = (p['level'] as num).toInt();

@@ -412,6 +412,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     // only on the map (owner 2026-11-11): on the other pages the bar keeps its colour, so nothing overlaps it
     final onMap = _currentIndex < _config.bottomTabs.length && _config.bottomTabs[_currentIndex] == GameTabId.map;
     final clear = UiLook.clearTabs.value && onMap;
+    // which tab is on screen, for pages that refresh only while they are looked at (Production, 2026-11-16)
+    shownGameTab = _currentIndex < _config.bottomTabs.length ? _config.bottomTabs[_currentIndex] : null;
     final statusTop = MediaQuery.of(context).padding.top;      // 0 when the status bar is hidden
     return Scaffold(
       // a see-through tab bar lets the map run under it (the pages make room themselves, _tabBody)

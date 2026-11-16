@@ -1,6 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Every tab the game knows about.
+/// The tab of the game that is on screen right now (set by the game screen); null on the More page.
+GameTabId? shownGameTab;
+
 enum GameTabId {
   map,
   mines,
