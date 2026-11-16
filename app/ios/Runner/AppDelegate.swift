@@ -150,16 +150,36 @@ import FirebaseMessaging
         }
         if #available(iOS 16.0, *) {
           Task {
+            // owner 2026-11-16: on an App Store install of 0.7.2 the kept record gave nothing, so the sign-in was
+            // refused. Now a fresh record is asked from the App Store when the kept one fails, and the reason is
+            // handed back (the app sends it to the server) instead of an empty answer.
+            var jws: String? = nil
+            var why = ""
             do {
-              let verified = try await AppTransaction.shared
-              // Flutter wants its replies on the main thread
-              DispatchQueue.main.async { result(verified.jwsRepresentation) }
+              jws = try await AppTransaction.shared.jwsRepresentation
             } catch {
-              DispatchQueue.main.async { result(nil) }
+              why = "shared: \(error)"
+            }
+            if jws == nil || jws!.isEmpty {
+              do {
+                jws = try await AppTransaction.refresh().jwsRepresentation
+              } catch {
+                why += " | refresh: \(error)"
+              }
+            }
+            let answer = jws ?? ""
+            let reason = why
+            // Flutter wants its replies on the main thread
+            DispatchQueue.main.async {
+              if answer.isEmpty {
+                result(FlutterError(code: "no_app_transaction", message: reason, details: nil))
+              } else {
+                result(answer)
+              }
             }
           }
         } else {
-          result(nil)
+          result(FlutterError(code: "old_ios", message: "iOS below 16", details: nil))
         }
       }
     }

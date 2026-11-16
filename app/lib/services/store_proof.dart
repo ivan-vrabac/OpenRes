@@ -20,13 +20,16 @@ class StoreProof {
     if (Platform.isIOS) {
       // always says "ios" (even when the proof is missing), so the server can tell an iPhone sign-in from an old
       // Android one; a StoreKit call that fails or takes too long leaves the proof out and the server refuses it
+      // owner 2026-11-16: the reason goes along as proof_error, so the server log says why a proof was missing.
+      // 60 s: asking the App Store for a fresh record can show Apple's own sign-in sheet.
       try {
-        final jws = await _store.invokeMethod<String>('appTransaction').timeout(const Duration(seconds: 20));
-        if (jws == null || jws.isEmpty) return {'proof_platform': 'ios'};
+        final jws = await _store.invokeMethod<String>('appTransaction').timeout(const Duration(seconds: 60));
+        if (jws == null || jws.isEmpty) return {'proof_platform': 'ios', 'proof_error': 'empty answer'};
         return {'proof_platform': 'ios', 'proof': jws};
       } catch (e) {
         debugPrint('store proof (ios) not available: $e');
-        return {'proof_platform': 'ios'};
+        final why = e is PlatformException ? '${e.code}: ${e.message}' : e.toString();
+        return {'proof_platform': 'ios', 'proof_error': why.length > 300 ? why.substring(0, 300) : why};
       }
     }
     try {
