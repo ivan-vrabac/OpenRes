@@ -544,6 +544,7 @@
   "upgradeFailed": "Upgrade failed",
   "upgradeToLevel": "Upgrade to level {level}",
   "usePreciseLocation": "Use precise location",
+  "outputH": "Output / h",
   "valueH": "Value / h",
   "valuePerHourWithout": "Value / h: {value} without a supervisor",
   "view": "View",

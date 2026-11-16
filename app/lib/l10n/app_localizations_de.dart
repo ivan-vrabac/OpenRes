@@ -1992,6 +1992,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get usePreciseLocation => 'Genauen Standort verwenden';
 
   @override
+  String get outputH => 'Produktion / h';
+
+  @override
   String get valueH => 'Wert / h';
 
   @override

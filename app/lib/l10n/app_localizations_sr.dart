@@ -1983,6 +1983,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String get usePreciseLocation => 'Користи прецизну локацију';
 
   @override
+  String get outputH => 'Производња / h';
+
+  @override
   String get valueH => 'Вредност / h';
 
   @override
@@ -4949,6 +4952,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get usePreciseLocation => 'Користи прецизну локацију';
+
+  @override
+  String get outputH => 'Производња / h';
 
   @override
   String get valueH => 'Вредност / h';

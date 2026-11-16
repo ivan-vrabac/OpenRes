@@ -1937,6 +1937,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usePreciseLocation => '正確な位置情報を使用';
 
   @override
+  String get outputH => '生産量 / h';
+
+  @override
   String get valueH => '価値 / h';
 
   @override

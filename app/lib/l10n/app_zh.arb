@@ -544,6 +544,7 @@
   "upgradeFailed": "升级失败",
   "upgradeToLevel": "升级到等级 {level}",
   "usePreciseLocation": "使用精确位置",
+  "outputH": "产量 / h",
   "valueH": "价值 / h",
   "valuePerHourWithout": "每小时价值：{value}（无主管）",
   "view": "查看",

@@ -1984,6 +1984,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get usePreciseLocation => 'Nauwkeurige locatie gebruiken';
 
   @override
+  String get outputH => 'Productie / h';
+
+  @override
   String get valueH => 'Waarde / h';
 
   @override

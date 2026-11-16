@@ -92,7 +92,7 @@ class _HexSheetState extends State<_HexSheet> {
               enabled: e.value['unlocked'] == true,
               leading: GamePicture(itemPictureOrEnergy(h['op'] as String, e.key), width: 36, height: 36),
               title: Text(co.itemName(e.key)),
-              subtitle: Text(context.l10n.qualityLease('${e.value['quality']}', fmtNum(e.value['lease'] as num))),
+              subtitle: Text(context.l10n.qualityLease(fmtNum(e.value['lease'] as num), '${e.value['quality']}')),
               onTap: () => popIfCurrent(ctx, e.key),
             ),
       ])),
@@ -119,7 +119,9 @@ class _HexSheetState extends State<_HexSheet> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(co.itemName(h['item'] as String), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               Text(context.l10n.quality2(co.opName(h['op'] as String), '${h['quality']}'), style: TextStyle(color: AppColors.t70)),
-              Text(context.l10n.valuePerHourWithout(fmtNum(h['valuePerHour'] as num)),
+              // owner 2026-11-16: what the hex makes in an hour (with its supervisor), not its value
+              Text('${context.l10n.outputH}: ${fmtNum(((h['ratePerHour'] as num?) ?? 0) / (h['item'] == 'electricity' ? 1000 : 1))}'
+                  '${h['item'] == 'electricity' ? ' ${tr.unitKwh}' : ''}',
                   style: TextStyle(color: AppColors.t54, fontSize: 12)),
             ])),
           ]),

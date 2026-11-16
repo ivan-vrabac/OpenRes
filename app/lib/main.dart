@@ -51,13 +51,16 @@ class _PreloadObserver with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // owner 2026-11-16: NO loading screen on a return any more (it showed even after half a second away). The
+    // pictures are pinned for as long as the app lives, so a return shows the game at once; the loading screen is
+    // for the start of the app only. On a return the pictures are only listed again, and one that is missing
+    // (failed or stuck, rare) is decoded again quietly behind the game.
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _wentToBackground = true;
-      coverForBackground();                      // the logo screen as soon as the app is hidden
     }
     if (state == AppLifecycleState.resumed && _wentToBackground) {
       _wentToBackground = false;
-      _again(screen: true);                      // the loading screen, a check, and a reload of what is missing
+      _again();
       IosPush.resumed();                         // iPhone: the notifications that came while away
     }
   }

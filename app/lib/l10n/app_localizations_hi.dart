@@ -1975,6 +1975,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get usePreciseLocation => 'सटीक लोकेशन इस्तेमाल करें';
 
   @override
+  String get outputH => 'उत्पादन / h';
+
+  @override
   String get valueH => 'मूल्य / h';
 
   @override

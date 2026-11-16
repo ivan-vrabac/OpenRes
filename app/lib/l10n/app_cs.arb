@@ -544,6 +544,7 @@
   "upgradeFailed": "Vylepšení se nezdařilo",
   "upgradeToLevel": "Vylepšit na úroveň {level}",
   "usePreciseLocation": "Použít přesnou polohu",
+  "outputH": "Produkce / h",
   "valueH": "Hodnota / h",
   "valuePerHourWithout": "Hodnota / h: {value} bez dozora",
   "view": "Zobrazit",

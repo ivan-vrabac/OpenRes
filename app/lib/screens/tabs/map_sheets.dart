@@ -140,12 +140,12 @@ extension _MapSheets on _MapTabState {
 
   /// The hexes sharing the spot under the tap; with more than one, a picker. True when it handled the tap.
   /// Another company's hex: says whose it is (owner 2026-11-15, like a Campus). The server answers one hex at a time.
-  Future<void> _showHexOwner(Map<String, dynamic> m) async {
+  Future<void> _showHexOwner(Map<String, dynamic> m, {String? known}) async {
     final item = _co.itemName(m['item'] as String? ?? '');
     final op = _co.opName(m['op'] as String? ?? '');
-    String? owner;
+    String? owner = known;
     final id = m['id'];
-    if (id != null) {
+    if (owner == null && id != null) {
       final r = await _co.call('/api/v3/hex/owner', {'id': id});
       if (r.ok) owner = r.get<String>('name');
     }
@@ -167,6 +167,14 @@ extension _MapSheets on _MapTabState {
         _distM(LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
             LatLng((nearest!['lat'] as num).toDouble(), (nearest['lng'] as num).toDouble())) < 1).toList();
     if (stack.length < 2) return false;
+    // owner 2026-11-16: each card says the company's name, not "another company" (asked for the few hexes here)
+    final names = <Object?, String>{};
+    await Future.wait(stack.where((m) => m['isMine'] != true && m['id'] != null).take(12).map((m) async {
+      final r = await _co.call('/api/v3/hex/owner', {'id': m['id']});
+      final n = r.ok ? r.get<String>('name') : null;
+      if (n != null && n.isNotEmpty) names[m['id']] = n;
+    }));
+    if (!mounted) return true;
     // the hexes on one spot as cards with their hex pictures, like the build sheet (owner 2026-10-31)
     final picked = await showAppSheet<Map<String, dynamic>>(
       context: context,
@@ -198,7 +206,7 @@ extension _MapSheets on _MapTabState {
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(_co.itemName(m['item'] as String? ?? ''),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                        Text(context.l10n.opOwnerLine(_co.opName(m['op'] as String? ?? ''), own ? context.l10n.yours : context.l10n.anotherCompany),
+                        Text(context.l10n.opOwnerLine(_co.opName(m['op'] as String? ?? ''), own ? context.l10n.yours : (names[m['id']] ?? context.l10n.anotherCompany)),
                             style: TextStyle(fontSize: 12, color: own ? AppColors.accent : AppColors.t54)),
                       ])),
                       if (own) Icon(Icons.chevron_right, color: AppColors.t54),
@@ -216,7 +224,7 @@ extension _MapSheets on _MapTabState {
     if (picked['isMine'] == true && picked['id'] != null) {
       _openOwnHex((picked['id'] as num).toInt());
     } else {
-      _showHexOwner(picked);     // owner 2026-11-15: the company's name, asked only now
+      _showHexOwner(picked, known: names[picked['id']]);     // owner 2026-11-15: the company's name, asked only now
     }
     return true;
   }

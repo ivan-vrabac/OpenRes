@@ -1985,6 +1985,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get usePreciseLocation => 'Usar localização precisa';
 
   @override
+  String get outputH => 'Produção / h';
+
+  @override
   String get valueH => 'Valor / h';
 
   @override
@@ -4955,6 +4958,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get usePreciseLocation => 'Usar localização precisa';
+
+  @override
+  String get outputH => 'Produção / h';
 
   @override
   String get valueH => 'Valor / h';

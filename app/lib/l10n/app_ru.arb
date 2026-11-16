@@ -544,6 +544,7 @@
   "upgradeFailed": "Не удалось улучшить",
   "upgradeToLevel": "Улучшить до уровня {level}",
   "usePreciseLocation": "Использовать точное местоположение",
+  "outputH": "Производство / h",
   "valueH": "Стоимость / h",
   "valuePerHourWithout": "Стоимость / ч: {value} без руководителя",
   "view": "Просмотр",

@@ -544,6 +544,7 @@
   "upgradeFailed": "Надоградња није успела",
   "upgradeToLevel": "Надогради на разину {level}",
   "usePreciseLocation": "Користи прецизну локацију",
+  "outputH": "Производња / h",
   "valueH": "Вредност / h",
   "valuePerHourWithout": "Вриједност / х: {value} без надзорника",
   "view": "Прикажи",

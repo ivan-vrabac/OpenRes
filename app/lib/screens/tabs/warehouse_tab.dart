@@ -213,7 +213,8 @@ class _WarehouseTabState extends State<WarehouseTab> {
             child: SizedBox(height: 44, child: Row(children: [
               _ItemIcon(item: e.key, name: co.itemName(e.key)),
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // owner 2026-11-16: name and amount sit in the middle of the row's height (like the Market rows)
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(co.itemName(e.key), maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 5),
@@ -229,7 +230,7 @@ class _WarehouseTabState extends State<WarehouseTab> {
                   ),
               ])),
               const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(e.key == 'ta180m' ? fmtMass(shown) : '${fmtNum(shown)}${_unit(e.key)}',
                     style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber, fontSize: 14)),
                 if (tradable)

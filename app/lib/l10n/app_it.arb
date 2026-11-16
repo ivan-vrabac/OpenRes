@@ -544,6 +544,7 @@
   "upgradeFailed": "Potenziamento non riuscito",
   "upgradeToLevel": "Migliora al livello {level}",
   "usePreciseLocation": "Usa posizione precisa",
+  "outputH": "Produzione / h",
   "valueH": "Valore / h",
   "valuePerHourWithout": "Valore / h: {value} senza supervisore",
   "view": "Visualizza",

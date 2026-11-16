@@ -125,38 +125,40 @@ class _LogScreenState extends State<LogScreen> {
 
   static String _c(dynamic v) => 'ꞓ${fmtFull((v as num?) ?? 0)}';
 
+  // NOTE (2026-11-16): the generated text methods take their values in ALPHABETICAL order of the names in the
+  // text ({cost}, {name}, {qty}), not in the order they are read. The log had every line mixed up.
   static String _label(AppLocalizations l, String t, Map<String, dynamic> d) {
     String s(Object? v) => '${v ?? ''}';
     switch (t) {
-      case 'hex_built': return l.logBuiltHex(s(d['name']), s(d['quality']), _c(d['cost']));
+      case 'hex_built': return l.logBuiltHex(_c(d['cost']), s(d['name']), s(d['quality']));
       case 'hex_renewed':
-        return d['n'] == 1 ? l.logRenewedHex(s(d['name']), _c(d['cost']))
-            : l.logRenewedLeases(s(d['n']), _c(d['cost']));
+        return d['n'] == 1 ? l.logRenewedHex(_c(d['cost']), s(d['name']))
+            : l.logRenewedLeases(_c(d['cost']), s(d['n']));
       case 'hex_cancelled':
         return d['n'] == 1 ? l.logGaveUpHex(s(d['name']), _c(d['refund']))
             : l.logGaveUpHexes(s(d['n']), _c(d['refund']));
-      case 'hex_switched': return l.logSwitchedHex(s(d['name']), s(d['quality']), _c(d['cost']));
-      case 'survey': return l.logSurvey(fmtFull((d['radius'] as num? ?? 0).round()), _c(d['cost']));
+      case 'hex_switched': return l.logSwitchedHex(_c(d['cost']), s(d['name']), s(d['quality']));
+      case 'survey': return l.logSurvey(_c(d['cost']), fmtFull((d['radius'] as num? ?? 0).round()));
       case 'campus_placed': return l.logCampusPlaced;
       case 'campus_visit': return l.logCampusVisit;
       case 'campus_move': return l.logCampusMove;
       case 'campus_move_cancelled': return l.logCampusMoveCancelled;
       case 'campus_moved': return l.logCampusMoved;
-      case 'campus_upgrade': return l.logCampusUpgrade(s(d['level']), _c(d['cost']));
-      case 'storage_upgrade': return l.logStorageUpgrade(s(d['level']), _c(d['cost']));
-      case 'plant': return d['level'] == 1 ? l.logPlantFirst(s(d['name']), _c(d['cost']))
-          : l.logPlantLevel(s(d['name']), s(d['level']), _c(d['cost']));
-      case 'education': return l.logEducation(s(d['step']), _c(d['cost']), fmtFull(d['books'] as num? ?? 0));
-      case 'sold': return l.logSold(fmtFull(d['qty'] as num? ?? 0), d['unit'] == 'kWh' ? tr.unitKwhSpaced : '', s(d['name']), _c(d['credits']));
-      case 'daily_reward': return l.logDailyReward(s(d['day']), _c(d['credits']));
+      case 'campus_upgrade': return l.logCampusUpgrade(_c(d['cost']), s(d['level']));
+      case 'storage_upgrade': return l.logStorageUpgrade(_c(d['cost']), s(d['level']));
+      case 'plant': return d['level'] == 1 ? l.logPlantFirst(_c(d['cost']), s(d['name']))
+          : l.logPlantLevel(_c(d['cost']), s(d['level']), s(d['name']));
+      case 'education': return l.logEducation(fmtFull(d['books'] as num? ?? 0), _c(d['cost']), s(d['step']));
+      case 'sold': return l.logSold(_c(d['credits']), s(d['name']), fmtFull(d['qty'] as num? ?? 0), d['unit'] == 'kWh' ? tr.unitKwhSpaced : '');
+      case 'daily_reward': return l.logDailyReward(_c(d['credits']), s(d['day']));
       case 'dark_matter': return l.logDarkMatter(s(d['level']));
       case 'marketbuy':
         return d['from'] != null
-            ? l.logBoughtFrom(fmtFull(d['qty'] as num? ?? 0), s(d['name'] ?? ''), _c(d['cost']), s(d['from']))
-            : l.logBought(fmtFull(d['qty'] as num? ?? 0), s(d['name'] ?? ''), _c(d['cost']));
+            ? l.logBoughtFrom(_c(d['cost']), s(d['name'] ?? ''), fmtFull(d['qty'] as num? ?? 0), s(d['from']))
+            : l.logBought(_c(d['cost']), s(d['name'] ?? ''), fmtFull(d['qty'] as num? ?? 0));
       case 'marketsold':
-        return l.logSoldTo(fmtFull(d['qty'] as num? ?? 0), s(d['name'] ?? ''),
-            d['to'] != null ? s(d['to']) : l.logABuyer, _c(d['earned']));
+        return l.logSoldTo(d['to'] != null ? s(d['to']) : l.logABuyer, _c(d['earned']),
+            s(d['name'] ?? ''), fmtFull(d['qty'] as num? ?? 0));
       case 'rename': return l.logRename(s(d['name'] ?? d['company_name'] ?? ''));
       default: return t;
     }

@@ -1983,6 +1983,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String get usePreciseLocation => 'Koristi preciznu lokaciju';
 
   @override
+  String get outputH => 'Proizvodnja / h';
+
+  @override
   String get valueH => 'Vrijednost / h';
 
   @override

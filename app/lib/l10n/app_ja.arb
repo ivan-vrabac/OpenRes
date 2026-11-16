@@ -544,6 +544,7 @@
   "upgradeFailed": "アップグレードに失敗しました",
   "upgradeToLevel": "レベル{level}にアップグレード",
   "usePreciseLocation": "正確な位置情報を使用",
+  "outputH": "生産量 / h",
   "valueH": "価値 / h",
   "valuePerHourWithout": "価値 / h：監督者なしで{value}",
   "view": "表示",

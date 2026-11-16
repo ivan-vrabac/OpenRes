@@ -151,24 +151,25 @@ Future<void> rewarmGamePictures(BuildContext context, {bool screen = false}) asy
   if (!screen && missingGamePictures() == 0) return;
   // Back in the app (owner 2026-11-15): the loading screen is shown, everything is checked, and what is
   // missing is loaded like at a fresh start. The game shows again only when all of it is there.
+  // owner 2026-11-16: without [screen] the reload is quiet: the game stays on screen (no loading screen on a return)
   final shownAt = DateTime.now();
-  _showProgress();
-  _loading(true);
+  if (screen) _showProgress();
+  if (screen) _loading(true);
   try {
     for (var pass = 0; pass < 3 && _somethingMissing(); pass++) {
       if (pass > 0) await Future.delayed(const Duration(milliseconds: 500));
       await _warm().timeout(const Duration(seconds: 30), onTimeout: () {});
-      _showProgress();
+      if (screen) _showProgress();
     }
     recachePinnedPictures();
-    _showProgress();
+    if (screen) _showProgress();
     // long enough to be seen as a check, not a flicker
     final left = const Duration(milliseconds: 400) - DateTime.now().difference(shownAt);
     if (screen && left > Duration.zero) await Future.delayed(left);
     // the map refreshes on a return: its hexes are drawn again before the game shows
     if (screen) await _mapSettled(since: HexTiles.scenes.value, limit: const Duration(seconds: 3), needScene: false);
   } finally {
-    _loading(false);
+    if (screen) _loading(false);
   }
 }
 

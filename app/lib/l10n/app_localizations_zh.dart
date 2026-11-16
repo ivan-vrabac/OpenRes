@@ -1922,6 +1922,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usePreciseLocation => '使用精确位置';
 
   @override
+  String get outputH => '产量 / h';
+
+  @override
   String get valueH => '价值 / h';
 
   @override
@@ -4806,6 +4809,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get usePreciseLocation => '使用精确位置';
+
+  @override
+  String get outputH => '产量 / h';
 
   @override
   String get valueH => '价值 / h';

@@ -24,7 +24,11 @@ void main() {
 
   test('credits and quantities', () {
     expect(fmtCredits(9999), 'ꞓ9999');
-    expect(fmtCredits(12345), 'ꞓ12.3k');
+    expect(fmtCredits(12345), 'ꞓ12.35K');      // owner 2026-11-16: one short form everywhere, at most 2 decimals
+    expect(fmtCredits(10000), 'ꞓ10K');
+    expect(fmtCredits(10100), 'ꞓ10.1K');
+    expect(fmtQty(10100), '10.1K');
+    expect(fmtQty(123456), '123.46K');
     expect(fmtCredits(3.2e12), 'ꞓ3.2T');
     expect(fmtCredits(1.5e19), 'ꞓ15Qi');
     expect(fmtQty(2.5), '2.5');
@@ -33,10 +37,29 @@ void main() {
 
   test('the activity log shows exact amounts', () {
     expect(fmtFull(1234567), '1,234,567');
-    expect(fmtFull(-9876543.5), '-9,876,543.50');
+    expect(fmtFull(-9876543.5), '-9,876,543.5');
+    expect(fmtFull(1234.25), '1,234.25');
     expect(fmtFull(999), '999');
     expect(fmtFull(5e18), '5,000,000,000,000,000,000');
     expect(fmtFull(3e22), '30Sx');            // beyond exact digits: the short form
+  });
+
+  test('no decimals that say nothing, at most two, and honest rounding for have and need', () {
+    // owner 2026-11-16: 10K not 10.00K, 10.1K not 10.10K
+    expect(fmtNum(10000), '10K');
+    expect(fmtNum(10100), '10.1K');
+    expect(fmtNum(10120), '10.12K');
+    expect(fmtNum(999999), '1M');               // not 1000K
+    expect(fmtNum(999.6), '1000');
+    // what you have is rounded down, what it takes is rounded up (the Campus rings)
+    expect(fmtNum(10099, dir: -1), '10.09K');
+    expect(fmtNum(10100, dir: -1), '10.1K');
+    expect(fmtNum(10100, dir: 1), '10.1K');
+    expect(fmtNum(10101, dir: 1), '10.11K');
+    expect(fmtNum(999.2, dir: 1), '1000');
+    expect(fmtNum(999.9, dir: -1), '999');
+    expect(fmtNum(999999, dir: 1), '1M');
+    expect(fmtNum(1999999, dir: -1), '1.99M');
   });
 
   test('not a number or infinite: no crash', () {

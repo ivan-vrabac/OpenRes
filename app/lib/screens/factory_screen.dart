@@ -288,7 +288,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
                   Text(ServerText.term('plants', p['key'] as String, p['name'] as String), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Row(children: [
-                    _statusBadge(st, st.label),
+                    _statusBadge(st, _statusLabel(st, p)),
                     const SizedBox(width: 6),
                     Text(context.l10n.level('$level'), style: TextStyle(color: AppColors.t54, fontSize: 12)),
                   ]),
@@ -298,13 +298,13 @@ class _FactoryScreenState extends State<FactoryScreen> {
               ]),
               const SizedBox(height: 6),
               // owner 2026-11-13: no "Working" line when running: the ACTIVE status above says it
-              if (st != _Status.active) ...[
+              if (st != _Status.active && !(st == _Status.partial && _short(co, rec).isEmpty)) ...[
                 Text(st.explain(_short(co, rec)), style: TextStyle(fontSize: 12, color: st.color)),
                 const SizedBox(height: 12),
               ],
               // tap a row to add it to what the plant makes, or take it out (owner 2026-11-10): the chosen
               // recipes share the plant evenly; an older server only knows one recipe
-              _RecipeList(co: co, recipes: recipes, level: level, mix: mix,
+              _RecipeList(co: co, recipes: recipes, level: level, mix: mix, live: _live(p),
                   onSelect: p['mix'] == null
                       ? (_busy ? null : (i) => act('/api/v3/plants/recipe', {'key': p['key'], 'recipe': i}))
                       : (i) => _tapRecipe(p, i, () => set(() {}))),
@@ -386,6 +386,9 @@ class _FactoryScreenState extends State<FactoryScreen> {
 enum _Status {
   active(Colors.greenAccent),
   standby(Colors.orangeAccent),
+  // owner 2026-11-16: switched on and working, but below its rate because an input (or electricity, or room) is
+  // short. Its badge shows how much of its rate it really runs at: 0 % to 99 %, whole numbers.
+  partial(Colors.orange),
   idle(Colors.grey);
 
   final Color color;
@@ -394,12 +397,13 @@ enum _Status {
   String get label => switch (this) {
         _Status.active => tr.active,
         _Status.standby => tr.standby,
+        _Status.partial => '',                    // its badge is the percentage (_statusLabel)
         _Status.idle => tr.idle,
       };
 
   String explain(List<String> short) => switch (this) {
         _Status.active => tr.workingItTakesItsInputsFrom,
-        _Status.standby => tr.waitingForInCentralStorage(short.join(', ')),
+        _Status.standby || _Status.partial => tr.waitingForInCentralStorage(short.join(', ')),
         _Status.idle => tr.switchedOffSwitchItOnTo,
       };
 }
@@ -420,8 +424,34 @@ List<int> _mix(Map<String, dynamic> p) {
   return m.isEmpty ? [(p['recipe'] as num).toInt()] : m;
 }
 
+/// The part (0 to 1) of its rate each running recipe really made in the last stretch of time, measured by the
+/// server (owner 2026-11-16: a power plant short of fuel showed its full kWh). Null from a server that does not
+/// measure it yet, or before the first measurement.
+Map<int, double>? _live(Map<String, dynamic> p) {
+  final m = p['live'];
+  if (m is! Map || m.isEmpty) return null;
+  return {for (final e in m.entries) int.tryParse('${e.key}') ?? -1: (e.value as num).toDouble()};
+}
+
+/// How much of its rate the whole plant really runs at (0 to 1): its recipes share it evenly, so it is their
+/// average. Null when the server has not measured it.
+double? _runPart(Map<String, dynamic> p) {
+  final live = _live(p);
+  if (live == null) return null;
+  final mix = _mix(p);
+  return mix.fold<double>(0, (a, i) => a + (live[i] ?? 0)) / mix.length;
+}
+
+/// The badge text: ACTIVE, STANDBY, IDLE, or the percentage of a plant running below its rate. Never a decimal:
+/// anything above nothing reads at least 0 %, anything below full at most 99 % (owner 2026-11-16).
+String _statusLabel(_Status st, Map<String, dynamic> p) =>
+    st == _Status.partial ? '${((_runPart(p) ?? 0) * 100).floor().clamp(0, 99)}%' : st.label;
+
 _Status _status(Company co, Map<String, dynamic> p) {
   if (p['running'] != true) return _Status.idle;
+  // measured: ACTIVE while one of its recipes really makes something (also on what just comes in from the hexes)
+  final part = _runPart(p);
+  if (part != null) return part <= 0 ? _Status.standby : part >= 0.9995 ? _Status.active : _Status.partial;
   // owner 2026-11-15: STANDBY while Central Storage is full (nothing can be stored) or when no recipe the plant
   // runs has what it needs; ACTIVE as long as one of its recipes is working
   if (_storageFull(co)) return _Status.standby;
@@ -517,7 +547,9 @@ class _RecipeList extends StatelessWidget {
   final int level;
   final List<int>? mix;
   final ValueChanged<int>? onSelect;
-  const _RecipeList({required this.co, required this.recipes, required this.level, this.mix, this.onSelect});
+  /// What the running recipes really make, as a part of their rate (see _live). Power plants show it.
+  final Map<int, double>? live;
+  const _RecipeList({required this.co, required this.recipes, required this.level, this.mix, this.onSelect, this.live});
 
   @override
   Widget build(BuildContext context) {
@@ -542,6 +574,11 @@ class _RecipeList extends StatelessWidget {
     final per = level / (rec['hours'] as num).toDouble() * co.outputFactor / share;
     final inputs = (rec['inputs'] as Map).cast<String, dynamic>();
     final kwh = (rec['kwh'] as num).toDouble();
+    // owner 2026-11-16: a running recipe shows what it really makes (less when an input is low; a power plant its
+    // real kWh), in orange when that is below its rate. The needs on the left stay the full rate: what it would take.
+    final double? part0 = (on && live != null) ? live![i] : null;
+    final made = part0 ?? 1.0;
+    final low = part0 != null && part0 < 0.995;
     Widget part(String item, num q) => Row(mainAxisSize: MainAxisSize.min, children: [
           _itemIcon(item, size: 18),
           const SizedBox(width: 5),
@@ -560,8 +597,10 @@ class _RecipeList extends StatelessWidget {
           for (final e in inputs.entries) Padding(padding: const EdgeInsets.symmetric(vertical: 2),
               child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                   child: part(e.key, (e.value as num) * per))),
-          if (kwh > 0) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-              child: part('electricity', kwh * per)),
+          // owner 2026-11-16: the same room above and below as the other needs (its line sat too close to them)
+          if (kwh > 0) Padding(padding: const EdgeInsets.symmetric(vertical: 2),
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: part('electricity', kwh * per))),
         ])),
         Container(width: 1, height: 40, margin: const EdgeInsets.symmetric(horizontal: 8), color: Colors.white24),
         // owner 2026-11-13: what it makes, and its name directly under it, centred in its own box
@@ -569,8 +608,8 @@ class _RecipeList extends StatelessWidget {
           FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
             _itemIcon(rec['output'] as String, size: 20),
             const SizedBox(width: 4),
-            Text(rec['output'] == 'ta180m' ? '${fmtMass((rec['qty'] as num) * per)}/h' : '${_rate((rec['qty'] as num) * per)}/h', style: const TextStyle(fontSize: 13,
-                fontWeight: FontWeight.bold, color: Colors.greenAccent)),
+            Text(rec['output'] == 'ta180m' ? '${fmtMass((rec['qty'] as num) * per * made)}/h' : '${_rate((rec['qty'] as num) * per * made)}/h', style: TextStyle(fontSize: 13,
+                fontWeight: FontWeight.bold, color: low ? Colors.orangeAccent : Colors.greenAccent)),
           ])),
           const SizedBox(height: 2),
           Text(co.itemName(rec['output'] as String), textAlign: TextAlign.center, maxLines: 2,
@@ -607,6 +646,12 @@ class _EnergyCard extends StatelessWidget {
         final rate = (p['level'] as num) / (rec['hours'] as num) / mix.length;
         target += (rec['kwh'] as num) * rate;                      // kWh per hour at full target, standby or not
         // STANDBY: nothing of an input is left, so the recipe makes nothing; on leftovers it makes its share
+        final live = _live(p);
+        if (live != null) {
+          // measured by the server: what the recipe really made, as a part of its rate (owner 2026-11-16)
+          if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * rate * co.outputFactor * (live[i] ?? 0);
+          continue;
+        }
         if (_starved(co, rec)) continue;
         if (rec['output'] == 'electricity') fromPlants += (rec['qty'] as num) * rate * co.outputFactor * _runShare(co, rec);
       }
@@ -665,7 +710,7 @@ class _PlantCard extends StatelessWidget {
                       errorBuilder: (_, __, ___) => Icon(Icons.factory, size: 40, color: AppColors.accent)),
                 )),
               ),
-              Positioned(top: 6, left: 6, child: _statusBadge(status, status.label)),
+              Positioned(top: 6, left: 6, child: _statusBadge(status, _statusLabel(status, plant))),
               Positioned(
                 top: 6, right: 6,
                 child: Container(

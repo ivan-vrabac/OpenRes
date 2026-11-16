@@ -225,12 +225,13 @@ class _MarketScreenState extends State<MarketScreen> {
             child: SizedBox(height: 44, child: Row(children: [
               GameItemIcon(id, size: 44, hex: hex),
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // owner 2026-11-16: name and price sit in the middle of the row's height, like the Tax box
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(ServerText.term('items', id, e['name'] as String? ?? id), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 Text(owned >= 1 ? context.l10n.marketYouHave('${fmtNum(owned.floor())}${id == 'electricity' ? tr.unitKwhSpaced : ''}') : context.l10n.marketNoneInStorage,
                     style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ])),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
                 // a player's buy order beats the system's price: say so, in yellow (owner 2026-11-10)
                 Text(fmtCredits(_sellPrice(e)), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15,
                     color: orders ? Colors.amberAccent : Colors.greenAccent)),
@@ -355,7 +356,7 @@ class _MarketItemScreenState extends State<MarketItemScreen> {
     if (q == null || q <= 0) return;
     final r = await run(q);
     if (!mounted) return;
-    await _done(r, selling ? context.l10n.soldQtyName('$q', _name) : context.l10n.boughtQtyName(fmtNum((r.data['qty'] as num?) ?? q), _name));
+    await _done(r, selling ? context.l10n.soldQtyName(_name, '$q') : context.l10n.boughtQtyName(_name, fmtNum((r.data['qty'] as num?) ?? q)));
   }
 
   Future<void> _orderDialog({Map<String, dynamic>? mine}) async {

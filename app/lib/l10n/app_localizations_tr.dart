@@ -1974,6 +1974,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get usePreciseLocation => 'Hassas konumu kullan';
 
   @override
+  String get outputH => 'Üretim / h';
+
+  @override
   String get valueH => 'Değer / h';
 
   @override

@@ -1974,6 +1974,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usePreciseLocation => 'Use precise location';
 
   @override
+  String get outputH => 'Output / h';
+
+  @override
   String get valueH => 'Value / h';
 
   @override

@@ -1940,6 +1940,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usePreciseLocation => '정확한 위치 사용';
 
   @override
+  String get outputH => '생산량 / h';
+
+  @override
   String get valueH => '가치 / h';
 
   @override

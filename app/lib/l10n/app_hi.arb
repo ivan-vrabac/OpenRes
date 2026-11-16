@@ -544,6 +544,7 @@
   "upgradeFailed": "अपग्रेड विफल",
   "upgradeToLevel": "स्तर {level} तक उन्नत करें",
   "usePreciseLocation": "सटीक लोकेशन इस्तेमाल करें",
+  "outputH": "उत्पादन / h",
   "valueH": "मूल्य / h",
   "valuePerHourWithout": "मूल्य / h: सुपरवाइज़र के बिना {value}",
   "view": "देखें",

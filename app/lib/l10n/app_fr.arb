@@ -544,6 +544,7 @@
   "upgradeFailed": "Amélioration échouée",
   "upgradeToLevel": "Améliorer jusqu'au niveau {level}",
   "usePreciseLocation": "Utiliser la position précise",
+  "outputH": "Production / h",
   "valueH": "Valeur / h",
   "valuePerHourWithout": "Valeur / h : {value} sans superviseur",
   "view": "Voir",

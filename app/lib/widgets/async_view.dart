@@ -204,16 +204,14 @@ class CreditsIcon extends StatelessWidget {
 String fmtCredits(num v) {
   if (!v.isFinite) return 'ꞓ${suffixed(v, 0)}';
   final a = v.abs();
-  final s = a >= 1e6 ? suffixed(v, 2, from: 1e6)!
-      : a >= 1e4 ? '${trimDec((v / 1e3).toStringAsFixed(1))}k'
-      : v.round().toString();
+  // owner 2026-11-16: one short form in the whole game: at most 2 decimals, none that say nothing (10K, 10.1K, 10.12K)
+  final s = a >= 1e4 ? suffixed(v, 2)! : v.round().toString();
   return 'ꞓ$s';
 }
 
 String fmtQty(num v) {
   if (!v.isFinite) return suffixed(v, 0)!;
   final a = v.abs();
-  if (a >= 1e6) return suffixed(v, 2, from: 1e6)!;
-  if (a >= 1e4) return '${trimDec((v / 1e3).toStringAsFixed(1))}k';
+  if (a >= 1e4) return suffixed(v, 2)!;
   return v == v.roundToDouble() ? v.round().toString() : trimDec(v.toStringAsFixed(2));
 }

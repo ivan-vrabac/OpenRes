@@ -544,6 +544,7 @@
   "upgradeFailed": "Yükseltme başarısız",
   "upgradeToLevel": "Seviye {level}'e yükselt",
   "usePreciseLocation": "Hassas konumu kullan",
+  "outputH": "Üretim / h",
   "valueH": "Değer / h",
   "valuePerHourWithout": "Değer / sa: denetmensiz {value}",
   "view": "Görüntüle",

@@ -23,13 +23,23 @@ List<(double, String)> bigSuffixes() => [
 /// Without a decimal that says nothing (owner 2026-11-07): 1.50 is 1.5, 1.00 is 1, 1.25 stays.
 String trimDec(String s) => s.contains('.') && !s.contains('e') ? s.replaceFirst(RegExp(r'\.?0+$'), '') : s;
 
-String? suffixed(num v, int d, {double from = 1e3, bool lowerK = false}) {
+///
+/// [dir] (owner 2026-11-16): 0 rounds to the nearest, -1 always down, 1 always up. "What you have" is shown
+/// rounded down and "what it takes" rounded up, so a short number never says you have enough when you do not.
+String? suffixed(num v, int d, {double from = 1e3, bool lowerK = false, int dir = 0}) {
   if (!v.isFinite) return v.isNaN ? '-' : (v < 0 ? '-∞' : '∞');
   final a = v.abs();
-  for (final (base, suf) in bigSuffixes()) {
+  final list = bigSuffixes();
+  for (var i = 0; i < list.length; i++) {
+    final (base, suf) = list[i];
     if (base < from) break;
     if (a >= base) {
-      final x = a / base;
+      var x = a / base;
+      if (x < 1e15) {
+        x = roundTo(x, d, v < 0 ? -dir : dir);
+        // 999,999 is 1M, not 1000K
+        if (x >= 1000 && i > 0) return suffixed(v < 0 ? -x * base : x * base, d, from: from, lowerK: lowerK);
+      }
       final body = x >= 1e15 ? x.toStringAsExponential(2) : trimDec(x.toStringAsFixed(d));
       return '${v < 0 ? '-' : ''}$body${lowerK && suf == 'K' ? 'k' : suf}';
     }
@@ -37,12 +47,23 @@ String? suffixed(num v, int d, {double from = 1e3, bool lowerK = false}) {
   return null;
 }
 
+/// [x] at [d] decimals: nearest ([dir] 0), down (-1) or up (1). The tiny slack keeps 10.1 from becoming 10.11
+/// through the way decimals are stored.
+double roundTo(double x, int d, int dir) {
+  var p = 1.0;
+  for (var i = 0; i < d; i++) { p *= 10; }
+  final y = x * p;
+  final r = dir < 0 ? (y + 1e-7).floorToDouble() : dir > 0 ? (y - 1e-7).ceilToDouble() : y.roundToDouble();
+  return r / p;
+}
+
 /// The whole number with thousands commas (and cents when it has them): the activity log shows exact
 /// amounts (owner 2026-11-03). Past 1e21 it falls back to the short form.
 String fmtFull(num v) {
   if (!v.isFinite || v.abs() >= 1e21) return fmtNum(v);
   final a = v.abs();
-  final s = a.toStringAsFixed(a == a.roundToDouble() ? 0 : 2);         // exact amounts keep their cents
+  // at most two decimals, and none that say nothing (owner 2026-11-16): 543.5, not 543.50
+  final s = trimDec(a.toStringAsFixed(a == a.roundToDouble() ? 0 : 2));
   final parts = s.split('.');
   final w = parts[0];
   final buf = StringBuffer(v < 0 ? '-' : '');
@@ -55,10 +76,10 @@ String fmtFull(num v) {
 }
 
 /// Large numbers with a suffix and [kNumDecimals] decimals (1.23K, 4.56M ... up to Dc); below 1,000 whole.
-String fmtNum(num n, {int? decimals}) {
+String fmtNum(num n, {int? decimals, int dir = 0}) {
   if (!n.isFinite) return suffixed(n, 0)!;
   final d = decimals ?? kNumDecimals;
-  return suffixed(n, d) ?? n.toStringAsFixed(0);
+  return suffixed(n, d, dir: dir) ?? roundTo(n.toDouble(), 0, dir).toStringAsFixed(0);
 }
 
 /// Tantalum-180m (kept in mg) in the unit that reads best (owner 2026-11-07: "10M mg" looked silly):

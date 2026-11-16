@@ -544,6 +544,7 @@
   "upgradeFailed": "업그레이드 실패",
   "upgradeToLevel": "레벨 {level}(으)로 업그레이드",
   "usePreciseLocation": "정확한 위치 사용",
+  "outputH": "생산량 / h",
   "valueH": "가치 / h",
   "valuePerHourWithout": "시간당 가치: 감독관 없이 {value}",
   "view": "보기",

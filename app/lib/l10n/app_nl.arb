@@ -544,6 +544,7 @@
   "upgradeFailed": "Upgraden mislukt",
   "upgradeToLevel": "Verbeteren naar niveau {level}",
   "usePreciseLocation": "Nauwkeurige locatie gebruiken",
+  "outputH": "Productie / h",
   "valueH": "Waarde / h",
   "valuePerHourWithout": "Waarde / h: {value} zonder supervisor",
   "view": "Bekijken",

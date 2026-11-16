@@ -674,7 +674,7 @@ class _CampusScreenState extends State<CampusScreen> {
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(context.l10n.level('${lv + 1}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
       if (nextStage != null)
-        Text(context.l10n.stageAtLevel(ServerText.term('campus_stages', '${nextStage['from']}', '${nextStage['name']}'), '${nextStage['from']}'), style: TextStyle(color: AppColors.t54, fontSize: 12)),
+        Text(context.l10n.stageAtLevel('${nextStage['from']}', ServerText.term('campus_stages', '${nextStage['from']}', '${nextStage['name']}')), style: TextStyle(color: AppColors.t54, fontSize: 12)),
       if (unlocks.isNotEmpty) ...[
         const SizedBox(height: 10),
         Container(
@@ -1136,15 +1136,9 @@ class _CampusScreenState extends State<CampusScreen> {
 
   /// No decimals in the upgrade rings (owner 2026-11-07): 11K / 30K. What you have rounds down and what is
   /// needed rounds up, so it never reads as enough while it isn't.
-  static String _whole(num v, {bool up = false}) {
-    final units = ['', 'K', 'M', 'B', 'T', tr.unitQa, tr.unitQi];
-    var x = v.toDouble(), i = 0;
-    while (x.abs() >= 1000 && i < units.length - 1) {
-      x /= 1000;
-      i++;
-    }
-    return '${up ? x.ceil() : x.floor()}${units[i]}';
-  }
+  /// owner 2026-11-16: the rings showed whole thousands only (10,100 needed read "11K"). Now the game's short
+  /// form with up to 2 decimals; what you have is rounded down and what it takes up, so "10.1K / 10.1K" is enough.
+  static String _whole(num v, {bool up = false}) => fmtNum(v, dir: up ? 1 : -1);
 
   static String _hours(num h) => h < 1 ? tr.durMin('${(h * 60).round()}') : tr.durHours('${h % 1 == 0 ? h.toInt() : h}');
 }

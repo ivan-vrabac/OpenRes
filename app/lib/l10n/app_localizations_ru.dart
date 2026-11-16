@@ -1988,6 +1988,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usePreciseLocation => 'Использовать точное местоположение';
 
   @override
+  String get outputH => 'Производство / h';
+
+  @override
   String get valueH => 'Стоимость / h';
 
   @override

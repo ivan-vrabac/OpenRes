@@ -3395,6 +3395,12 @@ abstract class AppLocalizations {
   /// **'Use precise location'**
   String get usePreciseLocation;
 
+  /// No description provided for @outputH.
+  ///
+  /// In en, this message translates to:
+  /// **'Output / h'**
+  String get outputH;
+
   /// No description provided for @valueH.
   ///
   /// In en, this message translates to:

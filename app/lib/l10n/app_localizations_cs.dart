@@ -1979,6 +1979,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get usePreciseLocation => 'Použít přesnou polohu';
 
   @override
+  String get outputH => 'Produkce / h';
+
+  @override
   String get valueH => 'Hodnota / h';
 
   @override
