@@ -19,6 +19,8 @@ Endpoints (/api/v3/..., signed-in):
 """
 from __future__ import annotations
 
+import json
+
 import econ
 import gamedata as g
 from . import int_arg
@@ -75,18 +77,20 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
     """Run every switched-on plant for `hours` (called from company.collect)."""
     if hours <= 0:
         return
-    plants = {r["key"]: r for r in conn.execute("SELECT key, level, recipe, running, mix FROM co_plants WHERE hid=?",
-                                                 (hid,))}
+    plants = {r["key"]: r for r in conn.execute("SELECT key, level, recipe, running, mix, live FROM co_plants "
+                                                 "WHERE hid=?", (hid,))}
     if not plants:
         return
     have = co.stock(conn, hid)
     # every recipe a plant runs gets an even share of it; one that lacks inputs leaves its share unused
     jobs = [(key, i, 1 / len(m)) for key in ORDER if key in plants and plants[key]["running"]
             for m in (mix_of(key, plants[key]),) for i in m]
+    live = {}                                                   # key -> {recipe: part of its rate it really ran at}
     for key, recipe, share in jobs:
         p = plants[key]
         inputs, (out, qty), bh, kwh = batch(key, recipe)
         n = p["level"] * hours / bh * eff * share               # batches time allows
+        full = n
         # owner 2026-11-15: a plant works with what storage holds (no full batch needed): it runs at the time-based
         # rate, limited by the stock of each input and of the electricity (the lines below)
         for item, q in inputs.items():
@@ -97,7 +101,9 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
         net = co.stock_units(out, units(out, qty)) - sum(co.stock_units(i, units(i, q)) for i, q in inputs.items())             - (kwh or 0)
         if net > 1e-9:
             n = min(n, max(0.0, co.free_units(conn, hid, row["storage_level"])) / net)
+        live.setdefault(key, {})[str(recipe)] = round(min(1.0, max(0.0, n / full)), 3) if full > 1e-12 else 0.0
         if n <= 1e-9:
+            live[key][str(recipe)] = 0.0
             continue
         for item, q in inputs.items():
             co.take_stock(conn, hid, item, q * n)
@@ -110,6 +116,24 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
         if out == "ta180m":
             conn.execute("INSERT INTO co_luxury(hid, produced) VALUES(?,?) ON CONFLICT(hid) "
                          "DO UPDATE SET produced=produced+excluded.produced", (hid, made))
+    # owner 2026-11-16: a plant short of an input (or of electricity, or of room) makes less than its rate, and the
+    # game must say so. What each recipe really ran at in this stretch is kept (written only when it changed).
+    for key, p in plants.items():
+        text = json.dumps(live[key], sort_keys=True) if key in live else None
+        if text != p["live"]:
+            conn.execute("UPDATE co_plants SET live=? WHERE hid=? AND key=?", (text, hid, key))
+
+
+def live_of(key: str, p) -> dict:
+    """{recipe index: part (0 to 1) of its rate the recipe really ran at} in the last settled stretch of time;
+    empty when the plant has not run since this was measured (or is switched off)."""
+    if not p or not p["running"]:
+        return {}
+    try:
+        raw = json.loads(p["live"] or "{}")
+        return {int(k): float(v) for k, v in raw.items() if int(k) in mix_of(key, p)}
+    except (ValueError, TypeError, KeyError, IndexError):
+        return {}
 
 
 def kwh_target(key: str, p) -> float:
@@ -145,11 +169,14 @@ def value_now(key: str, p, stock: dict) -> float:
     if not p:
         return 0.0
     mix = mix_of(key, p)
+    live = live_of(key, p)
     total = 0.0
-    for i in ready_recipes(key, p, stock):
+    # with a measured rate (owner 2026-11-16) each running recipe counts at the part it really ran at; before the
+    # first measurement, the recipes that have something of every input count in full
+    for i in (mix if live else ready_recipes(key, p, stock)):
         _inputs, (o, qty), hours, _kwh = batch(key, i)
         if o not in g.UNTRADABLE:
-            total += p["level"] * qty / hours / len(mix) * g.PRICES.get(o, 0)
+            total += p["level"] * qty / hours / len(mix) * g.PRICES.get(o, 0) * (live.get(i, 0.0) if live else 1.0)
     return total
 
 
@@ -159,7 +186,9 @@ def plant_info(key: str, p, campus_level: int) -> dict:
     rec = p["recipe"] if p else 0
     out = {"key": key, "name": name, "unlock": unlock, "unlocked": campus_level >= unlock, "level": lv,
            "recipe": rec, "mix": mix_of(key, p) if p else [0], "running": bool(p["running"]) if p else False,
-           "nextCost": g.factory_upgrade_cost(key, lv), "recipes": []}
+           "nextCost": g.factory_upgrade_cost(key, lv), "recipes": [],
+           # the part of its rate each running recipe really made last (owner 2026-11-16); absent until measured
+           "live": {str(i): v for i, v in live_of(key, p).items()}}
     for i in range(len(recipes)):
         inputs, (o, qty), hours, kwh = batch(key, i)
         out["recipes"].append({"inputs": inputs, "output": o, "qty": qty, "hours": hours, "kwh": kwh,
@@ -176,6 +205,8 @@ def install(api) -> None:
         init_schema(conn)
         if "mix" not in {r[1] for r in conn.execute("PRAGMA table_info(co_plants)")}:
             conn.execute("ALTER TABLE co_plants ADD COLUMN mix TEXT")
+        if "live" not in {r[1] for r in conn.execute("PRAGMA table_info(co_plants)")}:
+            conn.execute("ALTER TABLE co_plants ADD COLUMN live TEXT")     # see run_plants
         conn.commit()
     co.PRODUCTION_HOOKS.append(run_plants)
 

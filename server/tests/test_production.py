@@ -163,3 +163,33 @@ def test_kwh_using_is_the_target_even_when_standby_and_zero_when_off():
     assert abs(total - round(p_kwh / p_h, 2)) < 0.02
     call("/api/v3/plants/run", sid, key="paper_mill", on=0)
     assert call("/api/v3/plants", sid)["kwhUsePerHour"] == 0
+
+
+def test_a_plant_short_of_an_input_reports_the_part_of_its_rate_it_really_ran_at():
+    """owner 2026-11-16: a power plant with too little fuel showed its full kWh. The server now measures what each
+    recipe really made in the last stretch of time, as a part of its rate, and sends it as `live`."""
+    hid, sid = setup_hq("pl-live", at=(45.21, 16.51))
+    set_hq(hid, 5)
+    assert call("/api/v3/plants/build", sid, key="coal_power")["err"] == 0
+    assert _plant(sid, "coal_power")["live"] in ({}, {"0": 0.0})       # nothing measured yet, or nothing to burn
+    inputs, (out, qty), hours, _ = pr.batch("coal_power", 0)
+    assert out == g.ENERGY
+    put(hid, "electricity", 0)
+    put(hid, "coal", inputs["coal"] * 3 / hours)      # fuel for 3 hours of running
+    age(hid, 10)                                      # 10 hours pass
+    p = _plant(sid, "coal_power")
+    assert abs(p["live"]["0"] - 0.3) < 0.005, p["live"]
+    assert abs(stock(sid)["electricity"] - qty * 1000 * 3 / hours) < qty * 1000 * 1e-3
+    # plenty of fuel: the full rate
+    put(hid, "electricity", 0)
+    put(hid, "coal", inputs["coal"] * 4 / hours)      # fuel for 4 hours, 2 pass
+    age(hid, 2)
+    assert _plant(sid, "coal_power")["live"]["0"] == 1.0
+    # no fuel at all: nothing
+    put(hid, "coal", 0)
+    age(hid, 1)
+    assert _plant(sid, "coal_power")["live"]["0"] == 0.0
+    # switched off: no measurement
+    call("/api/v3/plants/run", sid, key="coal_power", on=0)
+    age(hid, 1)
+    assert _plant(sid, "coal_power")["live"] == {}
