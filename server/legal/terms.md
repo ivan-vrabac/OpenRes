@@ -57,7 +57,7 @@ Credits, raw materials, products, hexes, your Campus, plants, Tantalum-180m and 
 
 ## 6. Buying the game
 
-OpenRes is sold through Google Play. Google handles the purchase and the payment, and we never see your payment details.
+OpenRes is sold through Google Play on Android and through the App Store on iPhone. Google or Apple handles the purchase and the payment, and we never see your payment details.
 
 What you buy is the permission to install and play the game described in section 1. You don't buy any in-game item, result or progress, a fixed set of features, or the promise that the game or a world keeps running for any period of time.
 
@@ -65,7 +65,7 @@ The game is digital content that is supplied as soon as you download it. Where t
 
 Our refund policy is no refunds, wherever the law allows it. We give no refunds or compensation of our own, in particular if you stop playing, delete your account, are suspended or banned for breaking these terms, or if the game, its balance or its world is changed or reset.
 
-Where a refund can't be excluded, only the Google Play refund rules that apply to your purchase count, within the time limits they set, and the refund is made through Google Play. We refuse requests that reach us after Google Play's own refund period has ended.
+Where a refund can't be excluded, only the refund rules of the store where you bought the game (Google Play or the Apple App Store) that apply to your purchase count, within the time limits they set, and the refund is made through that store. We refuse requests that reach us after that store's own refund period has ended.
 
 This does not limit any rights that mandatory consumer law gives you and that can't be excluded.
 
