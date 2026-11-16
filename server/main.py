@@ -468,6 +468,7 @@ def init_db():
             ("players",   "hq_moved_at", "TEXT"),
             ("players",   "name_changes", "INTEGER DEFAULT 0"),
             ("players",   "delete_at", "TEXT"),             # GDPR deletion scheduled for
+            ("fcm_tokens", "text", "INTEGER DEFAULT 0"),     # the app shows pushes that carry their text (Android, 2026-11-16)
         ]:
             try:
                 conn.execute(f"ALTER TABLE {col_def[0]} ADD COLUMN {col_def[1]} {col_def[2]}")
@@ -728,12 +729,16 @@ async def fcm_register(request: Request):
     # here (platform "...-diag"); they are dropped, so they cannot fill the table or be pushed to
     if platform not in ("android", "ios"):
         return plain_resp("OK")
+    # text=1 (app 0.8.2 on Android): this app leaves showing a notification to Android when the push carries its
+    # text, and does not show the fetched copy again. Older apps do not say it and keep getting the plain wake-up.
+    text = 1 if form.get("text", "") == "1" and platform == "android" else 0
     if hid and token:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO fcm_tokens(hid, token, platform, updated_at) VALUES(?,?,?,?) "
-                "ON CONFLICT(hid, token) DO UPDATE SET updated_at=excluded.updated_at, platform=excluded.platform",
-                (hid, token, platform, utcnow_iso()))
+                "INSERT INTO fcm_tokens(hid, token, platform, updated_at, text) VALUES(?,?,?,?,?) "
+                "ON CONFLICT(hid, token) DO UPDATE SET updated_at=excluded.updated_at, platform=excluded.platform, "
+                "text=excluded.text",
+                (hid, token, platform, utcnow_iso(), text))
             conn.commit()
     return plain_resp("OK")
 
@@ -875,7 +880,14 @@ def ios_push_text() -> bool:
     and the app fetches the text from the inbox (the text then never passes through Apple or Google)."""
     return os.environ.get("IOS_PUSH_TEXT", "off").strip().lower() == "on"
 
-def fcm_message(token: str, platform: str = "android", title: str = "", body: str = "") -> dict:
+def android_push_text() -> bool:
+    """ANDROID_PUSH_TEXT=on (owner 2026-11-16, off by default): an Android phone whose app can take it gets the
+    notification's own title and text in the push, so Android itself shows it at once, also while the app is closed
+    or the phone sleeps (like the iPhone with IOS_PUSH_TEXT). Before, the push only woke the app, which then had
+    to fetch and show the notification itself; with the app not running that often did not happen."""
+    return os.environ.get("ANDROID_PUSH_TEXT", "off").strip().lower() == "on"
+
+def fcm_message(token: str, platform: str = "android", title: str = "", body: str = "", text: bool = False) -> dict:
     """A push that only says "check now": the phone fetches the notification from its inbox, so
     nothing is shown twice and the text doesn't pass through Google. An iPhone gets a visible alert
     with the same generic words (owner 2026-11-12): iOS shows nothing for a silent push, and the
@@ -890,9 +902,14 @@ def fcm_message(token: str, platform: str = "android", title: str = "", body: st
         msg["apns"] = {"payload": {"aps": {"alert": alert, "sound": "default", "content-available": 1}}}
     else:
         msg["android"] = {"priority": "HIGH"}
+        # `text`: this phone's app said it leaves showing to Android (fcm_tokens.text), and the switch is on
+        if text and android_push_text() and (title or body):
+            msg["android"]["notification"] = {
+                "title": title or "OpenRes", "body": body, "channel_id": "openres_alerts", "icon": "ic_notification",
+                "default_sound": True, "notification_priority": "PRIORITY_HIGH", "visibility": "PUBLIC"}
     return {"message": msg}
 
-def _send_fcm(token: str, platform: str = "android", title: str = "", body: str = "") -> str:
+def _send_fcm(token: str, platform: str = "android", title: str = "", body: str = "", text: bool = False) -> str:
     """Send one push through the FCM HTTP v1 API: "ok", "gone" (the phone no longer has this token)
     or "failed"."""
     bearer = _get_fcm_token()
@@ -901,7 +918,7 @@ def _send_fcm(token: str, platform: str = "android", title: str = "", body: str 
     import urllib.error
     import urllib.request
     url = f"https://fcm.googleapis.com/v1/projects/{_FIREBASE_PROJECT_ID}/messages:send"
-    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform, title, body)).encode("utf-8"), method="POST",
+    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform, title, body, text)).encode("utf-8"), method="POST",
                                  headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -913,9 +930,10 @@ def _send_fcm(token: str, platform: str = "android", title: str = "", body: str 
 
 def _push_to_player(conn, hid: str, title: str, body: str):
     """Wake every phone of a player (title and body stay in the inbox the phone fetches)."""
-    rows = conn.execute("SELECT token, platform FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
+    rows = conn.execute("SELECT token, platform, text FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
     for row in rows:
-        if _send_fcm(row["token"], row["platform"] or "android", title, body) == "gone":
+        more = {"text": True} if row["text"] else {}
+        if _send_fcm(row["token"], row["platform"] or "android", title, body, **more) == "gone":
             conn.execute("DELETE FROM fcm_tokens WHERE hid=? AND token=?", (hid, row["token"]))
             conn.commit()
 
@@ -962,7 +980,7 @@ SYSTEM_HELPERS = _types.SimpleNamespace(
     get_db=get_db, hid_from_sid=hid_from_sid, read_form=read_form, zlib_resp=zlib_resp,
     make_sid=make_sid, create_company=create_company, check_password_login=check_password_login,
     remove_password=remove_password, norm_name=norm_name, add_proto=add_proto, check_travel=check_travel,
-    push=_push_to_player, ios_push_text=ios_push_text, new_id=new_id, record_daily_activity=record_daily_activity,
+    push=_push_to_player, ios_push_text=ios_push_text, android_push_text=android_push_text, new_id=new_id, record_daily_activity=record_daily_activity,
 )
 INSTALLED_SYSTEMS = systems.install_all(app, SYSTEM_HELPERS)
 with get_db() as _conn:

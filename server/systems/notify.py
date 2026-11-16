@@ -37,7 +37,9 @@ KINDS = {
     "storage_high": ("Central Storage filling up", 3),
     "storage_full": ("Central Storage full", 3),
 }
-SWEEP_S = 300
+# How often the clock is checked for what is due (a training that ended, a lease about to end, ...). Owner
+# 2026-11-16: the notification must come as soon as it is true, not up to 5 minutes later (it was 300).
+SWEEP_S = 30
 LEASE_WARN_DAYS = 3
 ONCE_KEEP_DAYS = 30
 CHOICES = (1, 3, 5, 10, 20, 50, 0)
@@ -237,8 +239,10 @@ def install(api) -> None:
     h.game_sweep = game_sweep
 
     def sweeper() -> None:
+        turn = 0
         while True:
             time.sleep(SWEEP_S)
+            turn += 1
             try:
                 with h.get_db() as conn:
                     game_sweep(conn)
@@ -250,6 +254,8 @@ def install(api) -> None:
                     company.finish_due_moves(conn)
             except Exception:
                 pass
+            if turn % 10:
+                continue                           # the quests are dealt every 5 minutes, as before
             try:
                 with h.get_db() as conn:
                     quests.deal_all(conn)
@@ -290,7 +296,17 @@ def install(api) -> None:
             await asyncio.sleep(1)
             if latest.get(hid, 0) > after:
                 rows, nxt = await run_in_threadpool(fetch)
-        return JSONResponse({"err": 0, "next": nxt, "iosText": h.ios_push_text(), "items": [
+        # androidText: this company has an Android phone whose app leaves showing to Android, and the pushes carry
+        # their text: that app then does not show the fetched copy while it is in the background (no doubles)
+        def android_text():
+            if not h.android_push_text():
+                return False
+            with h.get_db() as c:
+                return c.execute("SELECT 1 FROM fcm_tokens WHERE hid=? AND platform='android' AND text=1 LIMIT 1",
+                                 (hid,)).fetchone() is not None
+
+        return JSONResponse({"err": 0, "next": nxt, "iosText": h.ios_push_text(),
+                             "androidText": await run_in_threadpool(android_text), "items": [
             {"id": r[0], "kind": r[1], "title": r[2], "body": r[3], "tag": r[4], "ts": r[5]} for r in rows]})
 
     @api.endpoint("/api/v1/notify/prefs")

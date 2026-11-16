@@ -135,3 +135,37 @@ def test_only_real_push_tokens_are_kept():
     with main.get_db() as conn:
         rows = [tuple(r) for r in conn.execute("SELECT token, platform FROM fcm_tokens WHERE hid=?", (hid,))]
     assert rows == [("real-token", "ios")]
+
+
+def test_an_android_phone_that_can_take_it_gets_the_text_in_the_push(monkeypatch):
+    """owner 2026-11-16: on Android a notification only came while the app was open. With ANDROID_PUSH_TEXT on, a
+    phone whose app registered with text=1 gets the title and text in the push, so Android shows it by itself;
+    its inbox answer says so (the app then does not show the copy again). Older apps keep the plain wake-up."""
+    hid, sid, _ = new_player("nsw10")
+    client.post("/api/game/push/register", data={"sid": sid, "token": "old-app", "platform": "android"})
+    client.post("/api/game/push/register", data={"sid": sid, "token": "new-app", "platform": "android", "text": "1"})
+    client.post("/api/game/push/register", data={"sid": sid, "token": "iphone", "platform": "ios", "text": "1"})
+    with main.get_db() as conn:
+        assert dict(conn.execute("SELECT token, text FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()) == {
+            "old-app": 0, "new-app": 1, "iphone": 0}
+    poll = lambda: client.post("/api/v1/notify/poll", data={"sid": sid, "after": "-1"}).json()
+    # switch off: nobody gets the text, whatever the app said
+    assert "notification" not in main.fcm_message("t", "android", "Title", "Body", True)["message"]["android"]
+    assert poll()["androidText"] is False
+    monkeypatch.setenv("ANDROID_PUSH_TEXT", "on")
+    note = main.fcm_message("t", "android", "Title", "Body", True)["message"]["android"]
+    assert note["priority"] == "HIGH" and note["notification"]["title"] == "Title" and note["notification"]["body"] == "Body"
+    assert note["notification"]["channel_id"] == "openres_alerts"
+    assert "notification" not in main.fcm_message("t", "android", "Title", "Body")["message"]["android"]     # an older app
+    assert main.fcm_message("t", "android", "Title", "Body", True)["message"]["data"] == {"poll": "1"}
+    assert poll()["androidText"] is True
+    # each phone gets what its app can take
+    sent = {}
+    monkeypatch.setattr(main, "_send_fcm", lambda t, platform="android", title="", body="", text=False:
+                        sent.__setitem__(t, text) or "ok")
+    with main.get_db() as conn:
+        main._push_to_player(conn, hid, "Title", "Body")
+    assert sent == {"old-app": False, "new-app": True, "iphone": False}
+    # the app is downgraded or signs in again without saying it: back to the plain wake-up
+    client.post("/api/game/push/register", data={"sid": sid, "token": "new-app", "platform": "android"})
+    assert poll()["androidText"] is False
