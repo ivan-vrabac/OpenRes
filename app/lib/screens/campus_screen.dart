@@ -634,8 +634,6 @@ class _CampusScreenState extends State<CampusScreen> {
     final ready = co.credits >= credits && storageLv >= needStorage &&
         mats.entries.every((e) => have(e.key) + 1e-9 >= (e.value as num));
     final unlocks = _unlocks(co, lv + 1);
-    final stages = ((co.catalog['campusStages'] as List?) ?? const []).cast<Map<String, dynamic>>();
-    final nextStage = stages.where((s) => (s['from'] as num).toInt() > lv).firstOrNull;
 
     Widget ring(Widget icon, String name, double got, double want, String text) {
       final done = got + 1e-9 >= want;
@@ -673,8 +671,7 @@ class _CampusScreenState extends State<CampusScreen> {
 
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(context.l10n.level('${lv + 1}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-      if (nextStage != null)
-        Text(context.l10n.stageAtLevel('${nextStage['from']}', ServerText.term('campus_stages', '${nextStage['from']}', '${nextStage['name']}')), style: TextStyle(color: AppColors.t54, fontSize: 12)),
+      // owner 2026-11-16: no "<stage> at level N" line here: what comes later stays a surprise
       if (unlocks.isNotEmpty) ...[
         const SizedBox(height: 10),
         Container(
@@ -1137,8 +1134,9 @@ class _CampusScreenState extends State<CampusScreen> {
   /// No decimals in the upgrade rings (owner 2026-11-07): 11K / 30K. What you have rounds down and what is
   /// needed rounds up, so it never reads as enough while it isn't.
   /// owner 2026-11-16: the rings showed whole thousands only (10,100 needed read "11K"). Now the game's short
-  /// form with up to 2 decimals; what you have is rounded down and what it takes up, so "10.1K / 10.1K" is enough.
-  static String _whole(num v, {bool up = false}) => fmtNum(v, dir: up ? 1 : -1);
+  /// form with up to 2 decimals. What it takes ([up]) reads exactly like the price everywhere else (2.67M on the
+  /// button and in the ring); what you have is rounded down, so it never reads as more than you have.
+  static String _whole(num v, {bool up = false}) => fmtNum(v, dir: up ? 0 : -1);
 
   static String _hours(num h) => h < 1 ? tr.durMin('${(h * 60).round()}') : tr.durHours('${h % 1 == 0 ? h.toInt() : h}');
 }
