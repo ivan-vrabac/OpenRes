@@ -178,3 +178,19 @@ def test_apple_sign_in_without_an_ios_proof_is_refused_when_ios_is_enforced(enfo
         r = call("/api/v1/auth/apple", "", id_token=_token(sub="no-proof-1"), name="No Proof Co", **extra)
         assert r["err"] == 1 and r["code"] == "not_store_app", extra
     assert call("/api/v1/auth/apple", "", id_token=_token(sub="no-proof-1"), name="No Proof Co")["err"] == 1
+
+
+def test_an_iphone_without_a_proof_is_refused_and_its_reason_is_logged(enforced, monkeypatch, capsys):
+    """owner 2026-11-16: 0.7.2 from the App Store sent no proof and nothing said why. Newer builds send the
+    StoreKit error as proof_error; the refusal stays, and the log line carries the reason (cut to 300 characters)."""
+    _use_test_keys(monkeypatch)
+    r = call("/api/v1/auth/apple", "", id_token=_token(sub="why-1"), name="Why Co",
+             proof_platform="ios", proof_error="no_app_transaction: shared: boom " + "x" * 500)
+    assert r["err"] == 1 and r["code"] == "not_store_app", r
+    out = capsys.readouterr().out
+    assert "the app sent no proof" in out and "no_app_transaction: shared: boom" in out
+    assert "x" * 301 not in out
+    # an old build (no reason) is refused the same way
+    r = call("/api/v1/auth/apple", "", id_token=_token(sub="why-1"), name="Why Co", proof_platform="ios")
+    assert r["err"] == 1 and r["code"] == "not_store_app", r
+    assert "reason from the app: ''" in capsys.readouterr().out
