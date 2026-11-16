@@ -85,6 +85,11 @@ def init_schema(conn) -> None:
             key TEXT PRIMARY KEY,
             ts  TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS notif_storage_eta (   -- when a company's storage is looked at next (see storage_eta)
+            hid  TEXT PRIMARY KEY,
+            at   REAL,                                   -- unix time; NULL: nothing to wait for
+            made REAL NOT NULL                           -- when this was worked out
+        );
     """)
     if "threshold" not in {r[1] for r in conn.execute("PRAGMA table_info(notif_kinds)")}:
         conn.execute("ALTER TABLE notif_kinds ADD COLUMN threshold INTEGER")
@@ -105,14 +110,86 @@ def next_timed(conn, now):
         arrives = co.parse(r["started_at"]) + datetime.timedelta(hours=g.MOVE_HOURS)
         if arrives > now:
             times.append(arrives)
+    # a lease enters its last LEASE_WARN_DAYS days; and at midnight (UTC) the daily lease reminder is due again
+    warn = datetime.timedelta(days=LEASE_WARN_DAYS)
+    row = conn.execute("SELECT MIN(lease_until) FROM co_hexes WHERE op!='campus' AND lease_until>?",
+                       ((now + warn).isoformat(),)).fetchone()
+    if row and row[0]:
+        times.append(co.parse(row[0]) - warn)
+    if conn.execute("SELECT 1 FROM co_hexes WHERE op!='campus' AND lease_until>? LIMIT 1", (now.isoformat(),)).fetchone():
+        times.append((now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0))
+    # a storage that is about to reach its warning level or to be full (storage_eta)
+    row = conn.execute("SELECT MIN(at) FROM notif_storage_eta WHERE at IS NOT NULL").fetchone()
+    if row and row[0] is not None:
+        times.append(max(now, EPOCH + datetime.timedelta(seconds=row[0])))
     return min(times) if times else None
+
+
+EPOCH = datetime.datetime(1970, 1, 1)
+ETA_MIN_S = 20          # a storage is not looked at again sooner than this
+ETA_MAX_S = 900         # nor later than this while it is filling: what plants make can change as inputs run out
+ETA_FRESH_S = 60        # a request of the company itself works the moment out again at most this often
+
+
+def unix(now) -> float:
+    """Seconds since 1970 of a UTC time without a zone (what econ.utcnow gives)."""
+    return (now - EPOCH).total_seconds()
+
+
+def storage_level(conn, hid, level: int):
+    """(units used, capacity, the company's warning level in %)."""
+    import gamedata as g
+    used = conn.execute("SELECT SUM(CASE item WHEN 'electricity' THEN qty / 1000.0 WHEN 'ta180m' THEN 0 ELSE qty END) "
+                        "FROM co_stock WHERE hid=?", (hid,)).fetchone()[0] or 0.0
+    row = conn.execute("SELECT threshold FROM notif_kinds WHERE hid=? AND kind='storage_high' AND threshold IS NOT NULL",
+                       (hid,)).fetchone()
+    return used, g.storage_capacity(level), (row[0] if row else STORAGE_HIGH_DEFAULT)
+
+
+def storage_net_per_hour(conn, hid, row) -> float:
+    """Storage units per hour the company gains right now: what its hexes deliver, plus what its plants make less
+    what they take, each plant at the part of its rate it really runs at."""
+    from . import company as co, production as pr
+    net = sum(co.stock_units(item, q) for item, q in co.income_per_hour(conn, hid, row).items())
+    plants = {r["key"]: r for r in conn.execute("SELECT * FROM co_plants WHERE hid=?", (hid,))}
+    if plants:
+        eff = co.output_factor(conn, hid, row, co.utcnow())
+        for key, parts in pr.running_parts(conn, hid, row, plants, co.stock(conn, hid)).items():
+            mix = pr.mix_of(key, plants[key])
+            for i, part in parts.items():
+                inputs, (out, qty), hours, kwh = pr.batch(key, i)
+                taken = sum(co.stock_units(n, pr.units(n, q)) for n, q in inputs.items()) + (kwh or 0)
+                one = co.stock_units(out, pr.units(out, qty)) - taken
+                net += one * plants[key]["level"] / hours * eff / len(mix) * part
+    return net
+
+
+def storage_eta(conn, hid, row, now, used, cap, pct, force: bool = False) -> None:
+    """Works out when this company's storage will reach its warning level or be full, from what it gains per hour,
+    and keeps that moment: the sweeper then collects the company exactly then, also when nobody plays (owner
+    2026-11-16: every notification the moment it is true; before, a storage only "filled" when its owner made a
+    request, so the warning came when it was least needed)."""
+    ts = unix(now)
+    if not force:
+        old = conn.execute("SELECT made FROM notif_storage_eta WHERE hid=?", (hid,)).fetchone()
+        if old and ts - old[0] < ETA_FRESH_S:
+            return
+    left = [x - used for x in (cap * pct / 100, cap - 0.5) if x - used > 0]
+    at = None
+    if left:
+        net = storage_net_per_hour(conn, hid, row)
+        if net > 1e-9:
+            at = ts + max(ETA_MIN_S, min(min(left) / net * 3600 + 1, ETA_MAX_S))
+    conn.execute("INSERT INTO notif_storage_eta(hid, at, made) VALUES(?,?,?) ON CONFLICT(hid) DO UPDATE SET "
+                 "at=excluded.at, made=excluded.made", (hid, at, ts))
 
 
 def due(conn, now, timed_only: bool = False) -> list:
     """What the clock brought since the last sweep: (key, hid, kind, title, body). Only things of the
     last day count, so a server that was down doesn't send a backlog.
-    timed_only: just the things that end at a known moment (training, Campus move), which the sweeper sends the
-    moment they end; the rest (leases, storage) is looked at every SWEEP_S seconds."""
+    timed_only: the things with a known moment (a training or a Campus move that ends, a lease that enters its
+    last days), which the sweeper sends at that moment. Storage is sent the moment a collection fills it
+    (on_collected); the round every SWEEP_S seconds remains as a safety net for all of them."""
     import gamedata as g
     from . import company as co
     nowi, day_ago = now.isoformat(), (now - datetime.timedelta(days=1)).isoformat()
@@ -127,13 +204,13 @@ def due(conn, now, timed_only: bool = False) -> list:
         if now - datetime.timedelta(days=1) < arrived <= now:
             out.append((f"move:{r['hid']}:{r['started_at']}", r["hid"], "campus_arrived", "notifCampusMovedTitle",
                         "notifCampusMovedBody", {}))
-    if timed_only:
-        return out
     soon = (now + datetime.timedelta(days=LEASE_WARN_DAYS)).isoformat()
     for hid, n in conn.execute("SELECT hid, COUNT(*) FROM co_hexes WHERE op!='campus' AND lease_until>? AND lease_until<=? "
                                "GROUP BY hid", (nowi, soon)):
         out.append((f"lease:{hid}:{today}", hid, "lease_ending", "notifLeasesEndingTitle",
                     "notifLeasesEndingBody", {"count": n}))
+    if timed_only:
+        return out
     levels = dict(conn.execute("SELECT hid, storage_level FROM co_state"))
     high = dict(conn.execute("SELECT hid, threshold FROM notif_kinds WHERE kind='storage_high' AND threshold IS NOT NULL"))
     for hid, used in conn.execute("SELECT hid, SUM(CASE item WHEN 'electricity' THEN qty / 1000.0 WHEN 'ta180m' THEN 0 "
@@ -262,11 +339,66 @@ def install(api) -> None:
 
     h.game_sweep = game_sweep
 
+    forced = threading.local()
+
+    def on_collected(conn, hid, row, now) -> None:
+        """Right after a collection changed a company's storage (inside that request's transaction): the storage
+        notification is sent at once when it applies (each once a day, like the round does), and the moment
+        of the next look is worked out."""
+        used, cap, pct = storage_level(conn, hid, row["storage_level"])
+        today = now.strftime("%Y-%m-%d")
+        what = None
+        if used >= cap - 0.5:
+            what = (f"full:{hid}:{today}", "storage_full", "notifStorageFullTitle", "notifStorageFullBody", {})
+        elif used >= cap * pct / 100:
+            what = (f"high:{hid}:{today}", "storage_high", "notifStorageHighTitle", "notifStorageHighBody",
+                    {"percent": int(used * 100 / cap)})
+        if what and conn.execute("INSERT OR IGNORE INTO notif_once(key, ts) VALUES(?,?)",
+                                 (what[0], now.isoformat())).rowcount == 1:
+            lang = notify_text.lang_of(conn, hid)
+            # on its own thread and connection: it waits until this request has committed
+            notify(hid, what[1], notify_text.render(lang, what[2]), notify_text.render(lang, what[3], **what[4]),
+                   tag=what[1])
+        storage_eta(conn, hid, row, now, used, cap, pct, force=getattr(forced, "on", False))
+
+    from . import company as _company
+    _company.COLLECTED_HOOKS.append(on_collected)
+
+    def storage_sweep(conn, now=None) -> int:
+        """Collects the companies whose storage is due for a look (storage_eta), also when nobody plays: the
+        collection adds what was made, and on_collected sends the notification if the level is reached and works
+        out the next moment. Returns how many companies were looked at."""
+        ts = unix(now or econ.utcnow())
+        # a company that has never been looked at (it has not played since this exists) is looked at now
+        with econ.tx(conn):
+            conn.execute("INSERT OR IGNORE INTO notif_storage_eta(hid, at, made) SELECT hid, ?, ? FROM co_state", (ts, ts))
+        hids = [r[0] for r in conn.execute("SELECT hid FROM notif_storage_eta WHERE at IS NOT NULL AND at<=? "
+                                           "ORDER BY at LIMIT 200", (ts,))]
+        for hid in hids:
+            forced.on = True
+            try:
+                with econ.tx(conn):
+                    _company.collect(conn, hid)
+            except Exception:
+                with econ.tx(conn):
+                    conn.execute("UPDATE notif_storage_eta SET at=NULL WHERE hid=?", (hid,))
+            finally:
+                forced.on = False
+            # nothing was collected (the company was collected a moment ago): look again a little later
+            with econ.tx(conn):
+                conn.execute("UPDATE notif_storage_eta SET at=? WHERE hid=? AND at IS NOT NULL AND at<=?",
+                             (ts + ETA_MIN_S, hid, ts))
+        return len(hids)
+
+    h.storage_sweep = storage_sweep
+
     def sweeper() -> None:
         """Owner 2026-11-16: a notification goes out the moment it is true, one at a time, not all together at the
-        next round. The sweeper sleeps until the next training or Campus move ends (it looks again every
-        TIMED_LOOK_S seconds, since a new, shorter one may have started) and sends just that. Leases and storage
-        have no exact moment: they are looked at every SWEEP_S seconds, as before; the quests every 5 minutes."""
+        next round. The sweeper sleeps until the next known moment (next_timed: a training or a Campus move ends, a
+        lease enters its last days, a storage is due to reach its level) and looks again every TIMED_LOOK_S seconds,
+        since a new, nearer one may have come up. A storage that fills during its owner's own request is sent
+        from that request (on_collected). The full round every SWEEP_S seconds is the safety net; quests every
+        5 minutes."""
         turn = 0
         full_at = time.monotonic() + SWEEP_S
         while True:
@@ -280,6 +412,11 @@ def install(api) -> None:
                 pass
             time.sleep(max(0.2, wait))
             full = time.monotonic() >= full_at
+            try:
+                with h.get_db() as conn:
+                    storage_sweep(conn)            # storages that are due: collected, and notified if reached
+            except Exception:
+                pass
             try:
                 with h.get_db() as conn:
                     sent = game_sweep(conn, timed_only=not full)

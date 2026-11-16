@@ -182,7 +182,6 @@ def test_a_training_that_ends_is_sent_the_moment_it_ends_without_the_rest():
     with main.get_db() as conn:
         conn.execute("DELETE FROM co_education")
         conn.execute("DELETE FROM co_moves")
-        assert notify.next_timed(conn, now) is None                    # nothing under way
         conn.execute("UPDATE co_state SET campus_level=1 WHERE hid=?", (hid,))
         conn.execute("INSERT INTO co_education(hid, sup_id, to_step, finish_at) VALUES(?,?,?,?)",
                      (hid, 1, 1, ends.isoformat()))
@@ -193,14 +192,119 @@ def test_a_training_that_ends_is_sent_the_moment_it_ends_without_the_rest():
         conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?) ON CONFLICT(hid, item) DO UPDATE SET qty=excluded.qty",
                      (hid, "wood", g.storage_capacity(1)))             # storage full: not a timed thing
         conn.commit()
-        assert abs((notify.next_timed(conn, now) - ends).total_seconds()) < 1      # the nearest end
+        # the sweeper wakes no later than the nearest end (earlier only for another known moment: a lease, a storage)
+        assert notify.next_timed(conn, now) <= ends + datetime.timedelta(seconds=1)
+        conn.execute("UPDATE notif_storage_eta SET at=NULL")           # (other tests' storages are not this test's)
         sweep = main.SYSTEM_HELPERS.game_sweep
         assert sweep(conn, now, timed_only=True) == 0 and _inbox(hid) == []       # not yet
         after = ends + datetime.timedelta(seconds=1)
         assert sweep(conn, after, timed_only=True) == 1
         assert _inbox(hid) == ["education_done"]                       # only that one, storage was not looked at
         assert sweep(conn, after, timed_only=True) == 0                # and only once
-        nxt = notify.next_timed(conn, after)                           # now the Campus move, in 10 minutes
-        assert abs((nxt - (moved + datetime.timedelta(hours=g.MOVE_HOURS))).total_seconds()) < 1
+        nxt = notify.next_timed(conn, after)                           # now the Campus move, in 10 minutes, at the latest
+        assert after < nxt <= moved + datetime.timedelta(hours=g.MOVE_HOURS, seconds=1)
         sweep(conn, after)                                             # the full round brings the rest
     assert sorted(_inbox(hid)) == ["education_done", "storage_full"]
+
+
+def _wait_inbox(hid, kind, seconds=5.0):
+    """The notification is stored on its own thread, a moment after the request: wait for it."""
+    import time
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if kind in _inbox(hid):
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def _wood_company(prefix, at):
+    """A company with one wood hex (so its storage gains something every hour)."""
+    from test_company import find, setup_hq
+    spot = find("wood", near=at)
+    hid, sid = setup_hq(prefix, at=(spot[0] + 0.01, spot[1]))
+    r = call("/api/v3/hex/build", sid, lat=spot[0], lng=spot[1], plat=spot[0], plng=spot[1], op="logging_camp", item="wood")
+    assert r["err"] == 0, r
+    return hid, sid
+
+
+def test_a_storage_that_fills_is_notified_from_that_very_request_and_once():
+    """owner 2026-11-16: ALL notifications the moment they are true. A collection that fills the storage sends the
+    notification itself; nothing waits for the sweeper's round."""
+    from test_company import age, put
+    hid, sid = _wood_company("nsw12", (45.47, 16.31))
+    cap = g.storage_capacity(1)
+    put(hid, "clay", cap * 0.5)
+    age(hid, 0.01)
+    call("/api/v3/state", sid)
+    assert _inbox(hid) == []                                          # half full: nothing
+    put(hid, "clay", cap * 0.80)                                      # over the warning level (75 %)
+    age(hid, 0.01)
+    call("/api/v3/state", sid)                                        # the request that collects
+    assert _wait_inbox(hid, "storage_high")
+    put(hid, "clay", cap)
+    age(hid, 0.01)
+    call("/api/v3/state", sid)
+    assert _wait_inbox(hid, "storage_full")
+    age(hid, 0.01)
+    call("/api/v3/state", sid)
+    _sweep()
+    assert sorted(_inbox(hid)) == ["storage_full", "storage_high"]    # each once: not again, and not by the round
+
+
+def test_a_storage_that_fills_while_nobody_plays_is_collected_and_notified_at_that_moment():
+    """Before, storage only changed when its owner made a request, so "storage full" never came while away. Now each
+    collection works out when the level will be reached, and the sweeper collects the company at that moment."""
+    from systems import notify
+    from test_company import age, put
+    hid, sid = _wood_company("nsw13", (45.49, 16.33))
+    cap = g.storage_capacity(1)
+    put(hid, "clay", cap * 0.70)
+    age(hid, 0.01)
+    call("/api/v3/state", sid)                                        # the owner's last request
+    now = econ.utcnow()
+    with main.get_db() as conn:
+        at, made = conn.execute("SELECT at, made FROM notif_storage_eta WHERE hid=?", (hid,)).fetchone()
+        assert at is not None and notify.ETA_MIN_S <= at - made <= notify.ETA_MAX_S + 1     # a moment ahead
+        assert notify.next_timed(conn, now) <= notify.EPOCH + datetime.timedelta(seconds=at + 1)   # the sweeper wakes for it
+        assert main.SYSTEM_HELPERS.storage_sweep(conn, now) == 0 or _inbox(hid) == []       # not due yet: nothing
+    assert _inbox(hid) == []
+    # ...time passes with nobody playing: the storage is now over its warning level
+    put(hid, "clay", cap * 0.80)
+    age(hid, 1)
+    with main.get_db() as conn:
+        conn.execute("UPDATE notif_storage_eta SET at=? WHERE hid=?", (notify.unix(now) - 1, hid))
+        conn.commit()
+        assert main.SYSTEM_HELPERS.storage_sweep(conn) >= 1           # the sweeper collects it, no request from the owner
+    assert _wait_inbox(hid, "storage_high")
+    with main.get_db() as conn:
+        at2 = conn.execute("SELECT at FROM notif_storage_eta WHERE hid=?", (hid,)).fetchone()[0]
+        assert at2 is not None and at2 > notify.unix(econ.utcnow())    # next look: when it will be full
+    # full: notified, and then there is nothing left to wait for
+    put(hid, "clay", cap)
+    age(hid, 1)
+    with main.get_db() as conn:
+        conn.execute("UPDATE notif_storage_eta SET at=? WHERE hid=?", (notify.unix(econ.utcnow()) - 1, hid))
+        conn.commit()
+        main.SYSTEM_HELPERS.storage_sweep(conn)
+        assert conn.execute("SELECT at FROM notif_storage_eta WHERE hid=?", (hid,)).fetchone()[0] is None
+    assert _wait_inbox(hid, "storage_full")
+
+
+def test_a_lease_that_enters_its_last_days_is_notified_at_that_moment():
+    from systems import notify
+    hid, sid, _ = new_player("nsw14")
+    call("/api/v3/state", sid)
+    now = econ.utcnow()
+    enters = now + datetime.timedelta(seconds=90)                     # 90 seconds from now it has 3 days left
+    with main.get_db() as conn:
+        conn.execute("INSERT INTO co_hexes(hid, lat, lng, op, item, quality, built_at, lease_until) VALUES(?,?,?,?,?,?,?,?)",
+                     (hid, 34.0, 34.0, "logging_camp", "wood", 80, now.isoformat(),
+                      (enters + datetime.timedelta(days=notify.LEASE_WARN_DAYS)).isoformat()))
+        conn.commit()
+        assert notify.next_timed(conn, now) <= enters + datetime.timedelta(seconds=1)    # the sweeper wakes for it
+        sweep = main.SYSTEM_HELPERS.game_sweep
+        sweep(conn, now, timed_only=True)
+        assert "lease_ending" not in _inbox(hid)                      # not yet
+        sweep(conn, enters + datetime.timedelta(seconds=1), timed_only=True)
+    assert _inbox(hid) == ["lease_ending"]

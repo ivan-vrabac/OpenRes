@@ -53,6 +53,7 @@ MAP_HEXES = 5000
 MAP_DOTS = 50000
 
 # what each operation needs to be built: its land code (0 = any land) and quality source
+COLLECTED_HOOKS: list = []    # fn(conn, hid, state row, now) after a collection changed storage (notify.py)
 PRODUCTION_HOOKS: list = []   # fn(conn, hid, state row, hours, efficiency): the plants (production.py)
 OP_LAND = {op: world.LAND_CODES.get(land, 0) for op, (_n, land, _i, _u) in g.OPERATIONS.items()}
 
@@ -549,6 +550,11 @@ def collect(conn, hid):
             hook(conn, hid, row, max(0.0, (now - plant_from).total_seconds() / 3600), eff)
         conn.execute("UPDATE co_state SET last_collect=? WHERE hid=?", (iso(now), hid))
         row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
+        for hook in COLLECTED_HOOKS:          # storage notifications the moment they are true (owner 2026-11-16)
+            try:
+                hook(conn, hid, row, now)
+            except Exception:
+                pass
     # leases that ran out (their output was counted above, up to the end of the lease)
     if conn.execute("DELETE FROM co_hexes WHERE hid=? AND op!='campus' AND lease_until<?", (hid, iso(now))).rowcount:
         free_supervisors(conn, hid)
