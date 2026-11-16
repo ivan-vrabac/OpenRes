@@ -169,3 +169,38 @@ def test_an_android_phone_that_can_take_it_gets_the_text_in_the_push(monkeypatch
     # the app is downgraded or signs in again without saying it: back to the plain wake-up
     client.post("/api/game/push/register", data={"sid": sid, "token": "new-app", "platform": "android"})
     assert poll()["androidText"] is False
+
+
+def test_a_training_that_ends_is_sent_the_moment_it_ends_without_the_rest():
+    """owner 2026-11-16: no waiting for the next round. The sweeper knows when the next training or Campus move
+    ends (next_timed) and then sends just those (timed_only); leases and storage keep their own round."""
+    from systems import notify
+    hid, sid, _ = new_player("nsw11")
+    call("/api/v3/state", sid)
+    now = econ.utcnow()
+    ends = now + datetime.timedelta(seconds=40)
+    with main.get_db() as conn:
+        conn.execute("DELETE FROM co_education")
+        conn.execute("DELETE FROM co_moves")
+        assert notify.next_timed(conn, now) is None                    # nothing under way
+        conn.execute("UPDATE co_state SET campus_level=1 WHERE hid=?", (hid,))
+        conn.execute("INSERT INTO co_education(hid, sup_id, to_step, finish_at) VALUES(?,?,?,?)",
+                     (hid, 1, 1, ends.isoformat()))
+        conn.execute("INSERT INTO co_education(hid, sup_id, to_step, finish_at) VALUES(?,?,?,?)",
+                     (hid, 2, 1, (now + datetime.timedelta(hours=3)).isoformat()))
+        moved = now - datetime.timedelta(hours=g.MOVE_HOURS) + datetime.timedelta(minutes=10)
+        conn.execute("INSERT INTO co_moves(hid, lat, lng, started_at) VALUES(?,?,?,?)", (hid, 33.1, 33.1, moved.isoformat()))
+        conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?) ON CONFLICT(hid, item) DO UPDATE SET qty=excluded.qty",
+                     (hid, "wood", g.storage_capacity(1)))             # storage full: not a timed thing
+        conn.commit()
+        assert abs((notify.next_timed(conn, now) - ends).total_seconds()) < 1      # the nearest end
+        sweep = main.SYSTEM_HELPERS.game_sweep
+        assert sweep(conn, now, timed_only=True) == 0 and _inbox(hid) == []       # not yet
+        after = ends + datetime.timedelta(seconds=1)
+        assert sweep(conn, after, timed_only=True) == 1
+        assert _inbox(hid) == ["education_done"]                       # only that one, storage was not looked at
+        assert sweep(conn, after, timed_only=True) == 0                # and only once
+        nxt = notify.next_timed(conn, after)                           # now the Campus move, in 10 minutes
+        assert abs((nxt - (moved + datetime.timedelta(hours=g.MOVE_HOURS))).total_seconds()) < 1
+        sweep(conn, after)                                             # the full round brings the rest
+    assert sorted(_inbox(hid)) == ["education_done", "storage_full"]

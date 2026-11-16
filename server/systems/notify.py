@@ -40,6 +40,7 @@ KINDS = {
 # How often the clock is checked for what is due (a training that ended, a lease about to end, ...). Owner
 # 2026-11-16: the notification must come as soon as it is true, not up to 5 minutes later (it was 300).
 SWEEP_S = 30
+TIMED_LOOK_S = 5      # the sweeper looks this often for the next training or Campus move that ends (see sweeper)
 LEASE_WARN_DAYS = 3
 ONCE_KEEP_DAYS = 30
 CHOICES = (1, 3, 5, 10, 20, 50, 0)
@@ -90,9 +91,28 @@ def init_schema(conn) -> None:
     conn.commit()
 
 
-def due(conn, now) -> list:
+def next_timed(conn, now):
+    """The next moment (after `now`) at which something with a known time ends: a supervisor's training, a Campus
+    move. None when nothing is under way. The sweeper sleeps until then (owner 2026-11-16: send it the moment it
+    is true, not at the next round of a fixed interval)."""
+    import gamedata as g
+    from . import company as co
+    times = []
+    row = conn.execute("SELECT MIN(finish_at) FROM co_education WHERE finish_at>?", (now.isoformat(),)).fetchone()
+    if row and row[0]:
+        times.append(co.parse(row[0]))
+    for r in conn.execute("SELECT started_at FROM co_moves"):
+        arrives = co.parse(r["started_at"]) + datetime.timedelta(hours=g.MOVE_HOURS)
+        if arrives > now:
+            times.append(arrives)
+    return min(times) if times else None
+
+
+def due(conn, now, timed_only: bool = False) -> list:
     """What the clock brought since the last sweep: (key, hid, kind, title, body). Only things of the
-    last day count, so a server that was down doesn't send a backlog."""
+    last day count, so a server that was down doesn't send a backlog.
+    timed_only: just the things that end at a known moment (training, Campus move), which the sweeper sends the
+    moment they end; the rest (leases, storage) is looked at every SWEEP_S seconds."""
     import gamedata as g
     from . import company as co
     nowi, day_ago = now.isoformat(), (now - datetime.timedelta(days=1)).isoformat()
@@ -102,16 +122,18 @@ def due(conn, now) -> list:
         name = g.EDUCATION.get(r["to_step"], ("education",))[0]
         out.append((f"edu:{r['id']}", r["hid"], "education_done", "notifSupervisorTrainedTitle",
                     "notifSupervisorTrainedBody", {"education_id": r["to_step"]}))
-    soon = (now + datetime.timedelta(days=LEASE_WARN_DAYS)).isoformat()
-    for hid, n in conn.execute("SELECT hid, COUNT(*) FROM co_hexes WHERE op!='campus' AND lease_until>? AND lease_until<=? "
-                               "GROUP BY hid", (nowi, soon)):
-        out.append((f"lease:{hid}:{today}", hid, "lease_ending", "notifLeasesEndingTitle",
-                    "notifLeasesEndingBody", {"count": n}))
     for r in conn.execute("SELECT hid, started_at FROM co_moves"):
         arrived = co.parse(r["started_at"]) + datetime.timedelta(hours=g.MOVE_HOURS)
         if now - datetime.timedelta(days=1) < arrived <= now:
             out.append((f"move:{r['hid']}:{r['started_at']}", r["hid"], "campus_arrived", "notifCampusMovedTitle",
                         "notifCampusMovedBody", {}))
+    if timed_only:
+        return out
+    soon = (now + datetime.timedelta(days=LEASE_WARN_DAYS)).isoformat()
+    for hid, n in conn.execute("SELECT hid, COUNT(*) FROM co_hexes WHERE op!='campus' AND lease_until>? AND lease_until<=? "
+                               "GROUP BY hid", (nowi, soon)):
+        out.append((f"lease:{hid}:{today}", hid, "lease_ending", "notifLeasesEndingTitle",
+                    "notifLeasesEndingBody", {"count": n}))
     levels = dict(conn.execute("SELECT hid, storage_level FROM co_state"))
     high = dict(conn.execute("SELECT hid, threshold FROM notif_kinds WHERE kind='storage_high' AND threshold IS NOT NULL"))
     for hid, used in conn.execute("SELECT hid, SUM(CASE item WHEN 'electricity' THEN qty / 1000.0 WHEN 'ta180m' THEN 0 "
@@ -220,17 +242,19 @@ def install(api) -> None:
 
     h.notify = notify
 
-    def game_sweep(conn, now=None) -> int:
+    def game_sweep(conn, now=None, timed_only: bool = False) -> int:
         """Send what the clock brought (each once). Returns how many were new."""
         now = now or econ.utcnow()
         sent = 0
-        for key, hid, kind, tkey, bkey, params in due(conn, now):
+        for key, hid, kind, tkey, bkey, params in due(conn, now, timed_only):
             with econ.tx(conn):
                 if conn.execute("INSERT OR IGNORE INTO notif_once(key, ts) VALUES(?,?)", (key, now.isoformat())).rowcount != 1:
                     continue
             lang = notify_text.lang_of(conn, hid)
             notify(hid, kind, notify_text.render(lang, tkey), notify_text.render(lang, bkey, **params), tag=kind, conn=conn)
             sent += 1
+        if timed_only:
+            return sent
         with econ.tx(conn):
             conn.execute("DELETE FROM notif_once WHERE ts < ?",
                          ((now - datetime.timedelta(days=ONCE_KEEP_DAYS)).isoformat(),))
@@ -239,21 +263,40 @@ def install(api) -> None:
     h.game_sweep = game_sweep
 
     def sweeper() -> None:
+        """Owner 2026-11-16: a notification goes out the moment it is true, one at a time, not all together at the
+        next round. The sweeper sleeps until the next training or Campus move ends (it looks again every
+        TIMED_LOOK_S seconds, since a new, shorter one may have started) and sends just that. Leases and storage
+        have no exact moment: they are looked at every SWEEP_S seconds, as before; the quests every 5 minutes."""
         turn = 0
+        full_at = time.monotonic() + SWEEP_S
         while True:
-            time.sleep(SWEEP_S)
-            turn += 1
+            wait = min(TIMED_LOOK_S, max(0.0, full_at - time.monotonic()))
             try:
                 with h.get_db() as conn:
-                    game_sweep(conn)
+                    nxt = next_timed(conn, econ.utcnow())
+                if nxt is not None:
+                    wait = min(wait, max(0.0, (nxt - econ.utcnow()).total_seconds()) + 0.2)
             except Exception:
                 pass
+            time.sleep(max(0.2, wait))
+            full = time.monotonic() >= full_at
+            try:
+                with h.get_db() as conn:
+                    sent = game_sweep(conn, timed_only=not full)
+            except Exception:
+                sent = 0
+            if not full and not sent:
+                continue
             try:                                   # after the sweep above: it tells the owner about the arrival
                 from . import company
                 with h.get_db() as conn:
                     company.finish_due_moves(conn)
             except Exception:
                 pass
+            if not full:
+                continue
+            full_at = time.monotonic() + SWEEP_S
+            turn += 1
             if turn % 10:
                 continue                           # the quests are dealt every 5 minutes, as before
             try:
