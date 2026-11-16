@@ -385,7 +385,7 @@ class _FactoryScreenState extends State<FactoryScreen> {
 /// IDLE: switched off (owner 2026-10-31: these words instead of off/waiting/running).
 enum _Status {
   active(Colors.greenAccent),
-  standby(Colors.orangeAccent),
+  standby(Colors.redAccent),             // owner 2026-11-16: red, so it reads apart from the orange percentage
   // owner 2026-11-16: switched on and working, but below its rate because an input (or electricity, or room) is
   // short. Its badge shows how much of its rate it really runs at: 0 % to 99 %, whole numbers.
   partial(Colors.orange),
