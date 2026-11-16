@@ -59,7 +59,7 @@ Les crédits, matières premières, produits, hexagones, votre Campus, usines, T
 
 ## 6. Achat du jeu
 
-OpenRes est vendu sur Google Play. Google traite l'achat et le paiement ; nous ne voyons jamais vos informations de paiement.
+OpenRes est vendu sur Google Play pour Android et sur l’App Store pour iPhone. Google ou Apple gère l’achat et le paiement, et nous ne voyons jamais vos données de paiement.
 
 Vous achetez l'autorisation d'installer et de jouer décrite à la section 1. Vous n'achetez aucun objet, résultat ou progression dans le jeu, ensemble fixe de fonctionnalités, ni la promesse que le jeu ou son monde restera disponible pendant une durée donnée.
 
@@ -67,7 +67,7 @@ Le jeu est un contenu numérique fourni dès son téléchargement. Lorsque la lo
 
 Notre politique est de ne procéder à aucun remboursement dans la mesure permise par la loi. Nous n'offrons nous-mêmes ni remboursement ni indemnité, notamment si vous cessez de jouer, supprimez votre compte, êtes suspendu ou banni pour non-respect des présentes conditions, ou si le jeu, son équilibre ou son univers est modifié ou réinitialisé.
 
-Lorsque le remboursement ne peut être exclu, seules les règles de remboursement de Google Play applicables à votre achat s'appliquent, dans leurs délais, et le remboursement passe par Google Play. Nous refusons les demandes qui nous parviennent après l'expiration de la période de remboursement propre à Google Play.
+Lorsqu’un remboursement ne peut pas être exclu, seules s’appliquent les règles de remboursement du magasin où vous avez acheté le jeu (Google Play ou l’Apple App Store) applicables à votre achat, dans les délais fixés par ce magasin ; le remboursement est effectué par ce magasin. Nous refusons les demandes qui nous parviennent après l’expiration de la période de remboursement propre à ce magasin.
 
 Cela ne limite pas les droits impératifs des consommateurs que la loi interdit d'exclure.
 

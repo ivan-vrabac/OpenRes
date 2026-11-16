@@ -59,7 +59,7 @@ Credits, grondstoffen, producten, zeshoeken, uw Campus, fabrieken, Tantalum-180m
 
 ## 6. Het spel kopen
 
-OpenRes wordt verkocht via Google Play. Google handelt de aankoop en betaling af; wij zien uw betaalgegevens nooit.
+OpenRes wordt op Android verkocht via Google Play en op iPhone via de App Store. Google of Apple verwerkt de aankoop en betaling; wij zien uw betaalgegevens nooit.
 
 Wat u koopt, is toestemming om het in artikel 1 beschreven spel te installeren en te spelen. U koopt geen spelvoorwerpen, resultaten of voortgang, vast functiepakket of toezegging dat het spel of de wereld gedurende een bepaalde tijd blijft bestaan.
 
@@ -67,7 +67,7 @@ Het spel is digitale inhoud die onmiddellijk bij het downloaden wordt geleverd. 
 
 Ons beleid is geen terugbetalingen, voor zover wettelijk toegestaan. Wij bieden zelf geen terugbetaling of vergoeding, met name niet als u stopt met spelen, uw account verwijdert, wordt geschorst of verbannen wegens schending van deze voorwaarden of als het spel, de balans of de wereld wordt veranderd of gereset.
 
-Waar terugbetaling niet mag worden uitgesloten, gelden uitsluitend de terugbetalingsregels van Google Play die op uw aankoop van toepassing zijn, binnen de daar gestelde termijnen, en verloopt de terugbetaling via Google Play. Wij wijzen aanvragen af die ons bereiken nadat de eigen terugbetalingstermijn van Google Play is afgelopen.
+Wanneer een terugbetaling niet kan worden uitgesloten, gelden uitsluitend de terugbetalingsregels van de winkel waar u het spel hebt gekocht (Google Play of Apple App Store) die op uw aankoop van toepassing zijn, binnen de door die winkel vastgestelde termijnen; de terugbetaling verloopt via die winkel. We weigeren verzoeken die ons bereiken nadat de eigen terugbetalingstermijn van die winkel is verstreken.
 
 Dit beperkt geen dwingende consumentenrechten die wettelijk niet mogen worden uitgesloten.
 

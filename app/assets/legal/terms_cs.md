@@ -59,7 +59,7 @@ Kredity, suroviny, výrobky, šestiúhelníky, Campus, výrobní závody, Tantal
 
 ## 6. Nákup hry
 
-OpenRes se prodává prostřednictvím Google Play. Google zpracovává nákup a platbu; vaše platební údaje nikdy nevidíme.
+Hra OpenRes se prodává prostřednictvím Google Play v systému Android a prostřednictvím App Store na iPhonu. Nákup a platbu zajišťuje Google nebo Apple a my nikdy nevidíme vaše platební údaje.
 
 Kupujete pouze povolení nainstalovat a hrát hru uvedené v oddílu 1. Nekupujete žádné předměty, výsledky ani postup ve hře, neměnnou sadu funkcí ani příslib provozu hry nebo jejího světa po určitou dobu.
 
@@ -67,7 +67,7 @@ Hra je digitální obsah dodávaný okamžitě po stažení. Pokud to zákon umo
 
 Naší zásadou je neposkytovat vrácení peněz, kde to zákon umožňuje. Sami neposkytujeme žádné vrácení peněz ani náhrady, zejména pokud přestanete hrát, smažete účet, budete pozastaveni či zablokováni za porušení podmínek nebo pokud se hra, její vyvážení či svět změní nebo resetují.
 
-Kde vrácení peněz nelze vyloučit, platí výhradně pravidla Google Play vztahující se na váš nákup ve stanovených lhůtách a peníze se vracejí přes Google Play. Žádosti, které nám dorazí po skončení lhůty Google Play pro vrácení peněz, odmítáme.
+Pokud nelze vrácení peněz vyloučit, platí pouze pravidla pro vrácení peněz obchodu, ve kterém jste hru koupili (Google Play nebo Apple App Store), a to v jím stanovených lhůtách; vrácení peněz provádí tento obchod. Odmítáme žádosti, které nám dorazí až po uplynutí lhůty pro vrácení peněz stanovené daným obchodem.
 
 Tím nejsou omezena žádná neodňatelná práva spotřebitelů vyplývající z kogentních právních předpisů.
 

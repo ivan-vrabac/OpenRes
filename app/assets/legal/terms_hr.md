@@ -59,7 +59,7 @@ Krediti, sirovine, proizvodi, heksagoni, vaš kampus, proizvodni pogoni, Tantalu
 
 ## 6. Kupnja igre
 
-OpenRes se prodaje putem Google Playa. Google obrađuje kupnju i plaćanje, a mi nikada ne vidimo vaše podatke o plaćanju.
+OpenRes se prodaje putem Google Playa na Androidu i putem App Storea na iPhoneu. Kupnju i plaćanje obrađuje Google ili Apple, a mi nikada ne vidimo vaše podatke o plaćanju.
 
 Kupnjom dobivate dopuštenje za instaliranje i igranje igre opisano u odjeljku 1. Ne kupujete nijedan predmet u igri, rezultat ili napredak, nepromjenjiv skup značajki niti obećanje da će igra ili njezin svijet raditi tijekom određenog razdoblja.
 
@@ -67,7 +67,7 @@ Igra je digitalni sadržaj koji se isporučuje čim ga preuzmete. Gdje zakon to 
 
 Naša su pravila da ne odobravamo povrat novca gdje god je to zakonom dopušteno. Ne pružamo vlastite povrate novca niti naknade, osobito ako prestanete igrati, izbrišete račun, budete suspendirani ili trajno isključeni zbog kršenja ovih uvjeta ili ako se igra, njezina ravnoteža ili svijet promijeni ili poništi.
 
-Gdje se povrat novca ne može isključiti, vrijede samo pravila povrata novca Google Playa primjenjiva na vašu kupnju, unutar rokova koje ona propisuju, a povrat se obavlja putem Google Playa. Odbijamo zahtjeve koji nam stignu nakon isteka roka za povrat novca koji propisuje Google Play.
+Kada povrat novca nije moguće isključiti, primjenjuju se samo pravila povrata novca trgovine u kojoj ste kupili igru (Google Play ili Apple App Store) koja vrijede za vašu kupnju, unutar rokova koje je ta trgovina odredila; povrat novca obavlja se putem te trgovine. Odbijamo zahtjeve koji nam stignu nakon isteka vlastitog roka za povrat novca te trgovine.
 
 To ne ograničava prava koja vam daju obvezne odredbe zakona o zaštiti potrošača i koja se ne mogu isključiti.
 

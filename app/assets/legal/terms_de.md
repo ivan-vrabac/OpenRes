@@ -59,7 +59,7 @@ Credits, Rohstoffe, Produkte, Hexfelder, Ihr Campus, Produktionsanlagen, Tantalu
 
 ## 6. Kauf des Spiels
 
-OpenRes wird über Google Play verkauft. Google wickelt Kauf und Zahlung ab; wir sehen Ihre Zahlungsdaten niemals.
+OpenRes wird auf Android über Google Play und auf dem iPhone über den App Store verkauft. Google oder Apple wickelt den Kauf und die Zahlung ab; Ihre Zahlungsdaten sehen wir niemals.
 
 Sie erwerben die in Abschnitt 1 beschriebene Erlaubnis, das Spiel zu installieren und zu spielen. Sie kaufen weder Gegenstände, Ergebnisse oder Fortschritte im Spiel noch einen feststehenden Funktionsumfang oder die Zusage, dass Spiel oder Spielwelt für eine bestimmte Zeit bestehen bleiben.
 
@@ -67,7 +67,7 @@ Das Spiel ist digitaler Inhalt, der unmittelbar beim Herunterladen bereitgestell
 
 Unsere Richtlinie lautet: keine Erstattungen, soweit gesetzlich zulässig. Wir gewähren selbst keine Rückerstattungen oder Entschädigungen, insbesondere nicht, wenn Sie das Spielen beenden, Ihr Konto löschen, wegen eines Verstoßes gegen diese Bedingungen gesperrt oder ausgeschlossen werden oder das Spiel, seine Balance oder seine Welt geändert oder zurückgesetzt wird.
 
-Wo Erstattungen nicht ausgeschlossen werden dürfen, gelten ausschließlich die für Ihren Kauf einschlägigen Erstattungsregeln von Google Play innerhalb der dort vorgesehenen Fristen; die Erstattung erfolgt über Google Play. Anträge, die uns nach Ablauf der Erstattungsfrist von Google Play erreichen, lehnen wir ab.
+Wenn eine Rückerstattung nicht ausgeschlossen werden kann, gelten ausschließlich die für Ihren Kauf maßgeblichen Erstattungsregeln des Stores, in dem Sie das Spiel gekauft haben (Google Play oder Apple App Store), innerhalb der von diesem Store festgelegten Fristen; die Rückerstattung erfolgt über diesen Store. Wir lehnen Anfragen ab, die uns erst nach Ablauf der eigenen Erstattungsfrist dieses Stores erreichen.
 
 Unabdingbare Verbraucherrechte, die gesetzlich nicht ausgeschlossen werden dürfen, bleiben davon unberührt.
 

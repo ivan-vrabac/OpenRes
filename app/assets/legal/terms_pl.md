@@ -59,7 +59,7 @@ Kredyty, surowce, produkty, heksy, Campus, fabryki, Tantalum-180m i wszystkie in
 
 ## 6. Zakup gry
 
-OpenRes jest sprzedawany za pośrednictwem Google Play. Google obsługuje zakup i płatność; nigdy nie widzimy Twoich danych płatniczych.
+OpenRes jest sprzedawany przez Google Play na Androidzie oraz przez App Store na iPhonie. Google lub Apple obsługuje zakup i płatność, a my nigdy nie widzimy Twoich danych płatniczych.
 
 Kupujesz zezwolenie na instalowanie i używanie gry opisane w punkcie 1. Nie kupujesz przedmiotów, wyników ani postępów, stałego zestawu funkcji ani obietnicy, że gra lub jej świat będzie działać przez określony czas.
 
@@ -67,7 +67,7 @@ Gra jest treścią cyfrową dostarczaną od razu po pobraniu. Tam, gdzie prawo n
 
 Nasza polityka to brak zwrotów pieniędzy w zakresie dozwolonym przez prawo. Nie zapewniamy własnych zwrotów ani odszkodowań, w szczególności jeśli przestaniesz grać, usuniesz konto, zostaniesz zawieszony lub zbanowany za naruszenie warunków albo gra, jej balans lub świat zostaną zmienione lub zresetowane.
 
-Gdy zwrotu nie można wyłączyć, obowiązują wyłącznie zasady zwrotów Google Play dotyczące Twojego zakupu i określone w nich terminy, a zwrot odbywa się za pośrednictwem Google Play. Odrzucamy zgłoszenia, które dotrą do nas po upływie okresu zwrotu Google Play.
+Jeśli nie można wyłączyć prawa do zwrotu, zastosowanie mają wyłącznie zasady zwrotów sklepu, w którym kupiono grę (Google Play lub Apple App Store), właściwe dla danego zakupu i obowiązujące w terminach określonych przez ten sklep; zwrot jest realizowany za pośrednictwem tego sklepu. Odrzucamy wnioski, które dotrą do nas po upływie własnego terminu zwrotu obowiązującego w danym sklepie.
 
 Nie ogranicza to praw konsumenta wynikających z bezwzględnie obowiązujących przepisów.
 

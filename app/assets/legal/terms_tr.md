@@ -59,7 +59,7 @@ Krediler, ham maddeler, ürünler, altıgenler, Campus'unuz, fabrikalar, Tantalu
 
 ## 6. Oyunun satın alınması
 
-OpenRes, Google Play üzerinden satılır. Satın alma ve ödemeyi Google yönetir; ödeme bilgilerinizi asla görmeyiz.
+OpenRes, Android’de Google Play üzerinden ve iPhone’da App Store üzerinden satılır. Satın alma ve ödeme işlemlerini Google veya Apple yürütür; ödeme bilgilerinizi hiçbir zaman görmeyiz.
 
 Satın aldığınız şey, 1. bölümde açıklanan oyunu yükleme ve oynama iznidir. Oyun içi öğeler, sonuçlar veya ilerleme, sabit bir özellik seti ya da oyunun veya dünyasının belirli bir süre çalışacağına dair söz satın almazsınız.
 
@@ -67,7 +67,7 @@ Oyun, indirdiğiniz anda sağlanan dijital içeriktir. Yasaların izin verdiği 
 
 Yasaların izin verdiği ölçüde politikamız para iadesi yapılmamasıdır. Özellikle oynamayı bırakmanız, hesabınızı silmeniz, koşulları ihlal nedeniyle askıya alınmanız veya yasaklanmanız ya da oyunun, dengesinin veya dünyasının değiştirilmesi veya sıfırlanması durumunda kendi adımıza iade veya tazminat sağlamayız.
 
-İadenin hukuken engellenemediği durumlarda yalnızca satın almanıza uygulanan Google Play iade kuralları, bu kurallardaki süreler dahilinde geçerlidir ve iade Google Play üzerinden yapılır. Google Play'in iade süresi bittikten sonra bize gelen talepleri reddederiz.
+Para iadesinin hariç tutulamadığı durumlarda, yalnızca oyunu satın aldığınız mağazanın (Google Play veya Apple App Store) satın alımınıza uygulanan iade kuralları, o mağazanın belirlediği süreler içinde geçerlidir; iade o mağaza üzerinden yapılır. Mağazanın kendi iade süresi sona erdikten sonra bize ulaşan talepleri reddederiz.
 
 Bu hüküm, zorunlu tüketici mevzuatının sağladığı ve kaldırılamayan hakları sınırlamaz.
 
