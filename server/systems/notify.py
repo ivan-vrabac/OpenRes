@@ -129,6 +129,22 @@ EPOCH = datetime.datetime(1970, 1, 1)
 ETA_MIN_S = 20          # a storage is not looked at again sooner than this
 ETA_MAX_S = 900         # nor later than this while it is filling: what plants make can change as inputs run out
 ETA_FRESH_S = 60        # a request of the company itself works the moment out again at most this often
+LOOK_COLLECT_MAX_S = 6 * 3600   # a look that only calculates still does a real collection when the last one is older
+# how late a storage may be looked at again, by how long its owner has not played (a look costs the database a write;
+# owner 2026-11-17: an active player 15 minutes as before, then 1 hour, then 6 hours)
+CAPS_BY_IDLE = ((86400, ETA_MAX_S), (7 * 86400, 3600), (None, 6 * 3600))
+STATS = {"looked": 0, "collected": 0, "secs": 0.0, "since": 0.0}
+
+
+def eta_cap(played_at, now) -> float:
+    """Seconds the next look of a storage may be away, from when its owner last played (played_at, ISO text or None)."""
+    from . import company as co
+    seen = co.parse(played_at)
+    idle = (now - seen).total_seconds() if seen else 0.0       # unknown counts as active: never later than before
+    for limit, cap in CAPS_BY_IDLE:
+        if limit is None or idle < limit:
+            return cap
+    return ETA_MAX_S
 
 
 def unix(now) -> float:
@@ -179,9 +195,38 @@ def storage_eta(conn, hid, row, now, used, cap, pct, force: bool = False) -> Non
     if left:
         net = storage_net_per_hour(conn, hid, row)
         if net > 1e-9:
-            at = ts + max(ETA_MIN_S, min(min(left) / net * 3600 + 1, ETA_MAX_S))
+            at = ts + max(ETA_MIN_S, min(min(left) / net * 3600 + 1, eta_cap(row["played_at"], now)))
     conn.execute("INSERT INTO notif_storage_eta(hid, at, made) VALUES(?,?,?) ON CONFLICT(hid) DO UPDATE SET "
                  "at=excluded.at, made=excluded.made", (hid, at, ts))
+
+
+def storage_look(conn, hid, now) -> bool:
+    """The cheap look at a storage that is due: works out from what the company gains per hour where its storage
+    stands now and when it reaches its level, WITHOUT collecting (no write to the stock). True: a real collection is
+    needed (the level is reached, nothing is gained, or the last collection is too old). False: the next look is set."""
+    from . import company as co
+    row = co.state_row(conn, hid)
+    last = co.parse(row["last_collect"]) if row else None
+    if last is None or (now - last).total_seconds() > LOOK_COLLECT_MAX_S:
+        return True
+    used, cap, pct = storage_level(conn, hid, row["storage_level"])
+    net = storage_net_per_hour(conn, hid, row)
+    if net <= 1e-9:
+        return True                                    # the collection also ends this company's look (no next moment)
+    used += net * (now - last).total_seconds() / 3600
+    today = now.strftime("%Y-%m-%d")
+    pending = []
+    for kind, x in (("high", cap * pct / 100), ("full", cap - 0.5)):
+        if x > used:
+            pending.append(x)
+        elif not conn.execute("SELECT 1 FROM notif_once WHERE key=?", (f"{kind}:{hid}:{today}",)).fetchone():
+            return True                                # a level is reached and not yet told today: collect, the notification goes
+    if not pending:
+        return True                                    # both reached and told: the collection ends this company's look
+    secs = (min(pending) - used) / net * 3600 + 1
+    at = unix(now) + max(ETA_MIN_S, min(secs, eta_cap(row["played_at"], now)))
+    conn.execute("UPDATE notif_storage_eta SET at=?, made=? WHERE hid=?", (at, unix(now), hid))
+    return False
 
 
 def due(conn, now, timed_only: bool = False) -> list:
@@ -374,11 +419,21 @@ def install(api) -> None:
             conn.execute("INSERT OR IGNORE INTO notif_storage_eta(hid, at, made) SELECT hid, ?, ? FROM co_state", (ts, ts))
         hids = [r[0] for r in conn.execute("SELECT hid FROM notif_storage_eta WHERE at IS NOT NULL AND at<=? "
                                            "ORDER BY at LIMIT 200", (ts,))]
+        t0 = time.monotonic()
         for hid in hids:
+            STATS["looked"] += 1
+            try:
+                with econ.tx(conn):
+                    cheap = not storage_look(conn, hid, econ.utcnow())
+            except Exception:
+                cheap = False
+            if cheap:
+                continue                                       # next look set, nothing collected
+            STATS["collected"] += 1
             forced.on = True
             try:
                 with econ.tx(conn):
-                    _company.collect(conn, hid)
+                    _company.collect(conn, hid, played=False)
             except Exception:
                 with econ.tx(conn):
                     conn.execute("UPDATE notif_storage_eta SET at=NULL WHERE hid=?", (hid,))
@@ -388,6 +443,7 @@ def install(api) -> None:
             with econ.tx(conn):
                 conn.execute("UPDATE notif_storage_eta SET at=? WHERE hid=? AND at IS NOT NULL AND at<=?",
                              (ts + ETA_MIN_S, hid, ts))
+        STATS["secs"] += time.monotonic() - t0
         return len(hids)
 
     h.storage_sweep = storage_sweep
@@ -417,6 +473,11 @@ def install(api) -> None:
                     storage_sweep(conn)            # storages that are due: collected, and notified if reached
             except Exception:
                 pass
+            if time.monotonic() - STATS["since"] >= 3600:      # once an hour: what the storage looks cost (to see when to scale)
+                if STATS["since"]:
+                    print(f"storage looks in the last hour: {STATS['looked']} looked at, {STATS['collected']} collected, "
+                          f"{STATS['secs']:.1f} s in the database", flush=True)
+                STATS.update(looked=0, collected=0, secs=0.0, since=time.monotonic())
             try:
                 with h.get_db() as conn:
                     sent = game_sweep(conn, timed_only=not full)

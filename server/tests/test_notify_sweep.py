@@ -308,3 +308,48 @@ def test_a_lease_that_enters_its_last_days_is_notified_at_that_moment():
         assert "lease_ending" not in _inbox(hid)                      # not yet
         sweep(conn, enters + datetime.timedelta(seconds=1), timed_only=True)
     assert _inbox(hid) == ["lease_ending"]
+
+
+def test_the_cap_of_a_look_grows_with_the_time_the_owner_did_not_play():
+    from systems import notify
+    now = econ.utcnow()
+    ago = lambda s: (now - datetime.timedelta(seconds=s)).isoformat()
+    assert notify.eta_cap(None, now) == notify.ETA_MAX_S                      # unknown counts as active
+    assert notify.eta_cap(ago(3600), now) == notify.ETA_MAX_S                 # played an hour ago
+    assert notify.eta_cap(ago(3 * 86400), now) == 3600                        # 3 days
+    assert notify.eta_cap(ago(30 * 86400), now) == 6 * 3600                   # 30 days
+
+
+def test_a_look_does_not_collect_and_only_the_owners_own_request_sets_played_at():
+    from systems import notify
+    from systems import company as co
+    from test_company import age, put
+    hid, sid = _wood_company("nsw20", (45.50, 16.34))
+    cap = g.storage_capacity(1)
+    put(hid, "clay", cap * 0.10)                                              # far from any level
+    age(hid, 0.01)
+    call("/api/v3/state", sid)                                                # the owner's own request
+    with main.get_db() as conn:
+        played = conn.execute("SELECT played_at FROM co_state WHERE hid=?", (hid,)).fetchone()[0]
+        assert played is not None
+        conn.execute("UPDATE co_state SET played_at=? WHERE hid=?", ("2026-01-01T00:00:00", hid))
+        conn.execute("UPDATE notif_storage_eta SET at=? WHERE hid=?", (notify.unix(econ.utcnow()) - 1, hid))
+        conn.commit()
+        last = conn.execute("SELECT last_collect FROM co_state WHERE hid=?", (hid,)).fetchone()[0]
+        stock = conn.execute("SELECT SUM(qty) FROM co_stock WHERE hid=?", (hid,)).fetchone()[0]
+        assert main.SYSTEM_HELPERS.storage_sweep(conn) >= 1                   # due: looked at
+        # the cheap look changed nothing in the stock or the last collection, and set a later moment
+        assert conn.execute("SELECT last_collect FROM co_state WHERE hid=?", (hid,)).fetchone()[0] == last
+        assert conn.execute("SELECT SUM(qty) FROM co_stock WHERE hid=?", (hid,)).fetchone()[0] == stock
+        at = conn.execute("SELECT at FROM notif_storage_eta WHERE hid=?", (hid,)).fetchone()[0]
+        assert at > notify.unix(econ.utcnow())
+        assert conn.execute("SELECT played_at FROM co_state WHERE hid=?", (hid,)).fetchone()[0] == "2026-01-01T00:00:00"
+        # a collection by the sweeper or a trade (played=False) leaves played_at alone, the owner's own one sets it
+        age(hid, 1)
+        with econ.tx(conn):
+            co.collect(conn, hid, played=False)
+        assert conn.execute("SELECT played_at FROM co_state WHERE hid=?", (hid,)).fetchone()[0] == "2026-01-01T00:00:00"
+        age(hid, 1)
+    call("/api/v3/state", sid)
+    with main.get_db() as conn:
+        assert conn.execute("SELECT played_at FROM co_state WHERE hid=?", (hid,)).fetchone()[0] > "2026-11"

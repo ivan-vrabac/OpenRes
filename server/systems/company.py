@@ -236,6 +236,9 @@ def migrate(conn) -> None:
         conn.execute("ALTER TABLE co_state ADD COLUMN streak_best INTEGER NOT NULL DEFAULT 0")
     if "campus_cc" not in cols:                  # the country the Campus stands in (owner 2026-11-06)
         conn.execute("ALTER TABLE co_state ADD COLUMN campus_cc TEXT")
+    if "played_at" not in cols:                  # the player's own last request (collect), for how often notify.py looks
+        conn.execute("ALTER TABLE co_state ADD COLUMN played_at TEXT")
+        conn.execute("UPDATE co_state SET played_at=COALESCE(visit_at, last_visit)")   # a start, the next request corrects it
     if "tutorial_seen" not in cols:              # the guided tutorial: 0 new, 1 halfway, 2 finished (owner 2026-11-14)
         conn.execute("ALTER TABLE co_state ADD COLUMN tutorial_seen INTEGER NOT NULL DEFAULT 0")
         conn.execute("ALTER TABLE co_state ADD COLUMN tutorial_at TEXT")   # the card the player is on
@@ -508,8 +511,12 @@ def supplies_view(conn, hid, campus_level, now) -> dict:
             "needs": needs}
 
 
-def collect(conn, hid):
-    """Add what the hexes made since the last collection; hand expired hexes back."""
+PLAYED_GUARD_S = 600     # played_at is written at most this often (it rides on the write collect() does anyway)
+
+
+def collect(conn, hid, played: bool = True):
+    """Add what the hexes made since the last collection; hand expired hexes back.
+    played: the player's own request (it sets played_at); the notification sweeper and other players' trades pass False."""
     row = state_row(conn, hid)
     now = utcnow()
     last = parse(row["last_collect"]) or now
@@ -548,9 +555,13 @@ def collect(conn, hid):
         plant_from = last if not move else (max(last, moved_at) if moved_at else now)
         for hook in PRODUCTION_HOOKS:
             hook(conn, hid, row, max(0.0, (now - plant_from).total_seconds() / 3600), eff)
-        conn.execute("UPDATE co_state SET last_collect=? WHERE hid=?", (iso(now), hid))
+        seen = parse(row["played_at"])
+        if played and (seen is None or (now - seen).total_seconds() >= PLAYED_GUARD_S):
+            conn.execute("UPDATE co_state SET last_collect=?, played_at=? WHERE hid=?", (iso(now), iso(now), hid))
+        else:
+            conn.execute("UPDATE co_state SET last_collect=? WHERE hid=?", (iso(now), hid))
         row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
-        for hook in COLLECTED_HOOKS:          # storage notifications the moment they are true (owner 2026-11-16)
+        for hook in COLLECTED_HOOKS:         # storage notifications the moment they are true (owner 2026-11-16)
             try:
                 hook(conn, hid, row, now)
             except Exception:

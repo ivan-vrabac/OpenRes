@@ -226,7 +226,7 @@ def install(api) -> None:
         if value + tax > o["escrow"] + 1e-6:      # rounding guard: never pay out more than held
             tax = max(0, round(o["escrow"]) - value)
         sales_tax = round(value * tax_rate(conn, o["item"]))
-        co.collect(conn, seller_hid)
+        co.collect(conn, seller_hid, played=False)          # the seller did not play: a buyer's trade collects them
         take(conn, seller_hid, o["item"], qty)
         econ.credit(conn, seller_hid, value - sales_tax, "market_sell", o["id"])
         put(conn, o["hid"], o["item"], qty)
