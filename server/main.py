@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+
 import auth
 import re
 import json, datetime, os, zlib, sqlite3, hashlib, uuid, base64, math, struct, threading
@@ -347,15 +348,33 @@ HQ_BOOST_FACTORS[1] = 1.9
 
 class _Connection(sqlite3.Connection):
     """`with get_db() as conn` also closes it (sqlite3 only commits): a connection left open until
-    the garbage collector comes keeps its locks (owner 2026-11-01: logins failed on "database is locked")."""
+    the garbage collector comes keeps its locks (owner 2026-11-01: logins failed on "database is locked").
+    A POOLED connection (see get_db) is not closed but let go: nothing may stay open on it."""
+
+    _pooled = False
+    _in_use = False
 
     def __exit__(self, *exc):
         out = super().__exit__(*exc)
         self.close()
         return out
 
+    def close(self):
+        if self._pooled:
+            if self.in_transaction:
+                self.rollback()
+            self._in_use = False
+            return
+        super().close()
 
-def get_db() -> sqlite3.Connection:
+
+# 0 when the checkpoint job below runs (leader process); a process without background jobs (tests, tools) keeps SQLite's own
+WAL_AUTOCHECKPOINT = int(os.environ.get("WAL_AUTOCHECKPOINT", "0" if os.environ.get("WORLD_EVENTS_THREAD", "1") == "1" else "1000"))
+POOL = os.environ.get("DB_POOL", "1") == "1"
+_pool = threading.local()
+
+
+def _open_db(pooled: bool) -> sqlite3.Connection:
     # Requests run concurrently in threads and processes; wait for a busy writer instead of failing fast.
     conn = sqlite3.connect(DB_PATH, timeout=30, factory=_Connection)
     conn.row_factory = sqlite3.Row
@@ -365,7 +384,34 @@ def get_db() -> sqlite3.Connection:
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("PRAGMA mmap_size=1073741824")
     conn.execute("PRAGMA temp_store=MEMORY")
+    conn.execute(f"PRAGMA wal_autocheckpoint={WAL_AUTOCHECKPOINT}")
+    conn._pooled = pooled
     return conn
+
+
+def get_db() -> sqlite3.Connection:
+    """A connection for one `with` block. Opening one costs 1.4 ms of CPU (the schema has 138 objects), a request
+    costs about 10: each thread keeps ONE connection and reuses it (owner 2026-11-17, load test). A second get_db in
+    the same thread while the first is still in use (nested) gets its own, closed at its end as before."""
+    if POOL:
+        c = getattr(_pool, "c", None)
+        if c is not None and getattr(_pool, "path", None) != DB_PATH:
+            c = None
+        if c is not None and not c._in_use:
+            try:
+                c.execute("SELECT 1")                     # closed behind our back (a test, a replaced file)?
+            except sqlite3.Error:
+                c = None
+            else:
+                c._in_use = True
+                return c
+        if c is None:
+            c = _open_db(True)
+            c._in_use = True
+            _pool.c, _pool.path = c, DB_PATH
+            return c
+    return _open_db(False)
+
 
 # ── Travel check (GPS spoofing) ─────────────────────────────────────────────────
 # Positions come from the phone. Teleporting is refused: between two positioned actions the player
@@ -482,6 +528,8 @@ def init_db():
         conn.commit()
 
 import procs  # noqa: E402
+if WAL_AUTOCHECKPOINT == 0:
+    procs.as_leader(procs.wal_checkpointer(DB_PATH, float(os.environ.get("WAL_CKPT_S", "1"))), "wal-checkpoint")
 
 _init = procs.init_lock()          # the processes start together: one at a time makes tables and migrates
 _init.__enter__()
