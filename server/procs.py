@@ -78,6 +78,27 @@ def as_leader(fn, name: str) -> None:
     threading.Thread(target=run, daemon=True, name=name).start()
 
 
+def wal_checkpointer(db_path: str, every_s: float = 1.0):
+    """The job that moves the write-ahead log into the database file (owner 2026-11-17, load test). By default every
+    committing request does that itself once the log has 1000 pages, and while many readers are active the log is
+    never fully moved, so then EVERY commit paid for a checkpoint (an fsync): a third of the commits took 6 to 10 ms
+    while holding the write lock of all processes (293 instead of 2,300 write transactions a second in a test). The
+    requests now commit without it (wal_autocheckpoint=0) and this one job (leader only, as_leader) does it:
+    PASSIVE every `every_s` (never blocks a reader or a writer) and every 5th time RESTART, which waits (at most
+    0.2 s, writers wait with it) until no reader uses the log, so the next writer starts the log again from its
+    beginning: without it the file grows for as long as readers overlap (125 MB in 45 s under 10,000 players)."""
+    def run():
+        conn = sqlite3.connect(db_path, timeout=0.2, isolation_level=None)
+        conn.execute("PRAGMA synchronous=NORMAL")
+        tick = 0
+        while True:
+            time.sleep(every_s)
+            tick += 1
+            with contextlib.suppress(sqlite3.Error):
+                conn.execute("PRAGMA wal_checkpoint(" + ("RESTART" if tick % 5 == 0 else "PASSIVE") + ")").fetchone()
+    return run
+
+
 # ── action limits across processes ───────────────────────────────────────────────────────────────
 
 _rl = threading.local()

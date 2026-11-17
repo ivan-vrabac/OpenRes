@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+
 import auth
 import re
 import json, datetime, os, zlib, sqlite3, hashlib, uuid, base64, math, struct, threading
@@ -356,6 +357,10 @@ class _Connection(sqlite3.Connection):
         return out
 
 
+# 0 when the checkpoint job below runs (leader process); a process without background jobs (tests, tools) keeps SQLite's own
+WAL_AUTOCHECKPOINT = int(os.environ.get("WAL_AUTOCHECKPOINT", "0" if os.environ.get("WORLD_EVENTS_THREAD", "1") == "1" else "1000"))
+
+
 def get_db() -> sqlite3.Connection:
     # Requests run concurrently in threads and processes; wait for a busy writer instead of failing fast.
     conn = sqlite3.connect(DB_PATH, timeout=30, factory=_Connection)
@@ -366,6 +371,7 @@ def get_db() -> sqlite3.Connection:
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("PRAGMA mmap_size=1073741824")
     conn.execute("PRAGMA temp_store=MEMORY")
+    conn.execute(f"PRAGMA wal_autocheckpoint={WAL_AUTOCHECKPOINT}")
     return conn
 
 # ── Travel check (GPS spoofing) ─────────────────────────────────────────────────
@@ -484,6 +490,8 @@ def init_db():
         conn.commit()
 
 import procs  # noqa: E402
+if WAL_AUTOCHECKPOINT == 0:
+    procs.as_leader(procs.wal_checkpointer(DB_PATH, float(os.environ.get("WAL_CKPT_S", "1"))), "wal-checkpoint")
 
 _init = procs.init_lock()          # the processes start together: one at a time makes tables and migrates
 _init.__enter__()
