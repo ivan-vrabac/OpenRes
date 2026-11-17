@@ -270,9 +270,12 @@ def install(api) -> None:
 
     @api.endpoint("/api/v1/market/overview", feature="MARKET_V2")
     def overview(conn, hid, form):
-        with econ.tx(conn):
-            expire(conn)
-            co.collect(conn, hid)
+        # a read unless something really has to be written (load test 2026-11-17: this wrote on 97 % of its calls)
+        if conn.execute("SELECT 1 FROM market_orders WHERE status='open' AND expires_at <= ? LIMIT 1",
+                        (econ.utcnow_iso(),)).fetchone():
+            with econ.tx(conn):
+                expire(conn)
+        co.collect_read(conn, hid)
         mine = co.stock(conn, hid)
         rates = tax_rates(conn)
         items = {i: {"item": i, "name": g.ITEM_NAMES[i], "systemSell": g.PRICES[i], "systemBuy": sys_buy(i),
