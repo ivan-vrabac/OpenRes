@@ -770,3 +770,13 @@ def test_hex_owner_names_the_company_on_tap():
     assert theirs["own"] is False and theirs["name"] and theirs["name"] != other_sid
     assert call("/api/v3/hex/owner", sid, id=999999999)["code"] == "not_found"
     assert call("/api/v3/hex/owner", sid, id="abc")["code"] == "bad_input"
+
+
+def test_the_catalog_has_a_version_that_state_repeats():
+    """The app keeps the catalog on the phone and asks again only when this version changes (load test 2026-11-17)."""
+    hid, sid, _ = new_player("cat")
+    cat = call("/api/v3/catalog", sid)
+    assert cat["err"] == 0 and len(cat["v"]) == 10 and "items" in cat
+    assert call("/api/v3/state", sid)["catalogV"] == cat["v"]
+    assert call("/api/v3/catalog", sid)["v"] == cat["v"]
+    assert "sid" not in __import__("systems.company", fromlist=["x"]).catalog_payload()      # never mutated by an answer

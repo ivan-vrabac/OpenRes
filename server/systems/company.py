@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import base64
 import datetime
+import json
 import math
 import threading
 
@@ -774,7 +775,7 @@ def install(api) -> None:
         if row["survey_at"]:
             survey = {"lat": row["survey_lat"], "lng": row["survey_lng"], "radius": row["survey_r"],
                       "at": row["survey_at"]}
-        return {"err": 0, "credits": credits(conn, hid), "campus": campus,
+        return {"err": 0, "credits": credits(conn, hid), "campus": campus, "catalogV": catalog_payload()["v"],
                 "tutorial": {"seen": int(row["tutorial_seen"] or 0), "at": row["tutorial_at"]},
                 "storage": {"level": row["storage_level"], "capacity": g.storage_capacity(row["storage_level"]),
                             "used": round(used(conn, hid), 3),
@@ -1517,29 +1518,48 @@ def install_streak(api) -> None:
         return {"err": 0, "day": s["day"], "credits": s["credits"], "bonus": s["bonus"], "materials": got}
 
 
+_catalog_cache: list = []
+
+
+def catalog_payload() -> dict:
+    """The catalog of names, items and rules (never changes while the server runs) with its version `v`: the app keeps
+    a copy on the phone and asks for it again only when `catalogV` in /api/v3/state differs (load test 2026-11-17: the
+    catalog was 12 % of all requests)."""
+    if not _catalog_cache:
+        import hashlib
+        data = _catalog_build()
+        v = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:10]
+        _catalog_cache.append({**data, "v": v})
+    return _catalog_cache[0]
+
+
+def _catalog_build() -> dict:
+    return {"err": 0,
+            "tiles": {"url": g.TILE_URL, "attribution": g.TILE_ATTRIBUTION, "maxZoom": g.TILE_MAX_ZOOM},
+            "items": {k: {"name": n, "price": g.PRICES.get(k), "tradable": k not in g.UNTRADABLE}
+                      for k, n in g.ITEM_NAMES.items()},
+            "operations": {op: {"name": n, "land": land, "items": list(items)}
+                           for op, (n, land, items, _u) in g.OPERATIONS.items()},
+            "plants": {k: {"name": n, "unlock": u} for k, (n, u, _m, _r) in g.FACTORIES.items()},
+            "lands": {k: n for k, n in g.LANDS.items()},
+            # every product of a hex with its operation, tier and the Campus level that unlocks it
+            "raw": {item: {"op": op, "tier": tier, "unlock": g.TIER_UNLOCK[tier]}
+                    for op, (_n, _l, items, _u) in g.OPERATIONS.items()
+                    for item, (tier, _r) in items.items()},
+            "education": [{"id": k, "name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
+                          for k, (n, b, _h, bk, c) in g.EDUCATION.items()],
+            "campusStages": [{"from": lv, "name": n} for lv, n in g.CAMPUS_STAGES], "campusMax": g.CAMPUS_MAX,
+            "leaseDays": g.LEASE_DAYS, "leaseCriticalDays": g.LEASE_CRITICAL_DAYS,
+            "surveyRadius": {"perLevel": g.SURVEY_RADIUS_STEP},
+            "surveyBase": {"radius": g.SURVEY_BASE_M, "tax": g.SURVEY_BASE_TAX, "exponent": g.SURVEY_EXPONENT}}
+
+
 def install_views(api) -> None:
     """What the app needs to draw the map and its lists."""
 
     @api.endpoint("/api/v3/catalog")
     def catalog(conn, hid, form):
-        return {"err": 0,
-                "tiles": {"url": g.TILE_URL, "attribution": g.TILE_ATTRIBUTION, "maxZoom": g.TILE_MAX_ZOOM},
-                "items": {k: {"name": n, "price": g.PRICES.get(k), "tradable": k not in g.UNTRADABLE}
-                          for k, n in g.ITEM_NAMES.items()},
-                "operations": {op: {"name": n, "land": land, "items": list(items)}
-                               for op, (n, land, items, _u) in g.OPERATIONS.items()},
-                "plants": {k: {"name": n, "unlock": u} for k, (n, u, _m, _r) in g.FACTORIES.items()},
-                "lands": {k: n for k, n in g.LANDS.items()},
-                # every product of a hex with its operation, tier and the Campus level that unlocks it
-                "raw": {item: {"op": op, "tier": tier, "unlock": g.TIER_UNLOCK[tier]}
-                        for op, (_n, _l, items, _u) in g.OPERATIONS.items()
-                        for item, (tier, _r) in items.items()},
-                "education": [{"id": k, "name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
-                              for k, (n, b, _h, bk, c) in g.EDUCATION.items()],
-                "campusStages": [{"from": lv, "name": n} for lv, n in g.CAMPUS_STAGES], "campusMax": g.CAMPUS_MAX,
-                "leaseDays": g.LEASE_DAYS, "leaseCriticalDays": g.LEASE_CRITICAL_DAYS,
-                "surveyRadius": {"perLevel": g.SURVEY_RADIUS_STEP},
-                "surveyBase": {"radius": g.SURVEY_BASE_M, "tax": g.SURVEY_BASE_TAX, "exponent": g.SURVEY_EXPONENT}}
+        return dict(catalog_payload())          # a copy: the answer gets a fresh session added now and then
 
     @api.endpoint("/api/v3/campuses/top")
     def campuses_top(conn, hid, form):
