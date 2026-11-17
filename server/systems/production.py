@@ -255,8 +255,7 @@ def install(api) -> None:
 
     @api.endpoint("/api/v3/plants")
     def plants(conn, hid, form):
-        with econ.tx(conn):
-            row = co.collect(conn, hid)
+        row = co.collect_read(conn, hid)
         have = {r["key"]: r for r in conn.execute("SELECT * FROM co_plants WHERE hid=?", (hid,))}
         stock = co.stock(conn, hid)
         plants_out = [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER]

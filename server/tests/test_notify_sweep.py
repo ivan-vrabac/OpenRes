@@ -353,3 +353,23 @@ def test_a_look_does_not_collect_and_only_the_owners_own_request_sets_played_at(
     call("/api/v3/state", sid)
     with main.get_db() as conn:
         assert conn.execute("SELECT played_at FROM co_state WHERE hid=?", (hid,)).fetchone()[0] > "2026-11"
+
+
+def test_a_pure_read_does_not_collect_a_company_that_was_collected_a_moment_ago():
+    """Load test 2026-11-17: nearly every request was a write transaction. state, plants, supervisors, mines, streak and
+    the market book only show: within 15 seconds of the last collection they write nothing."""
+    from test_company import age
+    hid, sid = _wood_company("nsw21", (45.51, 16.35))
+    age(hid, 1)
+    call("/api/v3/state", sid)                                        # old: collected
+    with main.get_db() as conn:
+        last = conn.execute("SELECT last_collect FROM co_state WHERE hid=?", (hid,)).fetchone()[0]
+        total = conn.total_changes
+    for path in ("/api/v3/state", "/api/v3/plants", "/api/v3/supervisors", "/api/v3/hex/list", "/api/v3/streak"):
+        assert call(path, sid)["err"] == 0
+    with main.get_db() as conn:
+        assert conn.execute("SELECT last_collect FROM co_state WHERE hid=?", (hid,)).fetchone()[0] == last
+    age(hid, 0.01)                                                    # 36 seconds ago: the next read collects again
+    call("/api/v3/state", sid)
+    with main.get_db() as conn:
+        assert conn.execute("SELECT last_collect FROM co_state WHERE hid=?", (hid,)).fetchone()[0] > last

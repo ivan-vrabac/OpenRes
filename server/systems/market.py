@@ -290,8 +290,7 @@ def install(api) -> None:
     @api.endpoint("/api/v1/market/book", feature="MARKET_V2")
     def book(conn, hid, form):
         item = item_arg(form)
-        with econ.tx(conn):
-            co.collect(conn, hid)
+        co.collect_read(conn, hid)
         mine = conn.execute("SELECT * FROM market_orders WHERE hid=? AND item=? AND status='open'", (hid, item)).fetchone()
         return {"err": 0, "item": item, "bids": bids(conn, hid, item),
                 "systemSell": g.PRICES[item], "systemBuy": sys_buy(item),

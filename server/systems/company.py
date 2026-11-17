@@ -572,6 +572,29 @@ def collect(conn, hid, played: bool = True):
     return row
 
 
+READ_FRESH_S = 15      # an answer that only SHOWS things accepts what was collected at most this long ago
+
+
+def collect_read(conn, hid):
+    """collect() for the endpoints that only show (state, plants, supervisors, mines, streak, market book). Owner
+    2026-11-17 (load test: nearly every request was a write transaction on the one writer): when the company was
+    collected less than READ_FRESH_S ago (and no Campus move, expired lease or finished education waits) nothing is written, the answer
+    shows what is stored: what the company makes in 15 seconds is not worth a write. Everything that changes
+    something still calls collect() and is exact; the notification sweeper collects on its own schedule."""
+    row = state_row(conn, hid)
+    now = utcnow()
+    last = parse(row["last_collect"])
+    if (last is not None and 0 <= (now - last).total_seconds() < READ_FRESH_S
+            and not conn.execute("SELECT 1 FROM co_moves WHERE hid=?", (hid,)).fetchone()
+            and not conn.execute("SELECT 1 FROM co_hexes WHERE hid=? AND op!='campus' AND lease_until<? LIMIT 1",
+                                 (hid, iso(now))).fetchone()          # a lease that ran out is handed back at once
+            and not conn.execute("SELECT 1 FROM co_education WHERE hid=? AND finish_at<=? LIMIT 1",
+                                 (hid, iso(now))).fetchone()):        # so is a finished education
+        return row
+    with econ.tx(conn):
+        return collect(conn, hid)
+
+
 HEX_ROWS = ("SELECT h.id, h.op, h.item, h.quality, h.lease_until, s.edu FROM co_hexes h "
             "LEFT JOIN co_supervisors s ON s.hex_id = h.id")
 
@@ -712,15 +735,18 @@ def install(api) -> None:
     def active_today(conn, hid) -> None:
         """A day the company played (the leaderboards weigh value and Campus by it)."""
         rec = getattr(h, "record_daily_activity", None)
-        if rec:
-            rec(conn, hid)
+        if rec and not conn.execute("SELECT 1 FROM player_activity WHERE hid=? AND day=?",
+                                    (hid, utcnow().strftime("%Y-%m-%d"))).fetchone():
+            with econ.tx(conn):                       # once a day; every other request only reads
+                rec(conn, hid)
 
     @api.endpoint("/api/v3/me")
     def me(conn, hid, form):
         """Who is signed in (0.2.3; the 1.2.3 /api/game/player sent mines, HQ and warehouse too)."""
-        with econ.tx(conn):
-            active_today(conn, hid)
-            state_row(conn, hid)                     # a new company gets its start credits here
+        if conn.execute("SELECT 1 FROM co_state WHERE hid=?", (hid,)).fetchone() is None:
+            with econ.tx(conn):
+                state_row(conn, hid)                 # a new company gets its start credits here
+        active_today(conn, hid)
         p = conn.execute("SELECT company_name, credits, country_code FROM players WHERE hID=?", (hid,)).fetchone()
         if not p:
             raise econ.GameError("no_player", "Please sign in again.", key="please_sign_in_again")
@@ -730,9 +756,8 @@ def install(api) -> None:
 
     @api.endpoint("/api/v3/state")
     def state(conn, hid, form):
-        with econ.tx(conn):
-            active_today(conn, hid)
-            row = collect(conn, hid)
+        active_today(conn, hid)
+        row = collect_read(conn, hid)
         now = utcnow()
         lv = row["campus_level"]
         hexes = conn.execute("SELECT COUNT(*) FROM co_hexes WHERE hid=? AND op!='campus'", (hid,)).fetchone()[0]
@@ -1087,8 +1112,7 @@ def install(api) -> None:
     @api.endpoint("/api/v3/hex/detail")
     def hex_detail_ep(conn, hid, form):
         hex_id = int_arg(form, "id")
-        with econ.tx(conn):
-            collect(conn, hid)
+        collect_read(conn, hid)
         r = conn.execute("SELECT h.id, h.hid, h.lat, h.lng, h.op, h.item, h.quality, h.built_at, h.lease_until, "
                          "s.edu AS edu FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id=h.id "
                          "WHERE h.id=? AND h.hid=? AND h.op!='campus'", (hex_id, hid)).fetchone()
@@ -1104,8 +1128,7 @@ def install(api) -> None:
         order = {"lease": "h.lease_until", "item": "h.item, h.quality DESC", "quality": "h.quality DESC"}.get(sort)
         if order is None and sort != "value":
             raise econ.GameError("bad_input", "Unknown sort", key="unknown_sort")
-        with econ.tx(conn):
-            collect(conn, hid)
+        collect_read(conn, hid)
         now = utcnow()
         q = ("SELECT h.id, h.hid, h.lat, h.lng, h.op, h.item, h.quality, h.built_at, h.lease_until, "
              "s.edu AS edu FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id=h.id "
@@ -1258,8 +1281,7 @@ def install_campus(api) -> None:
 
     @api.endpoint("/api/v3/supervisors")
     def supervisors(conn, hid, form):
-        with econ.tx(conn):
-            row = collect(conn, hid)
+        row = collect_read(conn, hid)
         sups = [{"id": r["id"], "edu": r["edu"], "hex": r["hex_id"]}
                 for r in conn.execute("SELECT id, edu, hex_id FROM co_supervisors WHERE hid=? ORDER BY id", (hid,))]
         queue = [{"sup": r["sup_id"], "to": r["to_step"], "finish": r["finish_at"]}
@@ -1473,8 +1495,7 @@ def install_streak(api) -> None:
 
     @api.endpoint("/api/v3/streak")
     def streak(conn, hid, form):
-        with econ.tx(conn):
-            row = collect(conn, hid)
+        row = collect_read(conn, hid)
         return {"err": 0, **streak_status(row),
                 "table": [{"from": d, "credits": g.streak_reward(d, row["campus_level"]),
                            "materials": g.streak_materials(d, row["campus_level"])}
