@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/game_api.dart';
 import '../l10n/server_text.dart';
@@ -27,10 +29,37 @@ class Company extends ChangeNotifier {
 
   Future<ApiResult> call(String path, [Map<String, Object?> params = const {}]) => GameApi.call(path, sid, params);
 
+  static const _catalogKey = 'catalog_copy';
+
+  /// The catalog (names, items, rules) is kept on the phone: the server sends its version `v` in the catalog and
+  /// `catalogV` in every state, and the app asks for the catalog again only when they differ (load test 2026-11-17:
+  /// the catalog was 12 % of all requests and never changes between server updates).
   Future<void> start() async {
-    final c = await call('/api/v3/catalog');
-    if (c.ok) catalog = c.data;
+    Map<String, dynamic>? copy;
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(_catalogKey);
+      if (saved != null) copy = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+    } catch (_) {}
+    if (copy == null) {
+      await _loadCatalog();                               // first start: the names before the first screen
+    } else {
+      catalog = copy;
+    }
     await refresh();
+    final want = state['catalogV'];
+    if (copy != null && (want is! String || catalog['v'] != want)) {
+      await _loadCatalog();                               // the server has a newer catalog (or an older server: as before)
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadCatalog() async {
+    final c = await call('/api/v3/catalog');
+    if (!c.ok) return;
+    catalog = c.data;
+    try {
+      (await SharedPreferences.getInstance()).setString(_catalogKey, jsonEncode(c.data));
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
