@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 
@@ -19,8 +20,12 @@ class PlayGames {
   /// again still counts, and what is earned goes on to Play Games.
   static void start(String sid) {
     stop();
-    _sync(sid);
-    _timer = Timer.periodic(const Duration(minutes: 10), (_) => _sync(sid));
+    // the first look 15 to 45 seconds after the game opens, not at the same moment as everything else the game asks
+    // when it opens: with many players opening the game together (server restart) that was a burst (load test 2026-11-17)
+    _timer = Timer(Duration(seconds: 15 + math.Random().nextInt(30)), () {
+      _sync(sid);
+      _timer = Timer.periodic(const Duration(minutes: 10), (_) => _sync(sid));
+    });
   }
 
   static void stop() {
