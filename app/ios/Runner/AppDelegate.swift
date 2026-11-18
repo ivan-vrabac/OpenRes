@@ -116,10 +116,25 @@ import FirebaseMessaging
     }
     // Store proof for sign-in (owner 2026-11-11): the install's AppTransaction, signed by Apple.
     // The server checks the signature and that it is a Production install of our app.
-    // Game Center (owner 2026-11-12): sign the player in to Game Center so the game shows there. No achievements yet.
+    // Game Center (owner 2026-11-12): sign the player in to Game Center so the game shows there; achievements are reported with the "report" call (2026-11-18).
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenResGameCenter") {
       let gc = FlutterMethodChannel(name: "openres/gamecenter", binaryMessenger: registrar.messenger())
       gc.setMethodCallHandler { call, result in
+        if call.method == "report" {
+          // achievements earned (the server's codes like "campus_1" are the Game Center ids); answers how many went in
+          let ids = ((call.arguments as? [String: Any])?["ids"] as? [String]) ?? []
+          guard GKLocalPlayer.local.isAuthenticated, !ids.isEmpty else { result(0); return }
+          let list = ids.map { id -> GKAchievement in
+            let a = GKAchievement(identifier: id)
+            a.percentComplete = 100
+            a.showsCompletionBanner = true
+            return a
+          }
+          GKAchievement.report(list) { error in
+            DispatchQueue.main.async { result(error == nil ? list.count : 0) }
+          }
+          return
+        }
         guard call.method == "authenticate" else {
           result(FlutterMethodNotImplemented)
           return

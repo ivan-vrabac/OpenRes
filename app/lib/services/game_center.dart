@@ -3,8 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
-/// Game Center (owner 2026-11-12): the iPhone signs the player in to Game Center so OpenRes shows there.
-/// Achievements come later. Android has no Game Center; there this does nothing.
+/// Game Center (owner 2026-11-12): the iPhone signs the player in to Game Center so OpenRes shows there, and (owner
+/// 2026-11-18) the achievements the server says are earned go to Game Center too. Android has no Game Center; there
+/// this does nothing.
 class GameCenter {
   static const _ch = MethodChannel('openres/gamecenter');
 
@@ -18,6 +19,17 @@ class GameCenter {
       return (name == null || name.isEmpty) ? null : name;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Reports these achievements (ids like `campus_1`: the server's code for a star) as earned; answers how many
+  /// were handed to Game Center. Game Center ignores the ones already earned. 0 when not signed in.
+  static Future<int> report(List<String> ids) async {
+    if (!enabled || ids.isEmpty) return 0;
+    try {
+      return await _ch.invokeMethod<int>('report', {'ids': ids}).timeout(const Duration(seconds: 30)) ?? 0;
+    } catch (_) {
+      return 0;
     }
   }
 }
