@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:isolate';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -31,7 +31,6 @@ import '../../map_kit/heatmap.dart';
 import '../../map_kit/map_objects.dart';
 import '../../map_kit/map_world.dart';
 import '../../map_kit/smoke.dart';
-import '../../map_kit/survey_world.dart';
 import '../../map_kit/snap.dart';
 import '../../widgets/top_banner.dart';
 import '../../v3/company.dart';
@@ -375,14 +374,10 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
       setState(() { if (autoShow) _showClouds = true; _rebuildHeatmapOverlays(); });
       return;
     }
-    // the picture is worked out here on the phone (owner 2026-11-18), the server only took the fee
-    final world = await SurveyWorld.load();
-    final layer = _surveyLayer(what);
-    if (!world.knows(layer)) return;
-    final geo = SurveyGeometry(survey.center.latitude, survey.center.longitude, survey.radius);
-    final values = await Isolate.run(() => world.grid(layer, geo));
-    if (!mounted) return;
-    final img = await colorizeValues(values, geo.n, heatmapLut(kHeatmapScheme));
+    final r = await _co.call('/api/v3/survey/map', {'what': _surveyLayer(what)});
+    if (!mounted || !r.ok) return;
+    final n = (r.data['n'] as num).toInt();
+    final img = await colorizeValues(base64Decode(r.data['values'] as String), n, heatmapLut(kHeatmapScheme));
     if (!mounted) { img.dispose(); return; }
     setState(() {
       _colorizedImages[what] = img;
@@ -402,12 +397,12 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
   }
 
   Future<void> _loadSurveyNow() async {
-    final sv = _co.survey;                      // where the last survey was ordered (the state has it), no request needed
-    if (sv == null || !mounted) return;
-    final geo = SurveyGeometry((sv['lat'] as num).toDouble(), (sv['lng'] as num).toDouble(), (sv['radius'] as num).toDouble());
+    final r = await _co.call('/api/v3/survey/map', {'what': 'land'});
+    if (!mounted || !r.ok) return;
+    double d(String k) => (r.data[k] as num).toDouble();
     setState(() {
-      _survey = _Survey(LatLngBounds(LatLng(geo.south, geo.west), LatLng(geo.north, geo.east)),
-          LatLng(geo.lat, geo.lng), geo.radius);
+      _survey = _Survey(LatLngBounds(LatLng(d('south'), d('west')), LatLng(d('north'), d('east'))),
+          LatLng(d('lat'), d('lng')), d('radius'));
     });
     await _colorizeAndRebuild(autoShow: true);
   }

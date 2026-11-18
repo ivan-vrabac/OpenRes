@@ -10,8 +10,7 @@ extension _MapActions on _MapTabState {
     _scanInFlight = true; // blocks GPS camera follow until the overlay is ready
     _update(() => _scanning = true);
     final res = await _co.call('/api/v3/survey',
-        {'lat': scanCenter.latitude, 'lng': scanCenter.longitude, 'radius': radius.round(),
-         'local': 1});          // this app draws the picture itself (the server may refuse older apps: see company.survey)
+        {'lat': scanCenter.latitude, 'lng': scanCenter.longitude, 'radius': radius.round()});
     if (!mounted) { _scanInFlight = false; return; }
     if (!res.ok) {
       _scanInFlight = false;
