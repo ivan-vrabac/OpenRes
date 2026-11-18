@@ -140,6 +140,17 @@ def test_lease_renew_switch_and_expiry():
     assert call("/api/v3/state", sid)["hexes"] == 0
 
 
+def test_older_apps_are_asked_to_update_when_the_switch_is_on(monkeypatch):
+    hid, sid = setup_hq("srvold", at=(-45.00, -170.00))
+    campus_level(hid, 5)
+    assert call("/api/v3/survey", sid, lat=-45.0, lng=-170.0, radius=100)["err"] == 0       # switch off: everyone may survey
+    monkeypatch.setenv("SURVEY_NEEDS_APP", "1")
+    r = call("/api/v3/survey", sid, lat=-45.0, lng=-170.0, radius=100)                        # an older app sends no local=1
+    assert r["code"] == "update_app" and r["key"] == "update_app_to_scan" and "update" in r["msg"].lower()
+    assert call("/api/v3/survey", sid, lat=-45.0, lng=-170.0, radius=100, local=1)["err"] == 0   # the new app
+    monkeypatch.undo()
+
+
 def test_survey_tax_wait_and_map():
     hid, sid = setup_hq("srv", at=(45.60, 16.20))
     assert call("/api/v3/survey", sid, lat=45.6, lng=16.2, radius=200)["code"] == "radius"    # Campus 1: 100 m
