@@ -47,6 +47,7 @@ flutter:
     - assets/credits/
     - assets/legal/
     - assets/i18n/
+    - assets/survey_world.json
   fonts:
     - family: NotoSans
       fonts:
