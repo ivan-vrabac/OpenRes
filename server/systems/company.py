@@ -864,6 +864,7 @@ def install(api) -> None:
                 raise econ.GameError("locked", f"Opens at Campus level {g.supply_level(need)}", key="opens_at_campus_level", params={"level": g.supply_level(need)})
             now = utcnow()
             fill = supply_fills(conn, hid, now).get(need, 0.0)
+            fill_before = fill
             value = g.supply_bar_value(lv)
             missing = (1 - fill) * value / g.PRICES[item]                    # units until the bar is full
             if missing < 0.5:
@@ -873,7 +874,9 @@ def install(api) -> None:
             fill = min(1.0, fill + used * g.PRICES[item] / value)
             conn.execute("INSERT INTO co_supplies(hid, need, fill, at) VALUES(?,?,?,?) ON CONFLICT(hid, need) "
                          "DO UPDATE SET fill=excluded.fill, at=excluded.at", (hid, need, fill, iso(now)))
-            econ.emit(conn, "staff_supplied", hid, {"need": need, "item": item, "qty": used}, public=False)
+            # "gain": how many percent of the bar this filled (the achievement counts every 2 %)
+            econ.emit(conn, "staff_supplied", hid, {"need": need, "item": item, "qty": used,
+                                                    "gain": round((fill - fill_before) * 100, 3)}, public=False)
             view = supplies_view(conn, hid, lv, now)
         return {"err": 0, "used": used, "supplies": view}
 

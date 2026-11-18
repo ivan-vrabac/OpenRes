@@ -103,10 +103,10 @@ def public_profile(conn, h, viewer_hid: str, target_hid: str) -> dict:
         "SELECT key, level FROM co_plants WHERE hid=? ORDER BY level DESC, key", (target_hid,)) if r[0] in g.FACTORIES]
     try:                              # achievement stars (systems/achievements.py: "<key>_<tier>")
         from . import achievements as _ach
-        codes = {f"{k}_{i}" for k in _ach.DEFS for i in (1, 2, 3)}
+        codes = {f"{k}_{i}" for k in _ach.DEFS for i in (1, 2, 3)} | {f"{k}_1" for k in (*_ach.HIDDEN, "beta")}
         out["stars"] = sum(1 for r in conn.execute("SELECT code FROM achievements WHERE hid=?", (target_hid,))
                            if r[0] in codes)
-        out["maxStars"] = 3 * len(_ach.DEFS)
+        out["maxStars"] = 3 * len(_ach.DEFS) + len(_ach.HIDDEN)
     except Exception:
         pass
     if viewer_hid == target_hid:  # private extras only for yourself
