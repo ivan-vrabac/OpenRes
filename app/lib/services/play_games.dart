@@ -39,7 +39,7 @@ class PlayGames {
 
   static Future<void> _sync(String sid) async {
     try {
-      final r = await GameApi.call('/api/v1/achievements', sid, {});
+      final r = await GameApi.call('/api/v1/achievements', sid, {'ach': 2});
       final earned = ((r.ok ? r.data['earned'] : null) as List?)?.cast<String>().toSet() ?? const <String>{};
       if (enabled && earned.isNotEmpty && earned.difference(_sent).isNotEmpty) {
         await _ch.invokeMethod<int>('unlock', {'names': earned.toList()});

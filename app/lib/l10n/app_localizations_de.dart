@@ -2611,6 +2611,74 @@ class AppLocalizationsDe extends AppLocalizations {
   String get achLabelStreak => 'Serientage';
 
   @override
+  String get achTitleQuests => 'Aufgabenprofi';
+
+  @override
+  String get achDescQuests => 'Abgeschlossene Tagesaufgaben';
+
+  @override
+  String get achLabelQuests => 'Aufgaben';
+
+  @override
+  String get achTitleDeliveries => 'Kurier';
+
+  @override
+  String get achDescDeliveries => 'Ausgeführte Lieferungen';
+
+  @override
+  String get achLabelDeliveries => 'Lieferungen';
+
+  @override
+  String get achTitleSupplies => 'Fürsorger';
+
+  @override
+  String get achDescSupplies => 'Personal versorgt, je 2 % einer Anzeige';
+
+  @override
+  String get achLabelSupplies => 'Versorgungsschritte';
+
+  @override
+  String get achTitleMoves => 'Nomade';
+
+  @override
+  String get achDescMoves => 'Campus-Umzüge';
+
+  @override
+  String get achLabelMoves => 'Umzüge';
+
+  @override
+  String get achTitleBeta => 'Closed-Beta-Tester';
+
+  @override
+  String get achDescBeta => 'Im geschlossenen Test mitgespielt';
+
+  @override
+  String get achTitleCredits => 'Abspann';
+
+  @override
+  String get achDescCredits => 'Bildnachweise angesehen';
+
+  @override
+  String get achTitleLegal => 'Das Kleingedruckte';
+
+  @override
+  String get achDescLegal =>
+      'Nutzungsbedingungen und Datenschutzerklärung gelesen';
+
+  @override
+  String get achTitlePolyglot => 'Polyglott';
+
+  @override
+  String get achDescPolyglot => 'Das Spiel in jeder Sprache gespielt';
+
+  @override
+  String get achHiddenLabel => 'Versteckter Erfolg';
+
+  @override
+  String get achBetaThanks =>
+      'Danke, dass du im geschlossenen Test gespielt und beim Aufbau von OpenRes geholfen hast!';
+
+  @override
   String get highestLevel => ' (höchste)';
 
   @override

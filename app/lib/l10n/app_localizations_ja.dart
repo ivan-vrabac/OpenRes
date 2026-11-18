@@ -2540,6 +2540,72 @@ class AppLocalizationsJa extends AppLocalizations {
   String get achLabelStreak => '連続日数';
 
   @override
+  String get achTitleQuests => 'タスクマスター';
+
+  @override
+  String get achDescQuests => 'デイリークエスト達成数';
+
+  @override
+  String get achLabelQuests => 'クエスト';
+
+  @override
+  String get achTitleDeliveries => '配達員';
+
+  @override
+  String get achDescDeliveries => '完了した配達';
+
+  @override
+  String get achLabelDeliveries => '配達';
+
+  @override
+  String get achTitleSupplies => '世話係';
+
+  @override
+  String get achDescSupplies => 'スタッフへの補給(バー2%ごと)';
+
+  @override
+  String get achLabelSupplies => '補給ステップ';
+
+  @override
+  String get achTitleMoves => '遊牧民';
+
+  @override
+  String get achDescMoves => 'キャンパスの移転';
+
+  @override
+  String get achLabelMoves => '移転';
+
+  @override
+  String get achTitleBeta => 'クローズドベータテスター';
+
+  @override
+  String get achDescBeta => 'クローズドテストに参加';
+
+  @override
+  String get achTitleCredits => 'エンドクレジット';
+
+  @override
+  String get achDescCredits => '画像クレジットを見た';
+
+  @override
+  String get achTitleLegal => '細かい文字';
+
+  @override
+  String get achDescLegal => '利用規約とプライバシーポリシーを読んだ';
+
+  @override
+  String get achTitlePolyglot => 'ポリグロット';
+
+  @override
+  String get achDescPolyglot => 'ゲームをすべての言語で遊んだ';
+
+  @override
+  String get achHiddenLabel => '隠し実績';
+
+  @override
+  String get achBetaThanks => 'クローズドテストに参加して OpenRes づくりに協力してくれてありがとう!';
+
+  @override
   String get highestLevel => '（最高）';
 
   @override

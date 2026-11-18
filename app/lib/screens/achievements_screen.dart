@@ -32,7 +32,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
 
   Future<void> _load() async {
     final r = await GameApi.call('/api/v1/achievements', context.read<PlayerProvider>().sid,
-        {if (widget.pid != null) 'pid': widget.pid});
+        {'ach': 2, if (widget.pid != null) 'pid': widget.pid});
     if (!mounted) return;
     setState(() { _loading = false; _error = r.ok ? null : r.message; if (r.ok) _d = r.data; });
   }
@@ -40,7 +40,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 40, title: Text(widget.name == null ? context.l10n.achievements : tr.achievementsOf(widget.name ?? ''))),
+      appBar: AppBar(toolbarHeight: 40, title: Text(context.l10n.achievements)),
       body: AsyncView(
         loading: _loading,
         error: _error,
@@ -50,6 +50,22 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           return RefreshIndicator(
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.all(12), children: [
+              // the closed beta tester: the one star above the maximum, with a thank-you (only for who has it)
+              if (_d!['beta'] == true) ...[
+                Panel(
+                  color: Colors.purpleAccent.withValues(alpha: 0.10),
+                  child: Row(children: [
+                    const Icon(Icons.star, color: Colors.purpleAccent, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(achTitle('beta'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 4),
+                      Text(context.l10n.achBetaThanks, style: TextStyle(fontSize: 12, color: AppColors.t70)),
+                    ])),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+              ],
               Panel(
                 color: Colors.amber.withValues(alpha: 0.07),
                 child: Row(children: [
@@ -78,7 +94,25 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     );
   }
 
+  /// A hidden achievement (only listed once earned): one star, no progress, on top of the maximum.
+  Widget _hiddenTile(Map<String, dynamic> a) {
+    return Panel(
+      padding: const EdgeInsets.all(12),
+      color: Colors.amber.withValues(alpha: 0.07),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(achTitle(a['key'] as String), style: const TextStyle(fontWeight: FontWeight.bold))),
+          const Icon(Icons.star, size: 20, color: Colors.amber),
+        ]),
+        Text(achDesc(a['key'] as String), style: TextStyle(fontSize: 12, color: AppColors.t54)),
+        const SizedBox(height: 4),
+        Text(context.l10n.achHiddenLabel, style: TextStyle(fontSize: 11, color: AppColors.t60)),
+      ]),
+    );
+  }
+
   Widget _tile(Map<String, dynamic> a) {
+    if (a['hidden'] == true) return _hiddenTile(a);
     final tiers = (a['tiers'] as List).cast<num>();
     final stars = (a['stars'] as num).toInt();
     final value = (a['value'] as num);

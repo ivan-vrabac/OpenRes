@@ -2602,6 +2602,74 @@ class AppLocalizationsNl extends AppLocalizations {
   String get achLabelStreak => 'Dagen op rij';
 
   @override
+  String get achTitleQuests => 'Taakmeester';
+
+  @override
+  String get achDescQuests => 'Voltooide dagelijkse opdrachten';
+
+  @override
+  String get achLabelQuests => 'Opdrachten';
+
+  @override
+  String get achTitleDeliveries => 'Koerier';
+
+  @override
+  String get achDescDeliveries => 'Uitgevoerde leveringen';
+
+  @override
+  String get achLabelDeliveries => 'Leveringen';
+
+  @override
+  String get achTitleSupplies => 'Verzorger';
+
+  @override
+  String get achDescSupplies => 'Personeel bevoorraad, per 2 % van een balk';
+
+  @override
+  String get achLabelSupplies => 'Bevoorradingsstappen';
+
+  @override
+  String get achTitleMoves => 'Nomade';
+
+  @override
+  String get achDescMoves => 'Campusverhuizingen';
+
+  @override
+  String get achLabelMoves => 'Verhuizingen';
+
+  @override
+  String get achTitleBeta => 'Closed-betatester';
+
+  @override
+  String get achDescBeta => 'Meegespeeld in de gesloten test';
+
+  @override
+  String get achTitleCredits => 'Aftiteling';
+
+  @override
+  String get achDescCredits => 'De afbeeldingscredits bekeken';
+
+  @override
+  String get achTitleLegal => 'Kleine lettertjes';
+
+  @override
+  String get achDescLegal =>
+      'De gebruiksvoorwaarden en het privacybeleid gelezen';
+
+  @override
+  String get achTitlePolyglot => 'Polyglot';
+
+  @override
+  String get achDescPolyglot => 'Het spel in elke taal gespeeld';
+
+  @override
+  String get achHiddenLabel => 'Verborgen prestatie';
+
+  @override
+  String get achBetaThanks =>
+      'Bedankt voor het meespelen in de gesloten test en het helpen bouwen aan OpenRes!';
+
+  @override
   String get highestLevel => ' (hoogste)';
 
   @override

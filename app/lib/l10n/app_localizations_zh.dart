@@ -2521,6 +2521,72 @@ class AppLocalizationsZh extends AppLocalizations {
   String get achLabelStreak => '连续天数';
 
   @override
+  String get achTitleQuests => '任务达人';
+
+  @override
+  String get achDescQuests => '完成的每日任务';
+
+  @override
+  String get achLabelQuests => '任务';
+
+  @override
+  String get achTitleDeliveries => '快递员';
+
+  @override
+  String get achDescDeliveries => '完成的配送';
+
+  @override
+  String get achLabelDeliveries => '配送';
+
+  @override
+  String get achTitleSupplies => '照料者';
+
+  @override
+  String get achDescSupplies => '为员工补给,每填充进度条 2%';
+
+  @override
+  String get achLabelSupplies => '补给步数';
+
+  @override
+  String get achTitleMoves => '游牧者';
+
+  @override
+  String get achDescMoves => '园区搬迁';
+
+  @override
+  String get achLabelMoves => '搬迁';
+
+  @override
+  String get achTitleBeta => '封闭测试玩家';
+
+  @override
+  String get achDescBeta => '参与过封闭测试';
+
+  @override
+  String get achTitleCredits => '片尾字幕';
+
+  @override
+  String get achDescCredits => '查看了图片致谢';
+
+  @override
+  String get achTitleLegal => '小字条款';
+
+  @override
+  String get achDescLegal => '阅读了使用条款和隐私政策';
+
+  @override
+  String get achTitlePolyglot => '多语言玩家';
+
+  @override
+  String get achDescPolyglot => '用游戏的每种语言玩过';
+
+  @override
+  String get achHiddenLabel => '隐藏成就';
+
+  @override
+  String get achBetaThanks => '感谢你参与封闭测试,帮助我们打造 OpenRes!';
+
+  @override
   String get highestLevel => '（最高）';
 
   @override
@@ -5408,6 +5474,72 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get achLabelStreak => '连续天数';
+
+  @override
+  String get achTitleQuests => '任务达人';
+
+  @override
+  String get achDescQuests => '完成的每日任务';
+
+  @override
+  String get achLabelQuests => '任务';
+
+  @override
+  String get achTitleDeliveries => '快递员';
+
+  @override
+  String get achDescDeliveries => '完成的配送';
+
+  @override
+  String get achLabelDeliveries => '配送';
+
+  @override
+  String get achTitleSupplies => '照料者';
+
+  @override
+  String get achDescSupplies => '为员工补给,每填充进度条 2%';
+
+  @override
+  String get achLabelSupplies => '补给步数';
+
+  @override
+  String get achTitleMoves => '游牧者';
+
+  @override
+  String get achDescMoves => '园区搬迁';
+
+  @override
+  String get achLabelMoves => '搬迁';
+
+  @override
+  String get achTitleBeta => '封闭测试玩家';
+
+  @override
+  String get achDescBeta => '参与过封闭测试';
+
+  @override
+  String get achTitleCredits => '片尾字幕';
+
+  @override
+  String get achDescCredits => '查看了图片致谢';
+
+  @override
+  String get achTitleLegal => '小字条款';
+
+  @override
+  String get achDescLegal => '阅读了使用条款和隐私政策';
+
+  @override
+  String get achTitlePolyglot => '多语言玩家';
+
+  @override
+  String get achDescPolyglot => '用游戏的每种语言玩过';
+
+  @override
+  String get achHiddenLabel => '隐藏成就';
+
+  @override
+  String get achBetaThanks => '感谢你参与封闭测试,帮助我们打造 OpenRes!';
 
   @override
   String get highestLevel => '（最高）';

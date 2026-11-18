@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_colors.dart';
 import '../services/game_api.dart';
+import '../services/seen.dart';
 import '../widgets/popups.dart';
 import '../l10n/l10n_ext.dart';
 import '../l10n/app_global.dart';
@@ -149,6 +150,12 @@ String _fill(String text, Map<String, String> v) => text
     .replaceAll('{contact}', v['contact'] ?? '');
 
 class _LegalPaneState extends State<LegalPane> {
+  @override
+  void initState() {
+    super.initState();
+    Seen.report(widget.kind);              // 'terms' or 'privacy': the hidden achievement
+  }
+
   @override
   Widget build(BuildContext context) {
     // the text is fetched again whenever the language changes (owner 2026-11-14)

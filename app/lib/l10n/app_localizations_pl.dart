@@ -2605,6 +2605,74 @@ class AppLocalizationsPl extends AppLocalizations {
   String get achLabelStreak => 'Dni z rzędu';
 
   @override
+  String get achTitleQuests => 'Mistrz zadań';
+
+  @override
+  String get achDescQuests => 'Ukończone zadania dzienne';
+
+  @override
+  String get achLabelQuests => 'Zadania';
+
+  @override
+  String get achTitleDeliveries => 'Kurier';
+
+  @override
+  String get achDescDeliveries => 'Zrealizowane dostawy';
+
+  @override
+  String get achLabelDeliveries => 'Dostawy';
+
+  @override
+  String get achTitleSupplies => 'Opiekun';
+
+  @override
+  String get achDescSupplies => 'Zaopatrzenie personelu, co 2 % paska';
+
+  @override
+  String get achLabelSupplies => 'Kroki zaopatrzenia';
+
+  @override
+  String get achTitleMoves => 'Nomada';
+
+  @override
+  String get achDescMoves => 'Przeniesienia Kampusu';
+
+  @override
+  String get achLabelMoves => 'Przeniesienia';
+
+  @override
+  String get achTitleBeta => 'Tester zamkniętej bety';
+
+  @override
+  String get achDescBeta => 'Udział w zamkniętych testach';
+
+  @override
+  String get achTitleCredits => 'Napisy końcowe';
+
+  @override
+  String get achDescCredits => 'Obejrzenie autorów grafik';
+
+  @override
+  String get achTitleLegal => 'Drobny druk';
+
+  @override
+  String get achDescLegal =>
+      'Przeczytanie warunków użytkowania i polityki prywatności';
+
+  @override
+  String get achTitlePolyglot => 'Poliglota';
+
+  @override
+  String get achDescPolyglot => 'Gra we wszystkich językach';
+
+  @override
+  String get achHiddenLabel => 'Ukryte osiągnięcie';
+
+  @override
+  String get achBetaThanks =>
+      'Dziękujemy za grę w zamkniętych testach i pomoc w budowaniu OpenRes!';
+
+  @override
   String get highestLevel => ' (najwyższy)';
 
   @override

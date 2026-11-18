@@ -6,6 +6,7 @@ import '../v3/company.dart';
 import 'app_global.dart';
 import 'language_sheet.dart';
 import 'server_text.dart';
+import '../services/seen.dart';
 
 /// The language the app is shown in. null = the phone's language (the default; owner 2026-11-13).
 final ValueNotifier<Locale?> appLocale = ValueNotifier<Locale?>(null);
@@ -80,6 +81,7 @@ Future<void> setAppLanguage(String? code) async {
   } catch (_) {}
   languageChoice.value = code;
   await _apply(code);
+  Seen.report('lang:${ServerText.code}');          // every language of the game: a hidden achievement
 }
 
 Future<void> _apply(String? code) async {

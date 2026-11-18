@@ -2609,6 +2609,75 @@ class AppLocalizationsFr extends AppLocalizations {
   String get achLabelStreak => 'Jours consécutifs';
 
   @override
+  String get achTitleQuests => 'Maître des tâches';
+
+  @override
+  String get achDescQuests => 'Quêtes quotidiennes accomplies';
+
+  @override
+  String get achLabelQuests => 'Quêtes';
+
+  @override
+  String get achTitleDeliveries => 'Coursier';
+
+  @override
+  String get achDescDeliveries => 'Livraisons effectuées';
+
+  @override
+  String get achLabelDeliveries => 'Livraisons';
+
+  @override
+  String get achTitleSupplies => 'Intendant';
+
+  @override
+  String get achDescSupplies =>
+      'Personnel approvisionné, par tranche de 2 % d\'une jauge';
+
+  @override
+  String get achLabelSupplies => 'Paliers d\'approvisionnement';
+
+  @override
+  String get achTitleMoves => 'Nomade';
+
+  @override
+  String get achDescMoves => 'Déménagements du campus';
+
+  @override
+  String get achLabelMoves => 'Déménagements';
+
+  @override
+  String get achTitleBeta => 'Testeur de la bêta fermée';
+
+  @override
+  String get achDescBeta => 'A participé au test fermé';
+
+  @override
+  String get achTitleCredits => 'Générique de fin';
+
+  @override
+  String get achDescCredits => 'A consulté les crédits des images';
+
+  @override
+  String get achTitleLegal => 'Petits caractères';
+
+  @override
+  String get achDescLegal =>
+      'A lu les conditions d\'utilisation et la politique de confidentialité';
+
+  @override
+  String get achTitlePolyglot => 'Polyglotte';
+
+  @override
+  String get achDescPolyglot => 'A joué dans toutes les langues du jeu';
+
+  @override
+  String get achHiddenLabel => 'Succès caché';
+
+  @override
+  String get achBetaThanks =>
+      'Merci d\'avoir joué pendant le test fermé et d\'avoir aidé à construire OpenRes !';
+
+  @override
   String get highestLevel => ' (maximum)';
 
   @override

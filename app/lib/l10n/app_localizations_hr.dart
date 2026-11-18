@@ -2602,6 +2602,74 @@ class AppLocalizationsHr extends AppLocalizations {
   String get achLabelStreak => 'Dani u nizu';
 
   @override
+  String get achTitleQuests => 'Majstor zadataka';
+
+  @override
+  String get achDescQuests => 'Dovršeni dnevni zadaci';
+
+  @override
+  String get achLabelQuests => 'Zadaci';
+
+  @override
+  String get achTitleDeliveries => 'Kurir';
+
+  @override
+  String get achDescDeliveries => 'Obavljene dostave';
+
+  @override
+  String get achLabelDeliveries => 'Dostave';
+
+  @override
+  String get achTitleSupplies => 'Skrbnik';
+
+  @override
+  String get achDescSupplies => 'Osoblje opskrbljeno, svakih 2 % trake';
+
+  @override
+  String get achLabelSupplies => 'Koraci opskrbe';
+
+  @override
+  String get achTitleMoves => 'Nomad';
+
+  @override
+  String get achDescMoves => 'Preseljenja Kampusa';
+
+  @override
+  String get achLabelMoves => 'Preseljenja';
+
+  @override
+  String get achTitleBeta => 'Tester zatvorene bete';
+
+  @override
+  String get achDescBeta => 'Sudjelovanje u zatvorenom testiranju';
+
+  @override
+  String get achTitleCredits => 'Odjavna špica';
+
+  @override
+  String get achDescCredits => 'Pregledan popis autora slika';
+
+  @override
+  String get achTitleLegal => 'Sitni tisak';
+
+  @override
+  String get achDescLegal =>
+      'Pročitani uvjeti korištenja i pravila privatnosti';
+
+  @override
+  String get achTitlePolyglot => 'Poliglot';
+
+  @override
+  String get achDescPolyglot => 'Igra odigrana na svakom jeziku';
+
+  @override
+  String get achHiddenLabel => 'Skriveno postignuće';
+
+  @override
+  String get achBetaThanks =>
+      'Hvala što si igrao u zatvorenom testiranju i pomogao u izgradnji OpenRes!';
+
+  @override
   String get highestLevel => ' (najviša)';
 
   @override

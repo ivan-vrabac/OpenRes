@@ -44,7 +44,8 @@ String achTitle(String k) => switch (k) {
       'value' => tr.achTitleValue, 'hexes' => tr.achTitleHexes, 'plants' => tr.achTitlePlants,
       'masters' => tr.achTitleMasters, 'tantalum' => tr.achTitleTantalum, 'dark_matter' => tr.achTitleDarkMatter,
       'surveys' => tr.achTitleSurveys, 'trader' => tr.achTitleTrader, 'storage' => tr.achTitleStorage,
-      'streak' => tr.achTitleStreak, _ => k,
+      'streak' => tr.achTitleStreak,
+      'quests' => tr.achTitleQuests, 'deliveries' => tr.achTitleDeliveries, 'supplies' => tr.achTitleSupplies, 'moves' => tr.achTitleMoves, 'beta' => tr.achTitleBeta, 'credits' => tr.achTitleCredits, 'legal' => tr.achTitleLegal, 'polyglot' => tr.achTitlePolyglot, _ => k,
     };
 
 String achDesc(String k) => switch (k) {
@@ -52,7 +53,8 @@ String achDesc(String k) => switch (k) {
       'value' => tr.achDescValue, 'hexes' => tr.achDescHexes, 'plants' => tr.achDescPlants,
       'masters' => tr.achDescMasters, 'tantalum' => tr.achDescTantalum, 'dark_matter' => tr.achDescDarkMatter,
       'surveys' => tr.achDescSurveys, 'trader' => tr.achDescTrader, 'storage' => tr.achDescStorage,
-      'streak' => tr.achDescStreak, _ => k,
+      'streak' => tr.achDescStreak,
+      'quests' => tr.achDescQuests, 'deliveries' => tr.achDescDeliveries, 'supplies' => tr.achDescSupplies, 'moves' => tr.achDescMoves, 'beta' => tr.achDescBeta, 'credits' => tr.achDescCredits, 'legal' => tr.achDescLegal, 'polyglot' => tr.achDescPolyglot, _ => k,
     };
 
 String achLabel(String k) => switch (k) {
@@ -60,7 +62,8 @@ String achLabel(String k) => switch (k) {
       'value' => tr.achLabelValue, 'hexes' => tr.achLabelHexes, 'plants' => tr.achLabelPlants,
       'masters' => tr.achLabelMasters, 'tantalum' => tr.achLabelTantalum, 'dark_matter' => tr.achLabelDarkMatter,
       'surveys' => tr.achLabelSurveys, 'trader' => tr.achLabelTrader, 'storage' => tr.achLabelStorage,
-      'streak' => tr.achLabelStreak, _ => k,
+      'streak' => tr.achLabelStreak,
+      'quests' => tr.achLabelQuests, 'deliveries' => tr.achLabelDeliveries, 'supplies' => tr.achLabelSupplies, 'moves' => tr.achLabelMoves, _ => k,
     };
 
 /// A Campus stage name (the server sends the English name) in the app's language.

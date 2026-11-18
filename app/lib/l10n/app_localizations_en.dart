@@ -2592,6 +2592,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get achLabelStreak => 'Streak days';
 
   @override
+  String get achTitleQuests => 'Taskmaster';
+
+  @override
+  String get achDescQuests => 'Daily quests completed';
+
+  @override
+  String get achLabelQuests => 'Quests';
+
+  @override
+  String get achTitleDeliveries => 'Courier';
+
+  @override
+  String get achDescDeliveries => 'Deliveries made';
+
+  @override
+  String get achLabelDeliveries => 'Deliveries';
+
+  @override
+  String get achTitleSupplies => 'Caretaker';
+
+  @override
+  String get achDescSupplies => 'Staff supplied, every 2 % of a bar';
+
+  @override
+  String get achLabelSupplies => 'Supply steps';
+
+  @override
+  String get achTitleMoves => 'Nomad';
+
+  @override
+  String get achDescMoves => 'Campus moves';
+
+  @override
+  String get achLabelMoves => 'Moves';
+
+  @override
+  String get achTitleBeta => 'Closed beta tester';
+
+  @override
+  String get achDescBeta => 'Played in the closed test';
+
+  @override
+  String get achTitleCredits => 'Credits roll';
+
+  @override
+  String get achDescCredits => 'Looked at the picture credits';
+
+  @override
+  String get achTitleLegal => 'Fine print';
+
+  @override
+  String get achDescLegal => 'Read the terms of use and the privacy policy';
+
+  @override
+  String get achTitlePolyglot => 'Polyglot';
+
+  @override
+  String get achDescPolyglot => 'Played the game in every language';
+
+  @override
+  String get achHiddenLabel => 'Hidden achievement';
+
+  @override
+  String get achBetaThanks =>
+      'Thank you for playing in the closed test and helping to build OpenRes!';
+
+  @override
   String get highestLevel => ' (highest)';
 
   @override

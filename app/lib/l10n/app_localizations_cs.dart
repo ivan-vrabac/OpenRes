@@ -2598,6 +2598,74 @@ class AppLocalizationsCs extends AppLocalizations {
   String get achLabelStreak => 'Dny série';
 
   @override
+  String get achTitleQuests => 'Plnitel úkolů';
+
+  @override
+  String get achDescQuests => 'Splněné denní úkoly';
+
+  @override
+  String get achLabelQuests => 'Úkoly';
+
+  @override
+  String get achTitleDeliveries => 'Kurýr';
+
+  @override
+  String get achDescDeliveries => 'Provedené dodávky';
+
+  @override
+  String get achLabelDeliveries => 'Dodávky';
+
+  @override
+  String get achTitleSupplies => 'Pečovatel';
+
+  @override
+  String get achDescSupplies => 'Zásobování personálu, každá 2 % ukazatele';
+
+  @override
+  String get achLabelSupplies => 'Kroky zásobování';
+
+  @override
+  String get achTitleMoves => 'Nomád';
+
+  @override
+  String get achDescMoves => 'Přesuny kampusu';
+
+  @override
+  String get achLabelMoves => 'Přesuny';
+
+  @override
+  String get achTitleBeta => 'Tester uzavřené bety';
+
+  @override
+  String get achDescBeta => 'Účast v uzavřeném testování';
+
+  @override
+  String get achTitleCredits => 'Závěrečné titulky';
+
+  @override
+  String get achDescCredits => 'Prohlédnutí autorů obrázků';
+
+  @override
+  String get achTitleLegal => 'Drobný tisk';
+
+  @override
+  String get achDescLegal =>
+      'Přečtení podmínek použití a zásad ochrany soukromí';
+
+  @override
+  String get achTitlePolyglot => 'Polyglot';
+
+  @override
+  String get achDescPolyglot => 'Hra vyzkoušena v každém jazyce';
+
+  @override
+  String get achHiddenLabel => 'Skrytý úspěch';
+
+  @override
+  String get achBetaThanks =>
+      'Děkujeme, že jsi hrál v uzavřeném testování a pomáhal budovat OpenRes!';
+
+  @override
   String get highestLevel => ' (nejvyšší)';
 
   @override

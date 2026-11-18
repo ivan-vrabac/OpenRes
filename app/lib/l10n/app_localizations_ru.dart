@@ -2608,6 +2608,74 @@ class AppLocalizationsRu extends AppLocalizations {
   String get achLabelStreak => 'Дней подряд';
 
   @override
+  String get achTitleQuests => 'Мастер заданий';
+
+  @override
+  String get achDescQuests => 'Выполнено ежедневных заданий';
+
+  @override
+  String get achLabelQuests => 'Задания';
+
+  @override
+  String get achTitleDeliveries => 'Курьер';
+
+  @override
+  String get achDescDeliveries => 'Выполнено доставок';
+
+  @override
+  String get achLabelDeliveries => 'Доставки';
+
+  @override
+  String get achTitleSupplies => 'Заботливый';
+
+  @override
+  String get achDescSupplies => 'Персонал обеспечен, за каждые 2 % шкалы';
+
+  @override
+  String get achLabelSupplies => 'Шаги снабжения';
+
+  @override
+  String get achTitleMoves => 'Кочевник';
+
+  @override
+  String get achDescMoves => 'Переезды кампуса';
+
+  @override
+  String get achLabelMoves => 'Переезды';
+
+  @override
+  String get achTitleBeta => 'Тестер закрытой беты';
+
+  @override
+  String get achDescBeta => 'Участие в закрытом тестировании';
+
+  @override
+  String get achTitleCredits => 'Титры';
+
+  @override
+  String get achDescCredits => 'Просмотрены авторы изображений';
+
+  @override
+  String get achTitleLegal => 'Мелкий шрифт';
+
+  @override
+  String get achDescLegal =>
+      'Прочитаны условия использования и политика конфиденциальности';
+
+  @override
+  String get achTitlePolyglot => 'Полиглот';
+
+  @override
+  String get achDescPolyglot => 'Игра на каждом языке';
+
+  @override
+  String get achHiddenLabel => 'Скрытое достижение';
+
+  @override
+  String get achBetaThanks =>
+      'Спасибо, что играли в закрытом тесте и помогали создавать OpenRes!';
+
+  @override
   String get highestLevel => ' (максимум)';
 
   @override

@@ -7,6 +7,7 @@ import '../widgets/async_view.dart' show kSmallPicturePx;
 import '../l10n/l10n_ext.dart';
 import '../l10n/app_global.dart';
 import '../l10n/server_text.dart';
+import '../services/seen.dart';
 
 /// More › Image credits (owner 2026-10-25): the pictures come from Wikimedia Commons and other free
 /// sources whose licenses (CC BY, CC BY-SA) require naming the author, the license and the source.
@@ -27,6 +28,7 @@ class _CreditsScreenState extends State<CreditsScreen> {
   @override
   void initState() {
     super.initState();
+    Seen.report('credits');
     rootBundle.loadString('assets/credits/image_credits.csv').then((s) {
       final rows = parseCsv(s);
       if (rows.length < 2 || !mounted) return;

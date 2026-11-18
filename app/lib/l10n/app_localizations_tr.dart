@@ -2591,6 +2591,74 @@ class AppLocalizationsTr extends AppLocalizations {
   String get achLabelStreak => 'Seri günleri';
 
   @override
+  String get achTitleQuests => 'Görev Ustası';
+
+  @override
+  String get achDescQuests => 'Tamamlanan günlük görevler';
+
+  @override
+  String get achLabelQuests => 'Görevler';
+
+  @override
+  String get achTitleDeliveries => 'Kurye';
+
+  @override
+  String get achDescDeliveries => 'Yapılan teslimatlar';
+
+  @override
+  String get achLabelDeliveries => 'Teslimatlar';
+
+  @override
+  String get achTitleSupplies => 'Bakıcı';
+
+  @override
+  String get achDescSupplies => 'Personel ikmali, çubuğun her %2\'si';
+
+  @override
+  String get achLabelSupplies => 'İkmal adımları';
+
+  @override
+  String get achTitleMoves => 'Göçebe';
+
+  @override
+  String get achDescMoves => 'Kampüs taşınmaları';
+
+  @override
+  String get achLabelMoves => 'Taşınmalar';
+
+  @override
+  String get achTitleBeta => 'Kapalı beta test kullanıcısı';
+
+  @override
+  String get achDescBeta => 'Kapalı testte oynadı';
+
+  @override
+  String get achTitleCredits => 'Jenerik';
+
+  @override
+  String get achDescCredits => 'Görsel kaynaklarına baktı';
+
+  @override
+  String get achTitleLegal => 'Küçük harfler';
+
+  @override
+  String get achDescLegal =>
+      'Kullanım koşullarını ve gizlilik politikasını okudu';
+
+  @override
+  String get achTitlePolyglot => 'Çok dilli';
+
+  @override
+  String get achDescPolyglot => 'Oyunu her dilde oynadı';
+
+  @override
+  String get achHiddenLabel => 'Gizli başarım';
+
+  @override
+  String get achBetaThanks =>
+      'Kapalı testte oynadığın ve OpenRes\'i birlikte geliştirdiğimiz için teşekkürler!';
+
+  @override
   String get highestLevel => ' (en yüksek)';
 
   @override

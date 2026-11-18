@@ -119,7 +119,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: () {
         final p = _p!;
         final isMe = p['isMe'] == true;
-        final ach = (p['achievements'] as List? ?? const []).cast<Map<String, dynamic>>();
         return RefreshIndicator(
           onRefresh: _load,
           child: ListView(padding: tabPadding(context, 12, underAppBar: !widget.embedded), children: [
@@ -187,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.star, color: Colors.amber),
-                title: Text(context.l10n.achievementsOutOf('${p['stars'] ?? ach.length}', '${p['maxStars'] ?? 39}')),
+                title: Text(context.l10n.achievements),
                 trailing: FilledButton.tonal(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => AchievementsScreen(pid: isMe ? null : p['pid'] as String?,

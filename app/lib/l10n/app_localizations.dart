@@ -4403,6 +4403,138 @@ abstract class AppLocalizations {
   /// **'Streak days'**
   String get achLabelStreak;
 
+  /// No description provided for @achTitleQuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Taskmaster'**
+  String get achTitleQuests;
+
+  /// No description provided for @achDescQuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily quests completed'**
+  String get achDescQuests;
+
+  /// No description provided for @achLabelQuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Quests'**
+  String get achLabelQuests;
+
+  /// No description provided for @achTitleDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier'**
+  String get achTitleDeliveries;
+
+  /// No description provided for @achDescDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries made'**
+  String get achDescDeliveries;
+
+  /// No description provided for @achLabelDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get achLabelDeliveries;
+
+  /// No description provided for @achTitleSupplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Caretaker'**
+  String get achTitleSupplies;
+
+  /// No description provided for @achDescSupplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff supplied, every 2 % of a bar'**
+  String get achDescSupplies;
+
+  /// No description provided for @achLabelSupplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply steps'**
+  String get achLabelSupplies;
+
+  /// No description provided for @achTitleMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Nomad'**
+  String get achTitleMoves;
+
+  /// No description provided for @achDescMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus moves'**
+  String get achDescMoves;
+
+  /// No description provided for @achLabelMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves'**
+  String get achLabelMoves;
+
+  /// No description provided for @achTitleBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed beta tester'**
+  String get achTitleBeta;
+
+  /// No description provided for @achDescBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Played in the closed test'**
+  String get achDescBeta;
+
+  /// No description provided for @achTitleCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits roll'**
+  String get achTitleCredits;
+
+  /// No description provided for @achDescCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Looked at the picture credits'**
+  String get achDescCredits;
+
+  /// No description provided for @achTitleLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine print'**
+  String get achTitleLegal;
+
+  /// No description provided for @achDescLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the terms of use and the privacy policy'**
+  String get achDescLegal;
+
+  /// No description provided for @achTitlePolyglot.
+  ///
+  /// In en, this message translates to:
+  /// **'Polyglot'**
+  String get achTitlePolyglot;
+
+  /// No description provided for @achDescPolyglot.
+  ///
+  /// In en, this message translates to:
+  /// **'Played the game in every language'**
+  String get achDescPolyglot;
+
+  /// No description provided for @achHiddenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden achievement'**
+  String get achHiddenLabel;
+
+  /// No description provided for @achBetaThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for playing in the closed test and helping to build OpenRes!'**
+  String get achBetaThanks;
+
   /// No description provided for @highestLevel.
   ///
   /// In en, this message translates to:

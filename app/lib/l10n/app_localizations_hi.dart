@@ -2593,6 +2593,73 @@ class AppLocalizationsHi extends AppLocalizations {
   String get achLabelStreak => 'लगातार दिन';
 
   @override
+  String get achTitleQuests => 'कार्य-प्रवीण';
+
+  @override
+  String get achDescQuests => 'पूरे किए गए दैनिक कार्य';
+
+  @override
+  String get achLabelQuests => 'कार्य';
+
+  @override
+  String get achTitleDeliveries => 'कूरियर';
+
+  @override
+  String get achDescDeliveries => 'की गई डिलीवरी';
+
+  @override
+  String get achLabelDeliveries => 'डिलीवरी';
+
+  @override
+  String get achTitleSupplies => 'देखभालकर्ता';
+
+  @override
+  String get achDescSupplies => 'स्टाफ की आपूर्ति, बार के हर 2% पर';
+
+  @override
+  String get achLabelSupplies => 'आपूर्ति चरण';
+
+  @override
+  String get achTitleMoves => 'घुमंतू';
+
+  @override
+  String get achDescMoves => 'कैंपस स्थानांतरण';
+
+  @override
+  String get achLabelMoves => 'स्थानांतरण';
+
+  @override
+  String get achTitleBeta => 'क्लोज़्ड बीटा टेस्टर';
+
+  @override
+  String get achDescBeta => 'क्लोज़्ड टेस्ट में खेला';
+
+  @override
+  String get achTitleCredits => 'क्रेडिट्स रोल';
+
+  @override
+  String get achDescCredits => 'चित्रों के क्रेडिट देखे';
+
+  @override
+  String get achTitleLegal => 'बारीक अक्षर';
+
+  @override
+  String get achDescLegal => 'उपयोग की शर्तें और गोपनीयता नीति पढ़ीं';
+
+  @override
+  String get achTitlePolyglot => 'बहुभाषी';
+
+  @override
+  String get achDescPolyglot => 'खेल को हर भाषा में खेला';
+
+  @override
+  String get achHiddenLabel => 'छिपी हुई उपलब्धि';
+
+  @override
+  String get achBetaThanks =>
+      'क्लोज़्ड टेस्ट में खेलने और OpenRes बनाने में मदद करने के लिए धन्यवाद!';
+
+  @override
   String get highestLevel => ' (सर्वोच्च)';
 
   @override
