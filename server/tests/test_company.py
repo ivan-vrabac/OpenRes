@@ -148,8 +148,10 @@ def test_survey_tax_wait_and_map():
     r = call("/api/v3/survey", sid, lat=45.6, lng=16.2, radius=1000)
     assert r["err"] == 0 and r["tax"] == g.survey_tax(1000)
     assert call("/api/v3/survey", sid, lat=45.6, lng=16.2, radius=500)["err"] == 0          # no waiting
-    m = call("/api/v3/survey/map", sid, what="land")
+    m = call("/api/v3/survey/map", sid, what="land", full=1)
     vals = base64.b64decode(m["values"])
+    mg = call("/api/v3/survey/map", sid, what="land")                  # the app's bounds request: geometry only, no pixels
+    assert all(mg[k] == m[k] for k in ("n", "step", "south", "west", "north", "east")) and set(base64.b64decode(mg["values"])) == {0}
     assert m["step"] == 4 and m["n"] == 251 and len(vals) == 251 ** 2 and set(vals) <= {0, 1, 2, 3, 4}   # 4 m pixels; 0: outside
     assert call("/api/v3/survey/map", sid, what="nonsense")["code"] == "bad_input"
 
@@ -267,7 +269,7 @@ def test_campus_hexes_touch_edge_to_edge_and_survey_is_round():
     hid, sid = setup_hq("rnd", at=(45.05, 16.05))
     campus_level(hid, 5)
     call("/api/v3/survey", sid, lat=45.05, lng=16.05, radius=500)
-    m = call("/api/v3/survey/map", sid, what="land")
+    m = call("/api/v3/survey/map", sid, what="land", full=1)
     v = base64.b64decode(m["values"])
     n = m["n"]
     assert v[0] == 0 and v[n - 1] == 0 and v[n * n - 1] == 0 and v[(n // 2) * n + n // 2] != 0   # corners cut off

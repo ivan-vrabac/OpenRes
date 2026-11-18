@@ -202,7 +202,7 @@ def grid(what: str, south: float, west: float, north: float, east: float, n: int
     return quality(what, la, lo)
 
 
-def survey_grid(what: str, lat: float, lng: float, radius_m: float, max_n: int = 511):
+def survey_grid(what: str, lat: float, lng: float, radius_m: float, max_n: int = 511, geometry_only: bool = False):
     """A survey picture like 1.2.3's scans: square pixels of `step` metres (4 m, coarser only for big
     radii so it stays under max_n), the centre snapped to a fixed global grid (overlapping surveys
     sample the same points), pixel centres symmetric around it, only the circle. Rows north to south.
@@ -215,6 +215,8 @@ def survey_grid(what: str, lat: float, lng: float, radius_m: float, max_n: int =
     cx = round(lng * 111320.0 * c / step) * step
     off = (np.arange(n) - half) * step
     ys, xs = cy - off, cx + off                              # rows north to south, columns west to east
+    if geometry_only:                # only where the picture lies (no pixels computed): the answer to apps that ask for the
+        return np.zeros((n, n), np.uint8), cy / 111320.0, cx / (111320.0 * c), step, n       # land picture for its bounds
     la, lo = np.meshgrid(ys / 111320.0, xs / (111320.0 * c), indexing="ij")
     if what == "land":
         v = land_code(la, lo)

@@ -31,9 +31,11 @@ Endpoints (all /api/v3/..., signed-in):
 from __future__ import annotations
 
 import base64
+import collections
 import datetime
 import json
 import math
+import os
 import threading
 
 
@@ -932,6 +934,14 @@ def install(api) -> None:
             log(conn, hid, "survey", lat=lat, lng=lng, radius=radius, cost=g.survey_tax(radius))
         return {"err": 0, "tax": g.survey_tax(radius), "next": iso(nxt)}
 
+    # A survey picture costs CPU (a 2 km land survey about 1 s, found by the load test 2026-11-18), and the same player
+    # asks for the same picture again and again (switching resources, reopening the map). So the finished answer is kept
+    # per process, newest used first, within a memory budget.
+    _survey_cache = collections.OrderedDict()
+    _survey_cache_bytes = [0]
+    SURVEY_CACHE_MAX_BYTES = int(os.environ.get("SURVEY_CACHE_MB", "16")) * 1_000_000
+    _survey_cache_lock = threading.Lock()
+
     @api.endpoint("/api/v3/survey/map")
     def survey_map(conn, hid, form):
         what = (form.get("what") or "land").strip()
@@ -940,14 +950,35 @@ def install(api) -> None:
         row = state_row(conn, hid)
         if not row["survey_at"]:
             raise econ.GameError("no_survey", "Order a survey first", key="order_a_survey_first")
-        values, clat, clng, step, n = world.survey_grid(what, row["survey_lat"], row["survey_lng"], row["survey_r"])
+        key = (what, row["survey_lat"], row["survey_lng"], row["survey_r"], bool(form.get("full")))
+        with _survey_cache_lock:
+            hit = _survey_cache.get(key)
+            if hit is not None:
+                _survey_cache.move_to_end(key)
+        if hit is not None:
+            return dict(hit)
+        # The app asks for the "land" picture only to learn where the survey lies and never draws it (it draws the chosen
+        # resource), and land costs about 1 s of CPU at 2 to 5 km (load test 2026-11-18): without full=1 only the
+        # geometry is answered (all pixels 0).
+        values, clat, clng, step, n = world.survey_grid(what, row["survey_lat"], row["survey_lng"], row["survey_r"],
+                                                        geometry_only=(what == "land" and not form.get("full")))
         # the picture's edges: half a pixel beyond the outermost pixel centres
         half_m = (n // 2 + 0.5) * step
         dlat = half_m / 111320.0
         dlng = half_m / (111320.0 * max(abs(math.cos(math.radians(clat))), 0.001))
-        return {"err": 0, "what": what, "n": n, "step": step, "south": clat - dlat, "west": clng - dlng,
-                "north": clat + dlat, "east": clng + dlng, "lat": row["survey_lat"], "lng": row["survey_lng"],
-                "radius": row["survey_r"], "values": base64.b64encode(values.tobytes()).decode()}
+        out = {"err": 0, "what": what, "n": n, "step": step, "south": clat - dlat, "west": clng - dlng,
+               "north": clat + dlat, "east": clng + dlng, "lat": row["survey_lat"], "lng": row["survey_lng"],
+               "radius": row["survey_r"], "values": base64.b64encode(values.tobytes()).decode()}
+        size = len(out["values"])
+        if size <= SURVEY_CACHE_MAX_BYTES // 4:
+            with _survey_cache_lock:
+                if key not in _survey_cache:
+                    _survey_cache[key] = out
+                    _survey_cache_bytes[0] += size
+                while _survey_cache_bytes[0] > SURVEY_CACHE_MAX_BYTES and _survey_cache:
+                    _, old = _survey_cache.popitem(last=False)
+                    _survey_cache_bytes[0] -= len(old["values"])
+        return dict(out)
 
     @api.endpoint("/api/v3/hex/info")
     def hex_info(conn, hid, form):
