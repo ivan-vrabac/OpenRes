@@ -11,8 +11,7 @@
   "notifStorageFullTitle": "Central Storage is full",
   "notifStorageFullBody": "Your hexes and plants have stopped. Sell something or upgrade it.",
   "notifStorageHighTitle": "Central Storage is filling up",
-  "notifStorageHighBody": "It's {percent} % full. Sell something or upgrade it soon.",
-  "updateAppToScan": "Please update OpenRes to the latest version to keep surveying."
+  "notifStorageHighBody": "It's {percent} % full. Sell something or upgrade it soon."
  },
  "cs": {
   "notifBuyOrderFilledTitle": "Objednávka k nákupu byla vyřízena",
@@ -26,8 +25,7 @@
   "notifStorageFullTitle": "Centrální sklad je plný",
   "notifStorageFullBody": "Vaše hexy a závody přestaly vyrábět. Něco prodejte nebo sklad vylepšete.",
   "notifStorageHighTitle": "Centrální sklad se zaplňuje",
-  "notifStorageHighBody": "Je zaplněn z {percent} %. Brzy něco prodejte nebo ho vylepšete.",
-  "updateAppToScan": "Pro další průzkumy aktualizuj OpenRes na nejnovější verzi."
+  "notifStorageHighBody": "Je zaplněn z {percent} %. Brzy něco prodejte nebo ho vylepšete."
  },
  "de": {
   "notifBuyOrderFilledTitle": "Kaufauftrag ausgeführt",
@@ -41,8 +39,7 @@
   "notifStorageFullTitle": "Zentrallager ist voll",
   "notifStorageFullBody": "Deine Hexe und Produktionsanlagen haben die Produktion eingestellt. Verkaufe etwas oder erweitere das Lager.",
   "notifStorageHighTitle": "Zentrallager füllt sich",
-  "notifStorageHighBody": "Es ist zu {percent} % voll. Verkaufe bald etwas oder erweitere es.",
-  "updateAppToScan": "Bitte aktualisiere OpenRes auf die neueste Version, um weiter zu erkunden."
+  "notifStorageHighBody": "Es ist zu {percent} % voll. Verkaufe bald etwas oder erweitere es."
  },
  "es": {
   "notifBuyOrderFilledTitle": "Orden de compra completada",
@@ -56,8 +53,7 @@
   "notifStorageFullTitle": "El Almacén central está lleno",
   "notifStorageFullBody": "Tus hexágonos y plantas se han detenido. Vende algo o amplía el almacén.",
   "notifStorageHighTitle": "El Almacén central se está llenando",
-  "notifStorageHighBody": "Está al {percent} % de su capacidad. Vende algo o amplíalo pronto.",
-  "updateAppToScan": "Actualiza OpenRes a la última versión para seguir explorando."
+  "notifStorageHighBody": "Está al {percent} % de su capacidad. Vende algo o amplíalo pronto."
  },
  "fr": {
   "notifBuyOrderFilledTitle": "Ordre d’achat exécuté",
@@ -71,8 +67,7 @@
   "notifStorageFullTitle": "Le Stockage central est plein",
   "notifStorageFullBody": "Vos hexagones et vos usines se sont arrêtés. Vendez quelque chose ou améliorez le stockage.",
   "notifStorageHighTitle": "Le Stockage central se remplit",
-  "notifStorageHighBody": "Il est rempli à {percent} %. Vendez quelque chose ou améliorez-le bientôt.",
-  "updateAppToScan": "Mets à jour OpenRes vers la dernière version pour continuer les prospections."
+  "notifStorageHighBody": "Il est rempli à {percent} %. Vendez quelque chose ou améliorez-le bientôt."
  },
  "hi": {
   "notifBuyOrderFilledTitle": "खरीद आदेश पूरा हुआ",
@@ -86,8 +81,7 @@
   "notifStorageFullTitle": "केंद्रीय भंडार भर गया है",
   "notifStorageFullBody": "आपके हेक्स और संयंत्र बंद हो गए हैं। कुछ बेचें या भंडार अपग्रेड करें।",
   "notifStorageHighTitle": "केंद्रीय भंडार भर रहा है",
-  "notifStorageHighBody": "यह {percent} % भर चुका है। जल्द कुछ बेचें या इसे अपग्रेड करें।",
-  "updateAppToScan": "सर्वे जारी रखने के लिए कृपया OpenRes को नवीनतम संस्करण में अपडेट करें।"
+  "notifStorageHighBody": "यह {percent} % भर चुका है। जल्द कुछ बेचें या इसे अपग्रेड करें।"
  },
  "hr": {
   "notifBuyOrderFilledTitle": "Nalog za kupnju je izvršen",
@@ -101,8 +95,7 @@
   "notifStorageFullTitle": "Središnje skladište je puno",
   "notifStorageFullBody": "Vaši heksovi i pogoni prestali su proizvoditi. Prodajte nešto ili nadogradite skladište.",
   "notifStorageHighTitle": "Središnje skladište se puni",
-  "notifStorageHighBody": "Popunjeno je {percent} %. Uskoro prodajte nešto ili ga nadogradite.",
-  "updateAppToScan": "Ažuriraj OpenRes na najnoviju verziju kako bi nastavio skenirati."
+  "notifStorageHighBody": "Popunjeno je {percent} %. Uskoro prodajte nešto ili ga nadogradite."
  },
  "it": {
   "notifBuyOrderFilledTitle": "Ordine di acquisto completato",
@@ -116,8 +109,7 @@
   "notifStorageFullTitle": "Il Magazzino centrale è pieno",
   "notifStorageFullBody": "I tuoi esagoni e impianti si sono fermati. Vendi qualcosa o amplia il magazzino.",
   "notifStorageHighTitle": "Il Magazzino centrale si sta riempiendo",
-  "notifStorageHighBody": "È pieno al {percent} %. Vendi qualcosa o amplialo presto.",
-  "updateAppToScan": "Aggiorna OpenRes all'ultima versione per continuare le esplorazioni."
+  "notifStorageHighBody": "È pieno al {percent} %. Vendi qualcosa o amplialo presto."
  },
  "ja": {
   "notifBuyOrderFilledTitle": "買い注文が成立しました",
@@ -131,8 +123,7 @@
   "notifStorageFullTitle": "中央倉庫が満杯です",
   "notifStorageFullBody": "ヘックスと生産施設が停止しました。何かを売却するか、倉庫をアップグレードしてください。",
   "notifStorageHighTitle": "中央倉庫がいっぱいになりそうです",
-  "notifStorageHighBody": "使用率は{percent} %です。早めに何かを売却するか、アップグレードしてください。",
-  "updateAppToScan": "調査を続けるには、OpenResを最新バージョンに更新してください。"
+  "notifStorageHighBody": "使用率は{percent} %です。早めに何かを売却するか、アップグレードしてください。"
  },
  "ko": {
   "notifBuyOrderFilledTitle": "구매 주문 체결",
@@ -146,8 +137,7 @@
   "notifStorageFullTitle": "중앙 창고가 가득 찼습니다",
   "notifStorageFullBody": "헥스와 생산 시설이 멈췄습니다. 물품을 팔거나 창고를 업그레이드하세요.",
   "notifStorageHighTitle": "중앙 창고가 차고 있습니다",
-  "notifStorageHighBody": "현재 {percent} % 찼습니다. 곧 물품을 팔거나 업그레이드하세요.",
-  "updateAppToScan": "탐사를 계속하려면 OpenRes를 최신 버전으로 업데이트하세요."
+  "notifStorageHighBody": "현재 {percent} % 찼습니다. 곧 물품을 팔거나 업그레이드하세요."
  },
  "nl": {
   "notifBuyOrderFilledTitle": "Kooporder uitgevoerd",
@@ -161,8 +151,7 @@
   "notifStorageFullTitle": "Centrale opslag is vol",
   "notifStorageFullBody": "Je hexen en fabrieken zijn gestopt. Verkoop iets of breid de opslag uit.",
   "notifStorageHighTitle": "Centrale opslag raakt vol",
-  "notifStorageHighBody": "De opslag is {percent} % vol. Verkoop binnenkort iets of breid deze uit.",
-  "updateAppToScan": "Werk OpenRes bij naar de nieuwste versie om te blijven verkennen."
+  "notifStorageHighBody": "De opslag is {percent} % vol. Verkoop binnenkort iets of breid deze uit."
  },
  "pl": {
   "notifBuyOrderFilledTitle": "Zlecenie kupna zrealizowane",
@@ -176,8 +165,7 @@
   "notifStorageFullTitle": "Magazyn centralny jest pełny",
   "notifStorageFullBody": "Twoje heksy i zakłady wstrzymały pracę. Sprzedaj coś lub rozbuduj magazyn.",
   "notifStorageHighTitle": "Magazyn centralny się zapełnia",
-  "notifStorageHighBody": "Jest zapełniony w {percent} %. Sprzedaj coś lub wkrótce go rozbuduj.",
-  "updateAppToScan": "Zaktualizuj OpenRes do najnowszej wersji, aby dalej prowadzić badania."
+  "notifStorageHighBody": "Jest zapełniony w {percent} %. Sprzedaj coś lub wkrótce go rozbuduj."
  },
  "pt-BR": {
   "notifBuyOrderFilledTitle": "Ordem de compra concluída",
@@ -191,8 +179,7 @@
   "notifStorageFullTitle": "Armazém Central está cheio",
   "notifStorageFullBody": "Seus hexágonos e fábricas pararam. Venda algo ou amplie o armazém.",
   "notifStorageHighTitle": "Armazém Central está enchendo",
-  "notifStorageHighBody": "Está {percent} % cheio. Venda algo ou amplie-o em breve.",
-  "updateAppToScan": "Atualize o OpenRes para a versão mais recente para continuar as prospecções."
+  "notifStorageHighBody": "Está {percent} % cheio. Venda algo ou amplie-o em breve."
  },
  "ru": {
   "notifBuyOrderFilledTitle": "Заявка на покупку исполнена",
@@ -206,8 +193,7 @@
   "notifStorageFullTitle": "Центральный склад заполнен",
   "notifStorageFullBody": "Ваши гексы и предприятия остановились. Продайте что-нибудь или улучшите склад.",
   "notifStorageHighTitle": "Центральный склад заполняется",
-  "notifStorageHighBody": "Он заполнен на {percent} %. Скоро продайте что-нибудь или улучшите склад.",
-  "updateAppToScan": "Обновите OpenRes до последней версии, чтобы продолжить разведку."
+  "notifStorageHighBody": "Он заполнен на {percent} %. Скоро продайте что-нибудь или улучшите склад."
  },
  "sr-Cyrl": {
   "notifBuyOrderFilledTitle": "Налог за куповину је извршен",
@@ -221,8 +207,7 @@
   "notifStorageFullTitle": "Централно складиште је пуно",
   "notifStorageFullBody": "Ваши хексови и постројења су престали да производе. Продајте нешто или надоградите складиште.",
   "notifStorageHighTitle": "Централно складиште се пуни",
-  "notifStorageHighBody": "Попуњено је {percent} %. Ускоро продајте нешто или га надоградите.",
-  "updateAppToScan": "Ажурирај OpenRes на најновију верзију да би наставио скенирање."
+  "notifStorageHighBody": "Попуњено је {percent} %. Ускоро продајте нешто или га надоградите."
  },
  "tr": {
   "notifBuyOrderFilledTitle": "Alış emri tamamlandı",
@@ -236,8 +221,7 @@
   "notifStorageFullTitle": "Merkez Depo dolu",
   "notifStorageFullBody": "Altıgenleriniz ve tesisleriniz durdu. Bir şey satın veya depoyu yükseltin.",
   "notifStorageHighTitle": "Merkez Depo doluyor",
-  "notifStorageHighBody": "% {percent} dolu. Yakında bir şey satın veya depoyu yükseltin.",
-  "updateAppToScan": "Taramaya devam etmek için OpenRes'i en son sürüme güncelle."
+  "notifStorageHighBody": "% {percent} dolu. Yakında bir şey satın veya depoyu yükseltin."
  },
  "zh-Hans": {
   "notifBuyOrderFilledTitle": "买入订单已成交",
@@ -251,7 +235,6 @@
   "notifStorageFullTitle": "中央仓库已满",
   "notifStorageFullBody": "您的地块和生产设施已停止运作。请出售一些物品或升级仓库。",
   "notifStorageHighTitle": "中央仓库快满了",
-  "notifStorageHighBody": "仓库已使用 {percent} % 的容量。请尽快出售物品或升级仓库。",
-  "updateAppToScan": "请将 OpenRes 更新到最新版本以继续勘测。"
+  "notifStorageHighBody": "仓库已使用 {percent} % 的容量。请尽快出售物品或升级仓库。"
  }
 }

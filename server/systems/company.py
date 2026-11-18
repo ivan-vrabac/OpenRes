@@ -915,13 +915,6 @@ def install(api) -> None:
 
     @api.endpoint("/api/v3/survey")
     def survey(conn, hid, form):
-        # Apps from 0.9.1 on draw the picture themselves and say so (local=1). While SURVEY_NEEDS_APP=1 an older app is
-        # asked to update instead of ordering a survey it would need the server's picture for (owner 2026-11-18).
-        # Off by default: the owner switches it on once the new app is in both stores.
-        if os.environ.get("SURVEY_NEEDS_APP") == "1" and form.get("local") != "1":
-            from . import notify_text
-            raise econ.GameError("update_app", notify_text.render(notify_text.lang_of(conn, hid), "updateAppToScan"),
-                                 key="update_app_to_scan")
         lat, lng = player_pos(form)
         radius = float_arg(form, "radius", default=100, lo=50, hi=50_000)
         with econ.tx(conn):
