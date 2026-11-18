@@ -809,7 +809,17 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                 setState(() => _following = true);
                 if (_pos != null) _mapCtrl.move(_pos!, 15);
               }, active: _following, tip: context.l10n.myLocation),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
+              // copies the crosshair position (moved here from beside Build, owner 2026-11-18: stray taps)
+              _mapBtn(Icons.location_pin, () {
+                final pos = _mapCenter ?? _pos;
+                if (pos == null) return;
+                final coords =
+                    '${pos.latitude.toStringAsFixed(6)},${pos.longitude.toStringAsFixed(6)}';
+                Clipboard.setData(ClipboardData(text: coords));
+                _snack(context.l10n.copied);
+              }, tip: context.l10n.copied),
+              const SizedBox(width: 4),
               // Zoom
               _mapBtn(Icons.add, () {
                 final z = (_mapCtrl.camera.zoom + 1).clamp(3.0, 19.0);
@@ -880,7 +890,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
               // ── Left: the resource of the chosen category ───────────────
               SizedBox(
                 key: _resourceBtnKey,
-                width: 52,
+                width: 46,
                 height: 66,
                 child: GestureDetector(
                   onTap: _openResourceMenu,
@@ -898,29 +908,25 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                 ),
               ),
 
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // ── Survey categories (same style as the settings button) ─────────
               SizedBox(
                 key: _categoryBtnKey,
-                width: 52, height: 66,
+                width: 46, height: 66,
                 child: Material(
                   color: Colors.white.withValues(alpha: 0.07),
                   borderRadius: BorderRadius.circular(_innerR),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(_innerR),
                     onTap: _openCategoryMenu,
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(_kCategoryIcon[_category], size: 20, color: AppColors.accent),
-                      const SizedBox(height: 2),
-                      Text(catLabel(_category), maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 9, color: AppColors.t54)),
-                    ]),
+                    child: Center(child: Tooltip(message: catLabel(_category),
+                        child: Icon(_kCategoryIcon[_category], size: 24, color: AppColors.accent))),
                   ),
                 ),
               ),
 
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // ── Center: scan button ───────────────────────────────────────
               Expanded(
@@ -962,11 +968,11 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                 })),
               ),
 
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // ── Survey settings: the radius (limited by the Campus level), remembered ──
               SizedBox(
-                width: 44, height: 66,
+                width: 46, height: 66,
                 child: Material(
                   color: Colors.white.withValues(alpha: 0.07),
                   borderRadius: BorderRadius.circular(_innerR),
@@ -974,49 +980,20 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                     onTap: _movingCampus ? () => setState(() => _movingCampus = false)
                         : co.hasCampus ? _surveySettings : null,
                     borderRadius: BorderRadius.circular(_innerR),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(_movingCampus ? Icons.close : Icons.tune, size: 20,
-                          color: co.hasCampus ? AppColors.accent : Colors.white24),
-                      const SizedBox(height: 2),
-                      Text(_movingCampus ? context.l10n.cancel
-                          : scanRadius >= 1000 ? '${trimDec((scanRadius / 1000).toStringAsFixed(1))} km' : '${scanRadius.round()} m',
-                          style: TextStyle(fontSize: 9, color: AppColors.t54)),
-                    ]),
+                    child: Center(child: Icon(_movingCampus ? Icons.close : Icons.tune, size: 24,
+                        color: co.hasCampus ? AppColors.accent : Colors.white24)),
                   ),
                 ),
               ),
 
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // ── Right, near the thumb: coords + build ─────────────────────────────────
               SizedBox(
-                width: 52,
+                width: 46,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Coordinates copy button — always copies the crosshair position
-                    GestureDetector(
-                      onTap: () {
-                        final pos = _mapCenter ?? _pos;
-                        if (pos == null) return;
-                        final coords =
-                            '${pos.latitude.toStringAsFixed(6)},${pos.longitude.toStringAsFixed(6)}';
-                        Clipboard.setData(ClipboardData(text: coords));
-                        _snack(context.l10n.copied);
-                      },
-                      child: Container(
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(_innerR),
-                          border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
-                        ),
-                        child: Center(
-                          child: Icon(Icons.location_pin, size: 14, color: AppColors.accent),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
                     // Build icon: in range is checked live as the crosshair moves
                     ValueListenableBuilder<double>(key: _buildBtnKey, valueListenable: _crosshairDist, builder: (_, __, ___) {
                     final c = _mapCenter ?? _pos;
@@ -1025,7 +1002,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                     return GestureDetector(
                       onTap: buildReady ? () => _showBuildDialog(selectedResult) : null,
                       child: Container(
-                        height: 36, width: 52,
+                        height: 66, width: 46,
                         decoration: BoxDecoration(
                           color: buildReady
                               ? Colors.amber.withValues(alpha: 0.15)
@@ -1036,7 +1013,7 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
                               : Border.all(color: Colors.white12),
                         ),
                         child: Stack(alignment: Alignment.center, children: [
-                          Icon(Icons.construction, size: 22,
+                          Icon(Icons.construction, size: 28,
                               color: buildReady ? Colors.amber : Colors.white24),
                         ]),
                       ),
