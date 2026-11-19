@@ -199,6 +199,7 @@ def install(api) -> None:
         if target == hid:
             with econ.tx(conn):
                 new = check(conn, h, hid)
+        viewer = hid
         hid = target
         m = metrics(conn, h, hid)
         got = {r[0]: r[1] for r in conn.execute("SELECT code, ts FROM achievements WHERE hid=?", (hid,))}
@@ -213,9 +214,13 @@ def install(api) -> None:
                         "value": m[key],
                         "tiers": list(tiers), "stars": stars, "next": nxt,
                         "unlockedAt": [got.get(f"{key}_{i + 1}") for i in range(len(tiers))]})
+        hidden_stars = sum(1 for k in HIDDEN if f"{k}_1" in got)     # the stars stay, whatever is listed
+        # listed only once earned; on another player's page only those the viewer has earned too (owner 2026-11-19)
+        seen_by_viewer = got if viewer == hid else {r[0] for r in conn.execute(
+            "SELECT code FROM achievements WHERE hid=?", (viewer,))}
         if v2:
-            for key, (title, desc) in HIDDEN.items():         # listed only once earned
-                if f"{key}_1" in got:
+            for key, (title, desc) in HIDDEN.items():
+                if f"{key}_1" in got and f"{key}_1" in seen_by_viewer:
                     out.append({"key": key, "title": title, "description": desc, "unit": "", "label": "", "value": 1,
                                 "tiers": [1], "stars": 1, "next": None, "hidden": True,
                                 "unlockedAt": [got.get(f"{key}_1")]})
@@ -229,5 +234,5 @@ def install(api) -> None:
         listed = [a for a in out if not a.get("hidden")]
         # the three hidden ones count in the maximum (v2 apps); the beta star is the one above it
         return {"err": 0, "achievements": out, "new": new, "earned": earned, "beta": beta,
-                "stars": sum(a["stars"] for a in out) + (1 if beta else 0),
+                "stars": sum(a["stars"] for a in out if not a.get("hidden")) + (hidden_stars if v2 else 0) + (1 if beta else 0),
                 "maxStars": 3 * len(listed) + (len(HIDDEN) if v2 else 0)}

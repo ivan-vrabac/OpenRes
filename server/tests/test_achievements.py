@@ -78,3 +78,25 @@ def test_hidden_achievements_show_only_when_earned_and_pass_the_maximum():
     assert "Closed beta tester" in r["earned"] and "Polyglot" in r["earned"]
     old = call("/api/v1/achievements", sid)                                  # an older app does not see them in the list
     assert not any(a.get("hidden") for a in old["achievements"]) and old["maxStars"] == 39 and old["beta"] is True
+
+
+def test_other_players_see_only_hidden_achievements_they_have_too():
+    from systems import players as social
+    hid, sid, _ = new_player("ach4", level=25)
+    hid2, sid2, _ = new_player("ach5", level=25)
+    call("/api/v3/state", sid)
+    call("/api/v3/state", sid2)
+    call("/api/v3/achievements/seen", sid, what="credits")
+    with main.get_db() as conn:
+        from systems import achievements
+        achievements.grant(conn, hid, "beta")
+        conn.commit()
+        pid = social.pid_of(conn, hid)
+        pid2 = social.pid_of(conn, hid2)
+    r = call("/api/v1/achievements", sid2, ach=2, pid=pid)             # the viewer has no hidden achievement
+    assert not any(a.get("hidden") for a in r["achievements"])
+    assert r["beta"] is True and r["stars"] == 2                       # the stars stay: credits + beta
+    call("/api/v3/achievements/seen", sid2, what="credits")
+    r = call("/api/v1/achievements", sid2, ach=2, pid=pid)             # now both have "credits"
+    assert [a["key"] for a in r["achievements"] if a.get("hidden")] == ["credits"]
+    assert call("/api/v1/achievements", sid, ach=2, pid=pid2)["stars"] == 1
