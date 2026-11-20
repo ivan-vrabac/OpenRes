@@ -119,8 +119,8 @@ class _HexSheetState extends State<_HexSheet> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(co.itemName(h['item'] as String), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               Text(context.l10n.quality2(co.opName(h['op'] as String), '${h['quality']}'), style: TextStyle(color: AppColors.t70)),
-              // owner 2026-11-16: what the hex makes in an hour (with its supervisor), not its value
-              Text('${context.l10n.outputH}: ${fmtNum(((h['ratePerHour'] as num?) ?? 0) / (h['item'] == 'electricity' ? 1000 : 1))}'
+              // owner 2026-11-16: what the hex makes in an hour (with its supervisor), not its value; owner 2026-11-20: with the visit, research and supplies too, like the overview
+              Text('${context.l10n.outputH}: ${fmtNum(((h['ratePerHour'] as num?) ?? 0) * co.outputFactor / (h['item'] == 'electricity' ? 1000 : 1))}'
                   '${h['item'] == 'electricity' ? ' ${tr.unitKwh}' : ''}',
                   style: TextStyle(color: AppColors.t54, fontSize: 12)),
             ])),
