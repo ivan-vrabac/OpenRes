@@ -111,7 +111,14 @@ async fn act(cfg: &Cfg, f: &HashMap<String, String>) -> Value {
     let mut body = json!({"op": "mod_act", "action": get("action"), "report": get("report"), "target": target, "hours": get("hours"), "reason": get("reason"), "name": get("name"),
                           "contact": get("contact"), "confirm": get("confirm"), "key": get("key"), "days": get("days")});
     let mut r = id(cfg, body.clone()).await;
-    if r["pending"].as_bool().unwrap_or(false) {
+    if r["pending"].as_bool().unwrap_or(false) && get("action") == "delete_all" {
+        // erasure on request: the company's rows in its shard and the market go, then the identity data
+        let hid = r["target"].as_str().unwrap_or("").to_string();
+        crate::identity::purge_everywhere(cfg, &hid).await;
+        body["n"] = json!(0);
+        body["target"] = json!(hid);
+        r = id(cfg, body).await;
+    } else if r["pending"].as_bool().unwrap_or(false) {
         // the wipe: the company's game goes in its shard and the open buy orders in the market, then the ban and the log are written
         let hid = r["target"].as_str().unwrap_or("").to_string();
         let a = call(cfg, &shard_db(cfg, &hid), "wipe_game", true, &[("hid", hid.clone())], None).await;
@@ -141,10 +148,23 @@ pub async fn endpoint(State(cfg): State<Arc<Cfg>>, OriginalUri(uri): OriginalUri
     }
     let out = match uri.path().trim_end_matches('/').rsplit('/').next().unwrap_or("") {
         "company" => company(&cfg, f.get("pid").map(|p| p.as_str()).unwrap_or("")).await,
+        "flags" => {
+            let g = |k: &str| f.get(k).cloned().unwrap_or_default();
+            let r = id(&cfg, json!({"op": "mod_flags", "kind": g("kind"), "state": g("state"), "q": g("q"), "days": g("days").parse::<i64>().unwrap_or(30), "now": crate::identity::now_iso()})).await;
+            fill(&cfg, r).await
+        }
+        "context" => id(&cfg, json!({"op": "mod_context", "id": f.get("id").and_then(|x| x.trim().parse::<u64>().ok()).unwrap_or(0)})).await,
         "act" => act(&cfg, &f).await,
         _ => {
             if let Some(c) = f.get("company").filter(|c| !c.is_empty()) {
                 company(&cfg, c).await
+            } else if f.get("flags").map(|x| !x.is_empty()).unwrap_or(false) {
+                // the website forwards only mod/reports and mod/act: the flag log and its context come through here
+                let g = |k: &str| f.get(k).cloned().unwrap_or_default();
+                let r = id(&cfg, json!({"op": "mod_flags", "kind": g("kind"), "state": g("state"), "q": g("q"), "days": g("days").parse::<i64>().unwrap_or(30), "now": crate::identity::now_iso()})).await;
+                fill(&cfg, r).await
+            } else if let Some(cid) = f.get("context").filter(|c| !c.is_empty()) {
+                id(&cfg, json!({"op": "mod_context", "id": cid.trim().parse::<u64>().unwrap_or(0)})).await
             } else if f.get("stats").map(|s| !s.is_empty()).unwrap_or(false) {
                 stats(&cfg, &f).await
             } else {

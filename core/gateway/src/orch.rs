@@ -348,13 +348,16 @@ async fn relay_shard(cfg: Arc<Cfg>, k: u64) {
             None => tokio::time::sleep(std::time::Duration::from_secs(1)).await,
         }
     };
+    let mut idle: u64 = 0;
     loop {
         let rows = call(&cfg, &shard, "outbox", false, &[("since", cursor.to_string()), ("limit", "200".to_string())], None).await;
         let rows = rows.and_then(|v| v.as_array().cloned()).unwrap_or_default();
         if rows.is_empty() {
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            idle += 1;
+            tokio::time::sleep(std::time::Duration::from_millis((100 * idle).min(600))).await;
             continue;
         }
+        idle = 0;
         let max_seq = rows.iter().filter_map(|r| r["seq"].as_u64()).max().unwrap_or(cursor);
         let results = futures::future::join_all(rows.iter().map(|r| {
             let (cfg, shard) = (cfg.clone(), shard.clone());
@@ -378,6 +381,25 @@ pub fn start_relay(cfg: Arc<Cfg>) {
 }
 
 /// how many player shards still have changes the relay has not copied (a test waits for 0)
+/// the old rows of the player shards go (activity log 7 days, events 7 days, ledger 90 days ...): every hour, in slices so no shard is held for long
+pub fn start_janitor(cfg: Arc<Cfg>) {
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(180)).await;
+        loop {
+            for k in 0..cfg.shards {
+                for _ in 0..200 {
+                    let r = call(&cfg, &format!("openres-s{}", k), "prune_old", true, &[("limit", "2000".to_string())], None).await;
+                    if r.and_then(|v| v["more"].as_bool()) != Some(true) {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+        }
+    });
+}
+
 /// the clouds (hex counts per square) are rebuilt from the hexes themselves and corrected where they drifted (a relay step lost in a crash); only when the relay has
 /// nothing waiting before and after, so no legitimate change is mistaken for a drift. Returns the number of squares fixed, or None when it was not safe to run.
 pub async fn rebuild_clouds(cfg: &Cfg) -> Option<u64> {
@@ -865,25 +887,33 @@ async fn stuck_once(cfg: &Cfg, part: u64) {
 pub fn start_market_workers(cfg: Arc<Cfg>) {
     let c = cfg.clone();
     tokio::spawn(async move {
+        let mut idle: u64 = 0;
         loop {
             let mut n = 0;
             for p in 0..c.mparts {
                 n += deliveries_once(&c, p).await;
             }
             if n == 0 {
-                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                idle += 1;
+                tokio::time::sleep(std::time::Duration::from_millis((100 * idle).min(600))).await;
+            } else {
+                idle = 0;
             }
         }
     });
     let c = cfg.clone();
     tokio::spawn(async move {
+        let mut idle: u64 = 0;
         loop {
             let mut n = 0;
             for k in 0..c.shards {
                 n += msgs_once(&c, k).await;
             }
             if n == 0 {
-                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                idle += 1;
+                tokio::time::sleep(std::time::Duration::from_millis((200 * idle).min(800))).await;
+            } else {
+                idle = 0;
             }
         }
     });

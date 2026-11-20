@@ -98,13 +98,17 @@ async fn push_once(cfg: &Cfg, k: u64) -> usize {
 
 pub fn start_push_worker(cfg: Arc<Cfg>) {
     tokio::spawn(async move {
+        let mut idle: u64 = 0;
         loop {
             let mut n = 0;
             for k in 0..cfg.shards {
                 n += push_once(&cfg, k).await;
             }
             if n == 0 {
-                tokio::time::sleep(Duration::from_millis(200)).await;
+                idle += 1;
+                tokio::time::sleep(Duration::from_millis((200 * idle).min(800))).await;
+            } else {
+                idle = 0;
             }
         }
     });

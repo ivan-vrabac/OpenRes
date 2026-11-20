@@ -69,7 +69,10 @@ pub fn travel_check(db: &Local, hid: &str, lat: f64, lng: f64, now: i64, write: 
             d = 0.0;
         }
         if d > TRAVEL_FREE_M && d / 1000.0 / dt_h > TRAVEL_MAX_KMH {
-            return Err(err("teleport", "Your position jumped too far too fast. Wait a moment and try again.", "your_position_jumped_too_far_too_fast_wait_a_moment_and_try", json!({})));
+            // `_signal` is for the gateway: it keeps the flag for the moderators and strips the field before the app sees the answer
+            let mut e = err("teleport", "Your position jumped too far too fast. Wait a moment and try again.", "your_position_jumped_too_far_too_fast_wait_a_moment_and_try", json!({}));
+            e["_signal"] = json!({"kind": "teleport", "detail": format!("{:.1} km in {:.1} min ({:.0} km/h) from {:.4},{:.4}", d / 1000.0, dt_h * 60.0, d / 1000.0 / dt_h, plat, plng), "lat": lat, "lng": lng});
+            return Err(e);
         }
     }
     if write {

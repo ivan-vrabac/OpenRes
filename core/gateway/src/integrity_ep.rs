@@ -32,7 +32,8 @@ pub async fn endpoint(State(cfg): State<Arc<Cfg>>, OriginalUri(uri): OriginalUri
                 Some(payload) => {
                     let (problems, verdict) = evaluate(&payload, &nonce, now_f() * 1000.0);
                     let lock = locks(&verdict);
-                    id(&cfg, json!({"op": "integ_store", "hid": hid, "problems": problems, "verdict": verdict.to_string(), "locks": lock})).await;
+                    let ctx = if problems.is_empty() { String::new() } else { crate::risk::context(&cfg, &hid).await };
+                    id(&cfg, json!({"op": "integ_store", "hid": hid, "problems": problems, "verdict": verdict.to_string(), "locks": lock, "context": ctx})).await;
                     crate::envelope::forget(&hid);
                     json!({"err": 0, "status": "checked"})
                 }
