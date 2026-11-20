@@ -33,7 +33,7 @@ def test_new_achievements_only_for_apps_that_ask_and_count_real_data():
         for i in range(3):
             conn.execute("INSERT INTO delivery_quests(hid, slot, item, qty, credits, books, created_at, expires_at, delivered_at) "
                          "VALUES(?,?,?,?,?,?,?,?,?)", (hid, i, "iron_ore", 1, 1, 1, now, now, now if i < 2 else None))
-        for gain in (30.0, 20.0, 50.0):              # 100 % of bars in three feedings: 50 steps of 2 %, not 3 times
+        for gain in (30.0, 20.0, 50.0):              # 100 % of bars in three feedings: one whole bar (one step), not 3 times
             conn.execute("INSERT INTO game_events(ts, type, hid, public, data) VALUES(?,?,?,?,?)",
                          (now, "staff_supplied", hid, 0, '{"gain": %s}' % gain))
         conn.execute("INSERT INTO game_events(ts, type, hid, public, data) VALUES(?,?,?,?,?)", (now, "campus_moved", hid, 0, "{}"))
@@ -46,7 +46,7 @@ def test_new_achievements_only_for_apps_that_ask_and_count_real_data():
     assert len(new["achievements"]) == 17 and new["maxStars"] == 54       # 17 x 3, and the 3 hidden ones
     assert by["quests"]["value"] == 10 and by["quests"]["stars"] == 1 and by["quests"]["next"] == 100
     assert by["deliveries"]["value"] == 2 and by["deliveries"]["stars"] == 0
-    assert by["supplies"]["value"] == 50 and by["supplies"]["stars"] == 1 and by["supplies"]["next"] == 250
+    assert by["supplies"]["value"] == 1 and by["supplies"]["stars"] == 1 and by["supplies"]["next"] == 5
     assert by["moves"]["value"] == 1 and by["moves"]["stars"] == 1
     assert "Taskmaster: First star" in new["earned"] and "Nomad: First star" in new["earned"]
 
