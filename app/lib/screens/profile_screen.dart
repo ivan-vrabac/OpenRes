@@ -173,7 +173,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(stageLabel('${p['campusStage']}'), style: TextStyle(color: AppColors.t54, fontSize: 12)),
               ])),
             _gridSection(context.l10n.hexes, p['hexesByItem'], (it) => Stack(alignment: Alignment.bottomCenter, children: [
-              HexPicture(itemPicture(it['item'] as String), size: 60),
+              HexPicture(itemPictureOrEnergy((it['op'] ?? '') as String, it['item'] as String), size: 60),
               _countTag('×${it['count']}'),
             ])),
             _gridSection(context.l10n.plants, p['plants'], (it) => Stack(alignment: Alignment.bottomCenter, children: [
