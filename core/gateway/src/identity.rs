@@ -615,7 +615,10 @@ pub async fn endpoint(State(cfg): State<Arc<Cfg>>, OriginalUri(uri): OriginalUri
         "account/delete" => account(&cfg, "delete", &f, &hid).await,
         "account/cancel_delete" => account(&cfg, "cancel", &f, &hid).await,
         "device" => id(&cfg, json!({"op": "device", "hid": hid, "device": form_of(&f, "device")})).await,
-        "signal" => id(&cfg, json!({"op": "signal", "hid": hid, "kind": form_of(&f, "kind"), "lat": form_of(&f, "lat"), "lng": form_of(&f, "lng"), "detail": form_of(&f, "detail")})).await,
+        "signal" => {
+            let ctx = if form_of(&f, "kind") == "mock_gps" { crate::risk::context(&cfg, &hid).await } else { String::new() };
+            id(&cfg, json!({"op": "signal", "hid": hid, "kind": form_of(&f, "kind"), "lat": form_of(&f, "lat"), "lng": form_of(&f, "lng"), "detail": form_of(&f, "detail"), "context": ctx})).await
+        }
         _ => {
             // report: the player is named by its public id
             let kind = form_of(&f, "kind");

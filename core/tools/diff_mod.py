@@ -60,12 +60,12 @@ print(subprocess.run([sys.executable, "P:/OpenRes/spike-stdb/tools/stdb_import_i
 client = TestClient(main.app)
 cl = httpx.Client(timeout=60)
 CHECKS = DIFFS = 0
-SKIP = {"pid", "targetPid", "sid"}
+SKIP = {"pid", "targetPid", "sid", "hasContext"}
 
 
 def norm(v):
     if isinstance(v, dict):
-        return {k: ("<x>" if k in SKIP and x else norm(x)) for k, x in v.items()}
+        return {k: ("<x>" if k in SKIP and x else norm(x)) for k, x in v.items() if k != "hasContext"}
     if isinstance(v, list):
         return [norm(x) for x in v]
     if isinstance(v, str):

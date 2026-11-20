@@ -24,6 +24,7 @@ mod identity;
 mod identity_import;
 mod identity_mod;
 mod modinfo;
+mod prune;
 mod account;
 mod mwrites;
 
@@ -1329,6 +1330,14 @@ fn cloud_reconcile_route(ctx: &mut HandlerContext, req: Request) -> Response {
 }
 
 #[handler]
+fn prune_old_route(ctx: &mut HandlerContext, req: Request) -> Response {
+    if let Some(r) = guard(ctx, &req) { return r; }
+    let now = now_us(ctx, &req);
+    let limit = query_param(&req, "limit").parse::<usize>().unwrap_or(2000).clamp(1, 20000);
+    json_response(ctx.with_tx(|tx| prune::prune_old(&tx.db, now, limit)).to_string())
+}
+
+#[handler]
 fn m_has_order_route(ctx: &mut HandlerContext, req: Request) -> Response {
     if let Some(r) = guard(ctx, &req) { return r; }
     let id = query_param(&req, "order_id");
@@ -2080,6 +2089,7 @@ fn router() -> Router {
         .post("/m_purge", m_purge_route)
         .get("/m_order_hids", m_order_hids_route)
         .get("/m_has_order", m_has_order_route)
+        .post("/prune_old", prune_old_route)
         .post("/cloud_truth", cloud_truth_route)
         .post("/cloud_reconcile", cloud_reconcile_route)
         .post("/m_sales", m_sales_route)

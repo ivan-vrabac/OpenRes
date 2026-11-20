@@ -142,7 +142,8 @@ pub fn mod_company(db: &Local, now: i64, hid: &str) -> Value {
     }).collect();
     let mut sigs: Vec<CheatSignals> = db.cheat_signals().hid().filter(&hid.to_string()).collect();
     sigs.sort_by(|a, b| b.id.cmp(&a.id));
-    let signals: Vec<Value> = sigs.iter().take(300).map(|s| json!({"id": s.id, "ts": s.ts, "kind": s.kind, "detail": s.detail, "lat": s.lat, "lng": s.lng, "reviewed": s.reviewed})).collect();
+    let signals: Vec<Value> = sigs.iter().take(300).map(|s| json!({"id": s.id, "ts": s.ts, "kind": s.kind, "detail": s.detail, "lat": s.lat, "lng": s.lng, "reviewed": s.reviewed,
+                                                                    "hasContext": db.risk_context().id().find(s.id).is_some()})).collect();
     let mut reps: Vec<Reports> = db.reports().target_hid().filter(&hid.to_string()).collect();
     reps.sort_by(|a, b| b.id.cmp(&a.id));
     let reports: Vec<Value> = reps.iter().take(50).map(|r| json!({"ts": r.ts, "reason": r.reason, "note": r.note, "status": r.status, "by": name_of(db, &r.reporter_hid)})).collect();
@@ -236,6 +237,27 @@ pub fn mod_act(db: &Local, now: i64, b: &Value) -> Result<Value, Value> {
             }
             reason = format!("{}, banned for good, {} rows of game data removed", why, b["n"].as_i64().unwrap_or(0));
         }
+        ("delete_all", Some(t)) => {
+            // erasure on request (GDPR): the company name typed again confirms it; the gateway first removes the shard and the market data, then this removes the identity data
+            let name = name_of(db, t);
+            if s("confirm") != name {
+                return bad("Type the company name to confirm", "type_the_company_name_to_confirm");
+            }
+            if b["n"].is_null() {
+                return Ok(json!({"err": 0, "pending": true, "name": name, "target": t}));
+            }
+            crate::identity::purge(db, t);
+            // the moderators' own log keeps no trace of the name: the entries about it are made anonymous, the contact messages it wrote are removed
+            for mut l in db.mod_log().iter().filter(|l| l.target == name || l.detail.contains(&name)).collect::<Vec<_>>() {
+                if l.target == name { l.target = "(erased)".to_string(); }
+                l.detail = l.detail.replace(&name, "(erased)");
+                db.mod_log().id().update(l);
+            }
+            for id in db.contact_messages().iter().filter(|c| !c.company.is_empty() && c.company.to_lowercase() == name.to_lowercase()).map(|c| c.id).collect::<Vec<_>>() {
+                db.contact_messages().id().delete(id);
+            }
+            reason = "all data deleted on request".to_string();
+        }
         ("retention", _) => {
             let key = s("key");
             let Some(row) = RETENTION.iter().find(|r| r.0 == key) else { return bad("Unknown setting", "unknown_setting") };
@@ -279,6 +301,24 @@ pub fn mod_act(db: &Local, now: i64, b: &Value) -> Result<Value, Value> {
     Ok(json!({"err": 0, "target": target, "rename": renamed.map(|(o, n)| json!({"old": o, "new": n}))}))
 }
 
+/// the flag log (cheat signals of all companies, newest first, kept as long as the "cheat signals" retention): filter by kind, review state, company text, days
+pub fn mod_flags(db: &Local, b: &Value) -> Value {
+    let kind = b["kind"].as_str().unwrap_or("").to_string();
+    let state = b["state"].as_str().unwrap_or("").to_string();
+    let q = b["q"].as_str().unwrap_or("").trim().to_string();
+    let days = b["days"].as_i64().unwrap_or(30).clamp(1, 400);
+    let since = iso(crate::game::parse_iso(b["now"].as_str().unwrap_or("")).unwrap_or(0) - days * 86_400_000_000);
+    let mut rows: Vec<CheatSignals> = db.cheat_signals().iter()
+        .filter(|s| (kind.is_empty() || s.kind == kind) && (state.is_empty() || (state == "open" && s.reviewed == 0) || (state == "reviewed" && s.reviewed == 1))
+            && s.ts.as_str() >= since.as_str() && (q.is_empty() || contains_ci(&name_of(db, &s.hid), &q) || contains_ci(&s.detail, &q)))
+        .collect();
+    rows.sort_by(|a, b| b.id.cmp(&a.id));
+    let total = rows.len();
+    let flags: Vec<Value> = rows.iter().take(300).map(|s| json!({"id": s.id, "ts": s.ts, "kind": s.kind, "detail": s.detail, "lat": s.lat, "lng": s.lng, "reviewed": s.reviewed,
+        "name": name_of(db, &s.hid), "pid": pid_ph(&s.hid), "hasContext": db.risk_context().id().find(s.id).is_some(), "banned": active_ban(db, 0, &s.hid).is_some()})).collect();
+    json!({"err": 0, "total": total, "flags": flags})
+}
+
 /// the daily clean-up: everything older than its retention goes
 pub fn prune(db: &Local, now: i64) -> Value {
     let cut = |key: &str| iso(now - retention_days(db, key) * 86_400_000_000);
@@ -288,5 +328,6 @@ pub fn prune(db: &Local, now: i64) -> Value {
     for id in db.mod_log().iter().filter(|l| l.ts < c_log).map(|l| l.id).collect::<Vec<_>>() { db.mod_log().id().delete(id); }
     for id in db.contact_messages().iter().filter(|c| c.ts < c_con).map(|c| c.id).collect::<Vec<_>>() { db.contact_messages().id().delete(id); }
     for id in db.cheat_signals().iter().filter(|s| s.ts < c_sig).map(|s| s.id).collect::<Vec<_>>() { db.cheat_signals().id().delete(id); }
+    for id in db.risk_context().iter().filter(|c| c.ts < c_sig).map(|c| c.id).collect::<Vec<_>>() { db.risk_context().id().delete(id); }
     json!({"err": 0})
 }

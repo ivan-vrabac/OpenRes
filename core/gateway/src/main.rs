@@ -10,6 +10,7 @@ mod legal;
 mod store;
 mod gauth;
 mod attest;
+mod risk;
 mod moderation;
 mod integrity_ep;
 mod push;
@@ -99,9 +100,31 @@ fn zlib(cfg: &Cfg, text: &str) -> Vec<u8> {
 tokio::task_local! {
     /// a fresh session for this request's answer (the session it came with is older than a week)
     static RENEW: Option<String>;
+    /// the company of this request (an answer can carry a cheat flag for the moderators)
+    static CUR_HID: String;
+    /// the endpoint of this request (a refusal is counted for it in the statistics)
+    static CUR_EP: String;
 }
 
+static GCFG: std::sync::OnceLock<Arc<Cfg>> = std::sync::OnceLock::new();
+
 fn answer(cfg: &Cfg, json: &str) -> Response {
+    // a refusal is a small answer with "err":1 (the keys may come in any order)
+    if json.len() < 600 && (json.contains("\"err\":1") || json.contains("\"err\": 1")) {
+        if let Ok(ep) = CUR_EP.try_with(|e| e.clone()) {
+            flush_store().lock().unwrap().entry(ep).or_insert((0, 0.0, 0.0, 0)).3 += 1;
+        }
+    }
+    if json.contains("\"_signal\"") {
+        if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(json) {
+            if let Some(sig) = v.as_object_mut().and_then(|o| o.remove("_signal")) {
+                if let (Ok(hid), Some(c)) = (CUR_HID.try_with(|h| h.clone()), GCFG.get()) {
+                    risk::record(c.clone(), hid, sig);
+                }
+                return answer(cfg, &v.to_string());
+            }
+        }
+    }
     if let Ok(Some(sid)) = RENEW.try_with(|r| r.clone()) {
         if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(json) {
             if v.as_object().map(|o| o.get("err").and_then(|e| e.as_i64()).unwrap_or(0) == 0).unwrap_or(false) {
@@ -333,7 +356,8 @@ async fn handle(cfg: &Arc<Cfg>, ep: &str, f: HashMap<String, String>) -> Respons
 
 async fn handle_timed(cfg: &Arc<Cfg>, ep: &str, f: HashMap<String, String>) -> Response {
     let renew = f.get("sid").and_then(|s| parse_sid(cfg, s)).filter(|(_, iat)| now_s() - iat > envelope::RENEW_AFTER_S).map(|(h, _)| envelope::make_sid(cfg, &h));
-    RENEW.scope(renew, handle_inner(cfg, ep, f)).await
+    let hid = f.get("sid").and_then(|s| hid_from_sid(cfg, s)).unwrap_or_default();
+    CUR_EP.scope(ep.to_string(), CUR_HID.scope(hid, RENEW.scope(renew, handle_inner(cfg, ep, f)))).await
 }
 
 async fn handle_inner(cfg: &Arc<Cfg>, ep: &str, f: HashMap<String, String>) -> Response {
@@ -791,6 +815,7 @@ async fn main() {
         client,
         catalog,
     });
+    let _ = GCFG.set(cfg.clone());
     attest::start_counter_worker(cfg.clone());
     start_stats_worker(cfg.clone());
     if env("RELAY", "1") == "1" {
@@ -820,6 +845,7 @@ async fn main() {
             identity::start_deletion_worker(c.clone());
             moderation::start_prune_worker(c.clone());
             orch::start_pending_sweeper(c.clone());
+            orch::start_janitor(c.clone());
             if env("CLOUD_REBUILD", "1") == "1" {
                 orch::start_cloud_worker(c.clone());
             }

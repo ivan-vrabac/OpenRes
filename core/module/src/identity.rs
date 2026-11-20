@@ -237,6 +237,18 @@ pub struct ReqStats {
     pub refused: i64,
 }
 
+/// what the company had been doing when a flag was raised (its last activity log lines, position): kept with the flag, as long as the flag
+#[spacetimedb::table(accessor = risk_context)]
+#[derive(Clone)]
+pub struct RiskContext {
+    #[primary_key]
+    pub id: u64, // the id of the flag (cheat_signals)
+    #[index(btree)]
+    pub hid: String,
+    pub ts: String,
+    pub context: String,
+}
+
 pub fn gerr(code: &str, msg: &str, key: &str, params: Value) -> Value {
     let mut o = json!({"err": 1, "code": code, "key": key, "msg": msg});
     if params.as_object().map(|p| !p.is_empty()).unwrap_or(false) {
@@ -511,7 +523,7 @@ fn rename_commit(db: &Local, hid: &str, new: &str) -> Result<Value, Value> {
 }
 
 /// every identity row of a company goes (account deletion)
-fn purge(db: &Local, hid: &str) {
+pub fn purge(db: &Local, hid: &str) {
     let h = hid.to_string();
     db.accounts().hid().delete(&h);
     drop_identities(db, hid, None);
@@ -524,6 +536,7 @@ fn purge(db: &Local, hid: &str) {
         db.player_devices().key().delete(&k);
     }
     db.cheat_signals().hid().delete(&h);
+    let _ = db.risk_context().hid().delete(&h);
     for id in db.reports().iter().filter(|r| r.reporter_hid == hid || r.target_hid == hid).map(|r| r.id).collect::<Vec<_>>() {
         db.reports().id().delete(id);
     }
@@ -550,7 +563,7 @@ fn delete_account(db: &Local, now: i64, hid: &str) -> Value {
 
 // ---- signals and reports ---------------------------------------------------------------------------------------------------------------
 
-fn signal(db: &Local, now: i64, hid: &str, kind: &str, detail: &str, lat: Option<f64>, lng: Option<f64>) {
+fn signal(db: &Local, now: i64, hid: &str, kind: &str, detail: &str, lat: Option<f64>, lng: Option<f64>, context: &str) {
     if hid.is_empty() || !SIGNAL_KINDS.contains(&kind) {
         return;
     }
@@ -558,7 +571,10 @@ fn signal(db: &Local, now: i64, hid: &str, kind: &str, detail: &str, lat: Option
     if db.cheat_signals().hid().filter(&hid.to_string()).any(|r| r.kind == kind && r.ts > since) {
         return;
     }
-    db.cheat_signals().insert(CheatSignals { id: 0, ts: iso(now), hid: hid.to_string(), kind: kind.to_string(), detail: detail.chars().take(300).collect(), lat, lng, reviewed: 0 });
+    let row = db.cheat_signals().insert(CheatSignals { id: 0, ts: iso(now), hid: hid.to_string(), kind: kind.to_string(), detail: detail.chars().take(300).collect(), lat, lng, reviewed: 0 });
+    if !context.is_empty() {
+        db.risk_context().insert(RiskContext { id: row.id, hid: hid.to_string(), ts: iso(now), context: context.chars().take(12000).collect() });
+    }
 }
 
 fn is_hex64(d: &str) -> bool {
@@ -592,7 +608,7 @@ fn app_signal(db: &Local, now: i64, hid: &str, b: &Value) -> Result<Value, Value
         (Some(a), Some(o)) if (-90.0..=90.0).contains(&a) && (-180.0..=180.0).contains(&o) => (Some(a), Some(o)),
         _ => (None, None),
     };
-    signal(db, now, hid, "mock_gps", &s(b, "detail").chars().take(100).collect::<String>(), lat, lng);
+    signal(db, now, hid, "mock_gps", &s(b, "detail").chars().take(100).collect::<String>(), lat, lng, &s(b, "context"));
     Ok(json!({"err": 0}))
 }
 
@@ -699,7 +715,7 @@ pub fn run(db: &Local, now: i64, b: &Value) -> Value {
         "device" => device(db, now, &hid, &s(b, "device")),
         "signal" => app_signal(db, now, &hid, b),
         "signal_add" => {
-            signal(db, now, &hid, &s(b, "kind"), &s(b, "detail"), b["lat"].as_f64(), b["lng"].as_f64());
+            signal(db, now, &hid, &s(b, "kind"), &s(b, "detail"), b["lat"].as_f64(), b["lng"].as_f64(), &s(b, "context"));
             Ok(json!({"err": 0}))
         }
         "report" => report(db, now, &hid, b),
@@ -767,7 +783,7 @@ pub fn run(db: &Local, now: i64, b: &Value) -> Value {
             if exists { db.co_integrity().hid().update(r); } else { db.co_integrity().insert(r); }
             if !problems.is_empty() {
                 let d = problems.iter().map(|p| p.as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(", ");
-                signal(db, now, &hid, "integrity", &d, None, None);
+                signal(db, now, &hid, "integrity", &d, None, None, &s(b, "context"));
             }
             Ok(json!({"err": 0}))
         }
@@ -862,6 +878,14 @@ pub fn run(db: &Local, now: i64, b: &Value) -> Value {
             rows.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
             Ok(json!({"err": 0, "stats": rows.iter().map(|(p, (n, t, mx, rf))| json!({"path": p, "calls": n, "avgMs": if *n > 0 { r1(t / *n as f64) } else { 0.0 }, "maxMs": r1(*mx), "totalS": r1(t / 1000.0), "refused": rf})).collect::<Vec<_>>()}))
         }
+        "mod_context" => {
+            let id = b["id"].as_u64().unwrap_or(0);
+            Ok(match db.risk_context().id().find(id) {
+                Some(c) => json!({"err": 0, "ts": c.ts, "context": serde_json::from_str::<Value>(&c.context).unwrap_or(Value::Null)}),
+                None => json!({"err": 0, "context": Value::Null}),
+            })
+        }
+        "mod_flags" => Ok(crate::identity_mod::mod_flags(db, b)),
         "mod_reports" => Ok(crate::identity_mod::mod_reports(db, now, b)),
         "mod_company_core" => Ok(crate::identity_mod::mod_company(db, now, &hid)),
         "mod_act" => crate::identity_mod::mod_act(db, now, b),
