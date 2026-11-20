@@ -2623,10 +2623,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get achTitleSupplies => 'Verzorger';
 
   @override
-  String get achDescSupplies => 'Personeel bevoorraad, per 2 % van een balk';
+  String get achDescSupplies => 'Personeel bevoorraad, per volle balk';
 
   @override
-  String get achLabelSupplies => 'Bevoorradingsstappen';
+  String get achLabelSupplies => 'Gevulde balken';
 
   @override
   String get achTitleMoves => 'Nomade';

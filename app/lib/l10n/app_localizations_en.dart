@@ -2613,10 +2613,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get achTitleSupplies => 'Caretaker';
 
   @override
-  String get achDescSupplies => 'Staff supplied, every 2 % of a bar';
+  String get achDescSupplies => 'Staff supplied, every full bar';
 
   @override
-  String get achLabelSupplies => 'Supply steps';
+  String get achLabelSupplies => 'Bars filled';
 
   @override
   String get achTitleMoves => 'Nomad';

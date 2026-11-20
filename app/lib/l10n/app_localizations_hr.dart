@@ -2623,10 +2623,10 @@ class AppLocalizationsHr extends AppLocalizations {
   String get achTitleSupplies => 'Skrbnik';
 
   @override
-  String get achDescSupplies => 'Osoblje opskrbljeno, svakih 2 % trake';
+  String get achDescSupplies => 'Osoblje opskrbljeno, svaka puna traka';
 
   @override
-  String get achLabelSupplies => 'Koraci opskrbe';
+  String get achLabelSupplies => 'Napunjene trake';
 
   @override
   String get achTitleMoves => 'Nomad';

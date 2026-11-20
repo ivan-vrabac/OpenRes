@@ -2626,10 +2626,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get achTitleSupplies => 'Zelador';
 
   @override
-  String get achDescSupplies => 'Equipe abastecida, a cada 2 % de uma barra';
+  String get achDescSupplies => 'Equipe abastecida, a cada barra cheia';
 
   @override
-  String get achLabelSupplies => 'Etapas de abastecimento';
+  String get achLabelSupplies => 'Barras enchidas';
 
   @override
   String get achTitleMoves => 'Nômade';
@@ -5668,10 +5668,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get achTitleSupplies => 'Zelador';
 
   @override
-  String get achDescSupplies => 'Equipe abastecida, a cada 2 % de uma barra';
+  String get achDescSupplies => 'Equipe abastecida, a cada barra cheia';
 
   @override
-  String get achLabelSupplies => 'Etapas de abastecimento';
+  String get achLabelSupplies => 'Barras enchidas';
 
   @override
   String get achTitleMoves => 'Nômade';

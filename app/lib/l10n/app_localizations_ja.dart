@@ -2561,10 +2561,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get achTitleSupplies => '世話係';
 
   @override
-  String get achDescSupplies => 'スタッフへの補給(バー2%ごと)';
+  String get achDescSupplies => 'スタッフへの補給(バーが満タンになるごと)';
 
   @override
-  String get achLabelSupplies => '補給ステップ';
+  String get achLabelSupplies => '満タンにしたバー';
 
   @override
   String get achTitleMoves => '遊牧民';

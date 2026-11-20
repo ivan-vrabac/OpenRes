@@ -2623,10 +2623,10 @@ class AppLocalizationsSr extends AppLocalizations {
   String get achTitleSupplies => 'Старалац';
 
   @override
-  String get achDescSupplies => 'Особље снабдевено, на сваких 2 % траке';
+  String get achDescSupplies => 'Особље снабдевено, свака пуна трака';
 
   @override
-  String get achLabelSupplies => 'Кораци снабдевања';
+  String get achLabelSupplies => 'Напуњене траке';
 
   @override
   String get achTitleMoves => 'Номад';
@@ -5662,10 +5662,10 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String get achTitleSupplies => 'Старалац';
 
   @override
-  String get achDescSupplies => 'Особље снабдевено, на сваких 2 % траке';
+  String get achDescSupplies => 'Особље снабдевено, свака пуна трака';
 
   @override
-  String get achLabelSupplies => 'Кораци снабдевања';
+  String get achLabelSupplies => 'Напуњене траке';
 
   @override
   String get achTitleMoves => 'Номад';

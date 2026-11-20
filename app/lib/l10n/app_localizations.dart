@@ -4448,13 +4448,13 @@ abstract class AppLocalizations {
   /// No description provided for @achDescSupplies.
   ///
   /// In en, this message translates to:
-  /// **'Staff supplied, every 2 % of a bar'**
+  /// **'Staff supplied, every full bar'**
   String get achDescSupplies;
 
   /// No description provided for @achLabelSupplies.
   ///
   /// In en, this message translates to:
-  /// **'Supply steps'**
+  /// **'Bars filled'**
   String get achLabelSupplies;
 
   /// No description provided for @achTitleMoves.

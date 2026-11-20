@@ -2612,10 +2612,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get achTitleSupplies => 'Bakıcı';
 
   @override
-  String get achDescSupplies => 'Personel ikmali, çubuğun her %2\'si';
+  String get achDescSupplies => 'Personel ikmali, her dolu çubuk';
 
   @override
-  String get achLabelSupplies => 'İkmal adımları';
+  String get achLabelSupplies => 'Doldurulan çubuklar';
 
   @override
   String get achTitleMoves => 'Göçebe';

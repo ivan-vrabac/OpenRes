@@ -2619,10 +2619,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get achTitleSupplies => 'Pečovatel';
 
   @override
-  String get achDescSupplies => 'Zásobování personálu, každá 2 % ukazatele';
+  String get achDescSupplies => 'Zásobování personálu, každý plný ukazatel';
 
   @override
-  String get achLabelSupplies => 'Kroky zásobování';
+  String get achLabelSupplies => 'Naplněné ukazatele';
 
   @override
   String get achTitleMoves => 'Nomád';

@@ -2566,10 +2566,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get achTitleSupplies => '돌보미';
 
   @override
-  String get achDescSupplies => '직원 보급, 게이지 2%마다';
+  String get achDescSupplies => '직원 보급, 게이지가 가득 찰 때마다';
 
   @override
-  String get achLabelSupplies => '보급 단계';
+  String get achLabelSupplies => '가득 채운 게이지';
 
   @override
   String get achTitleMoves => '유목민';

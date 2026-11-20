@@ -2629,10 +2629,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get achTitleSupplies => 'Заботливый';
 
   @override
-  String get achDescSupplies => 'Персонал обеспечен, за каждые 2 % шкалы';
+  String get achDescSupplies => 'Персонал обеспечен, за каждую полную шкалу';
 
   @override
-  String get achLabelSupplies => 'Шаги снабжения';
+  String get achLabelSupplies => 'Заполненные шкалы';
 
   @override
   String get achTitleMoves => 'Кочевник';

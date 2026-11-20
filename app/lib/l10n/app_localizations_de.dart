@@ -2632,10 +2632,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get achTitleSupplies => 'Fürsorger';
 
   @override
-  String get achDescSupplies => 'Personal versorgt, je 2 % einer Anzeige';
+  String get achDescSupplies => 'Personal versorgt, jede volle Anzeige';
 
   @override
-  String get achLabelSupplies => 'Versorgungsschritte';
+  String get achLabelSupplies => 'Gefüllte Anzeigen';
 
   @override
   String get achTitleMoves => 'Nomade';

@@ -2626,10 +2626,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get achTitleSupplies => 'Opiekun';
 
   @override
-  String get achDescSupplies => 'Zaopatrzenie personelu, co 2 % paska';
+  String get achDescSupplies => 'Zaopatrzenie personelu, każdy pełny pasek';
 
   @override
-  String get achLabelSupplies => 'Kroki zaopatrzenia';
+  String get achLabelSupplies => 'Wypełnione paski';
 
   @override
   String get achTitleMoves => 'Nomada';

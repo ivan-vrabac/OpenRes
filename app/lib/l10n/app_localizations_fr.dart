@@ -2630,11 +2630,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get achTitleSupplies => 'Intendant';
 
   @override
-  String get achDescSupplies =>
-      'Personnel approvisionné, par tranche de 2 % d\'une jauge';
+  String get achDescSupplies => 'Personnel approvisionné, chaque jauge pleine';
 
   @override
-  String get achLabelSupplies => 'Paliers d\'approvisionnement';
+  String get achLabelSupplies => 'Jauges remplies';
 
   @override
   String get achTitleMoves => 'Nomade';

@@ -2614,10 +2614,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get achTitleSupplies => 'देखभालकर्ता';
 
   @override
-  String get achDescSupplies => 'स्टाफ की आपूर्ति, बार के हर 2% पर';
+  String get achDescSupplies => 'स्टाफ की आपूर्ति, हर पूरा भरा बार';
 
   @override
-  String get achLabelSupplies => 'आपूर्ति चरण';
+  String get achLabelSupplies => 'भरे गए बार';
 
   @override
   String get achTitleMoves => 'घुमंतू';

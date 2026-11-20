@@ -2542,10 +2542,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get achTitleSupplies => '照料者';
 
   @override
-  String get achDescSupplies => '为员工补给,每填充进度条 2%';
+  String get achDescSupplies => '为员工补给,每填满一条进度条';
 
   @override
-  String get achLabelSupplies => '补给步数';
+  String get achLabelSupplies => '填满的进度条';
 
   @override
   String get achTitleMoves => '游牧者';
@@ -5497,10 +5497,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get achTitleSupplies => '照料者';
 
   @override
-  String get achDescSupplies => '为员工补给,每填充进度条 2%';
+  String get achDescSupplies => '为员工补给,每填满一条进度条';
 
   @override
-  String get achLabelSupplies => '补给步数';
+  String get achLabelSupplies => '填满的进度条';
 
   @override
   String get achTitleMoves => '游牧者';

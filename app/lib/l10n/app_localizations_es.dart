@@ -2626,10 +2626,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get achTitleSupplies => 'Cuidador';
 
   @override
-  String get achDescSupplies => 'Personal abastecido, cada 2 % de una barra';
+  String get achDescSupplies => 'Personal abastecido, cada barra llena';
 
   @override
-  String get achLabelSupplies => 'Pasos de suministro';
+  String get achLabelSupplies => 'Barras llenadas';
 
   @override
   String get achTitleMoves => 'Nómada';
