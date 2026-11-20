@@ -78,3 +78,7 @@ venv/
 Thumbs.db
 *.swp
 tools/blocked_hashes.txt
+core/module/target/
+core/gateway/target/
+core/gateway/data/
+core/results/

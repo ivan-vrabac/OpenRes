@@ -103,3 +103,40 @@ jobs:
           flutter test test/api_e2e_test.dart --dart-define=API_BASE_URL=http://127.0.0.1:8000
       - if: failure()
         run: cat /tmp/e2e/server.out
+
+  core-module:
+    name: Core module (SpacetimeDB wasm)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core/module
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            core/module/target
+          key: core-module-${{ hashFiles('core/module/Cargo.lock') }}
+      - name: Test build (features dev, testclock)
+        run: cargo build --release --target wasm32-unknown-unknown --features dev,testclock --locked
+      - name: Production build (no test features)
+        run: cargo build --release --target wasm32-unknown-unknown --locked
+
+  core-gateway:
+    name: Core gateway (Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core/gateway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            core/gateway/target
+          key: core-gateway-${{ hashFiles('core/gateway/Cargo.lock') }}
+      - run: cargo build --release --locked
+      - run: python3 -m compileall -q ../tools

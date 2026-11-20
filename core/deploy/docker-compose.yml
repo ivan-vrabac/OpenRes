@@ -1,0 +1,48 @@
+# the new core: SpacetimeDB (internal only, never published) and the gateway (the only door). Secrets come from the environment / .env
+services:
+  stdb:
+    image: clockworklabs/spacetime
+    user: root
+    command: ["--root-dir", "/stdb", "start", "--listen-addr", "0.0.0.0:3000"]
+    volumes: ["stdb_data:/stdb"]
+    restart: unless-stopped
+    networks: [core]
+  gateway:
+    build: { context: ../gateway, dockerfile: ../deploy/Dockerfile.gateway }
+    depends_on: [stdb]
+    restart: unless-stopped
+    ulimits: { nofile: { soft: 1048576, hard: 1048576 } }
+    environment:
+      STDB: http://stdb:3000
+      SHARDS: "16"
+      WORLD_SHARDS: "16"
+      ZLIB_LEVEL: "9"
+      SESSION_SECRET: ${SESSION_SECRET}          # the SAME secret as the old server (sessions stay valid)
+      RELAY: "1"                                  # workers: only the gateway holding the lease in the identity database runs them
+      CAP_PER_MINUTE: "90"
+      MAP_CAP_PER_MINUTE: "240"
+      # identity (same values as the old server's environment)
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      APPLE_BUNDLE_IDS: ${APPLE_BUNDLE_IDS:-resources.vrabac.eu}
+      MOD_PASSWORD: ${MOD_PASSWORD}
+      LEGACY_LOGIN_HIDS: ${LEGACY_LOGIN_HIDS}      # the two store reviewers' account ids
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      LEGAL_OPERATOR: ${LEGAL_OPERATOR:-}
+      LEGAL_CONTACT: ${LEGAL_CONTACT:-}
+      INTEGRITY_CREDENTIALS: /run/secrets/play_integrity.json
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/play_integrity.json
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      INTEGRITY_ENFORCE: "1"
+      STORE_PROOF_IOS: "on"
+      STORE_PROOF_ANDROID: "on"
+      STORE_PROOF_TESTING: "0"
+      APP_ATTEST_APP_ID: ${APP_ATTEST_APP_ID}
+      APP_ATTEST_ENFORCE: ${APP_ATTEST_ENFORCE:-off}
+      IOS_PUSH_TEXT: "on"
+      ANDROID_PUSH_TEXT: "on"
+    volumes: ["../../production/secrets/play_integrity.json:/run/secrets/play_integrity.json:ro"]
+    ports: ["127.0.0.1:8002:8002"]                # Caddy proxies to this
+    networks: [core]
+volumes: { stdb_data: {} }
+networks: { core: {} }
