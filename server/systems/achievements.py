@@ -27,9 +27,9 @@ DEFS = {
     # 2026-11-18 (owner): only sent to apps that ask for them (ach=2), older apps would show the bare key
     "quests":       ("Taskmaster", "Daily quests completed", (10, 100, 500), "quests"),
     "deliveries":   ("Courier", "Deliveries made", (10, 50, 200), "deliveries"),
-    # counted in steps of 2 % of a need's bar (not in times: one big feeding is not worth more than many small ones, and
-    # feeding one item a thousand times does not count): a full bar is 50, all five needs kept full for a month 250
-    "supplies":     ("Caretaker", "Staff supplied (every 2 % of a bar)", (50, 250, 750), "steps"),
+    # counted in whole bars (owner 2026-11-20): every 100 % filled adds one step, partial fills of all five needs add up (a need's full bar is worth
+    # 2 % output): all five needs kept full for a month is 5, so the stars are 1, 5 and 15 (about three months)
+    "supplies":     ("Caretaker", "Staff supplied (every full bar)", (1, 5, 15), "bars"),
     "moves":        ("Nomad", "Campus moves", (1, 3, 10), "moves"),
 }
 NEW_KEYS = ("quests", "deliveries", "supplies", "moves")
@@ -50,7 +50,7 @@ LABELS = {
     "campus": "Campus level", "age": "Days", "balance": "Credits", "value": "Value", "hexes": "Hexes",
     "plants": "Plant levels", "masters": "Master's", "tantalum": "mg", "dark_matter": "Research level",
     "surveys": "Surveys", "trader": "Trades", "storage": "Storage level", "streak": "Streak days",
-    "quests": "Quests", "deliveries": "Deliveries", "supplies": "Supply steps", "moves": "Moves",
+    "quests": "Quests", "deliveries": "Deliveries", "supplies": "Bars filled", "moves": "Moves",
 }
 
 
@@ -97,7 +97,7 @@ def metrics(conn, h, hid) -> dict:
 
 
 def supply_steps(conn, hid) -> int:
-    """Every 2 % of a need's bar that staff supplies filled. Older events have no "gain": it is worked out from the
+    """Whole bars the staff supplies filled (the percent gains of all needs add up, 100 % is one step). Older events have no "gain": it is worked out from the
     goods and the Campus level of today."""
     import gamedata as g
     try:
@@ -116,7 +116,7 @@ def supply_steps(conn, hid) -> int:
             total += float(d["gain"])
         else:
             total += min(100.0, d.get("qty", 0) * g.PRICES.get(d.get("item"), 0) / value * 100)
-    return int(total // 2)
+    return int(total // 100)
 
 
 def seen(conn, hid) -> set:
