@@ -8,14 +8,14 @@ import 'async_view.dart' show kBigPicturePx, kSmallPicturePx;
 import 'hex_tiles.dart';
 
 
-/// The game's own pictures (items, plants, operations, land: 122 of them, decoded at the small icon size,
+/// The game's own pictures (items, plants, operations: the ones in use, decoded at the small icon size,
 /// kSmallPicturePx: about 8 MB; the plants also in full for Production's big cards: about 9 MB) and
 /// the leaderboard flags are decoded once, a moment after the game opens, and PINNED (owner 2026-11-06):
 /// Market, Storage, Production, Hexes and the leaderboards show them at once, also right after the app was
 /// closed. Only warming them was not enough: the map's tiles share the image cache, and scrolling the map
 /// pushed the pictures out again. A pinned picture keeps a listener, so the cache never lets it go.
 /// They are kept under the same key `Image.asset(path)` (and `cacheWidth`) uses.
-const _folders = ['assets/game/items/', 'assets/game/plants/', 'assets/game/operations/', 'assets/game/land/',
+const _folders = ['assets/game/items/', 'assets/game/plants/', 'assets/game/operations/',
     'assets/game/ui/', 'assets/game/campus/'];
 /// Country flags: shown at 18 to 52 px, kept at this width (owner 2026-11-13).
 const kFlagPicturePx = 128;
@@ -98,7 +98,7 @@ final picturesLoading = ValueNotifier<bool>(false);
 
 final _essential = Completer<void>();
 
-/// Done when the pictures every screen needs at once (items, plants, operations, land, the logo) are decoded.
+/// Done when the pictures every screen needs at once (items, plants, operations, the logo) are decoded.
 /// The start screen waits for this (2026-11-15); the campuses and the flags follow while the game is open.
 Future<void> get essentialPicturesReady => _essential.future;
 
@@ -265,7 +265,7 @@ Future<void> _warmAll() async {
       final big = <ImageProvider>[];
       final hex = <String>[];
       for (final path in await assetsIn(_folders)) {
-        if (path.startsWith('assets/game/items/') || path.startsWith('assets/game/land/') ||
+        if (path.startsWith('assets/game/items/') ||
             path.startsWith('assets/game/operations/')) {
           hex.add(path);
         }

@@ -31,8 +31,6 @@ item,chicken,Chicken,items/chicken.png,placeholder,drawn by tools/game_assets.py
 item,carp,Carp,items/carp.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,trout,Trout,items/trout.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,sardines,Sardines,items/sardines.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-item,cod,Cod,items/cod.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-item,tuna,Tuna,items/tuna.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,electricity,Electricity,items/electricity.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,lumber,Lumber,items/lumber.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,wood_pellets,Wood pellets,items/wood_pellets.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
@@ -52,7 +50,6 @@ item,sugar,Sugar,items/sugar.png,placeholder,drawn by tools/game_assets.py,CC BY
 item,dairy_products,Dairy products,items/dairy_products.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,meat_products,Meat products,items/meat_products.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,fish_products,Fish products,items/fish_products.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-item,smoked_fish,Smoked fish,items/smoked_fish.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,grocery_packs,Grocery packs,items/grocery_packs.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,juice,Juice,items/juice.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,meals,Meals,items/meals.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
@@ -72,12 +69,6 @@ item,supercomputers,Supercomputers,items/supercomputers.png,placeholder,drawn by
 item,medical_devices,Medical devices,items/medical_devices.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,tantalum,Tantalum,items/tantalum.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 item,ta180m,Tantalum-180m,items/ta180m.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-operation,mine,Mine,operations/mine.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-operation,oil_well,Oil well,operations/oil_well.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-operation,logging_camp,Logging camp,operations/logging_camp.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-operation,farm,Farm,operations/farm.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-operation,ranch,Ranch,operations/ranch.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-operation,fish_farm,Fish farm,operations/fish_farm.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 operation,solar_farm,Solar farm,operations/solar_farm.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 operation,wind_farm,Wind farm,operations/wind_farm.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 plant,coal_power,Coal power plant,plants/coal_power.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
@@ -116,9 +107,4 @@ plant,supercomputer_center,Supercomputer center,plants/supercomputer_center.png,
 plant,medical_lab,Medical lab,plants/medical_lab.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 plant,tantalum_refinery,Tantalum refinery,plants/tantalum_refinery.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 plant,isotope_lab,Isotope lab,plants/isotope_lab.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-land,mineral,Mineral deposit,land/mineral.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-land,forest,Forest,land/forest.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-land,farmland,Farmland,land/farmland.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-land,pasture,Pasture,land/pasture.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
-land,water,Water,land/water.png,placeholder,drawn by tools/game_assets.py,CC BY-NC 4.0
 ui,logo,OpenRes logo,ui/logo.png,photo,the launcher icon diamond (RPG icon pack),CC0

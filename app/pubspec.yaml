@@ -40,7 +40,6 @@ flutter:
     - assets/game/items/
     - assets/game/operations/
     - assets/game/plants/
-    - assets/game/land/
     - assets/game/campus/
     - assets/game/ui/
     - assets/images_countryflags/
