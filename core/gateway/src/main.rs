@@ -773,8 +773,8 @@ async fn world_test(State(cfg): State<Arc<Cfg>>, Path(what): Path<String>, axum:
         let w = worldgen::world();
         match what.as_str() {
             "at" => {
-                let (land, items, sun, wind) = w.at(lat, lng);
-                serde_json::json!({"land": worldgen::World::land_name(land), "items": items, "sun": sun, "wind": wind}).to_string()
+                let (items, sun, wind) = w.at(lat, lng);
+                serde_json::json!({"items": items, "sun": sun, "wind": wind}).to_string()
             }
             "survey" => {
                 let (v, clat, clng, step, n) = w.survey_grid(&what2, lat, lng, radius, false);

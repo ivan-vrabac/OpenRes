@@ -242,10 +242,10 @@ def around(lat: float, lng: float, radius_m: float) -> tuple[float, float, float
 
 
 def at(lat: float, lng: float) -> dict:
-    """Everything about one point: its land and the quality of every item found there."""
+    """Everything about one point: the quality of every item found there, the sun and the wind."""
     found = {}
     for item in _ITEMS:                        # the same values the survey pictures show
         q = int(quality(item, lat, lng))
         if q > 0:
             found[item] = q
-    return {"land": land(lat, lng), "items": found, "sun": int(sun(lat, lng)), "wind": int(wind(lat, lng))}
+    return {"items": found, "sun": int(sun(lat, lng)), "wind": int(wind(lat, lng))}

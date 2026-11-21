@@ -11,7 +11,7 @@ Endpoints (all /api/v3/..., signed-in):
   campus/visit     lat lng         the weekly inspection (within 200 m of the Campus)
   survey       lat lng radius  order a survey anywhere; pays the tax, starts the wait
   survey/map   what            heatmap of the last survey: an item, "land", "sun" or "wind"
-  hex/info     lat lng         what could be built here (land, items and their quality)
+  hex/info     lat lng         what could be built here (items and their quality)
   hex/build    lat lng plat plng op item   build here (you stand at plat/plng)
   hex/renew    ids             renew leases (comma separated hex ids)
   hex/switch   id item         another product on the same hex (costs a lease renewal)
@@ -655,7 +655,7 @@ def options_at(lat: float, lng: float) -> dict:
                 q = here["items"].get(item, 0)
             if q > 0:
                 out.setdefault(op, {})[item] = q
-    return {"land": here["land"], "options": out}
+    return {"options": out}
 
 
 def tier_of(op: str, item: str) -> int:
@@ -999,7 +999,7 @@ def install(api) -> None:
                                                 # without a supervisor (electricity in kWh)
                                                 "perHour": round(rate_per_hour(op, item, q) / (1000 if item == g.ENERGY else 1), 1),
                                                 "valuePerHour": round(hex_value_per_hour(op, item, q))}
-        return {"err": 0, "land": info["land"], "options": out}
+        return {"err": 0, "options": out}
 
     @api.endpoint("/api/v3/hex/build")
     def hex_build(conn, hid, form):

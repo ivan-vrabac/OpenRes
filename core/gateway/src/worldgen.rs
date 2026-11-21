@@ -305,16 +305,6 @@ impl World {
         if self.is_land(lat, lng) { code } else { 0 }
     }
 
-    pub fn land_name(code: u8) -> &'static str {
-        match code {
-            1 => "mineral",
-            2 => "forest",
-            3 => "farmland",
-            4 => "pasture",
-            _ => "water",
-        }
-    }
-
     pub fn quality(&self, item: &str, lat: f64, lng: f64) -> i64 {
         let field = &self.fields[&format!("item-{}", item)];
         let n = field.at(lat, lng);
@@ -339,8 +329,8 @@ impl World {
         rint((50.0 + self.fields["wind"].at(lat, lng) * 50.0).clamp(5.0, 100.0)) as i64
     }
 
-    /// everything about one point: land and the qualities of the items found there (world.at)
-    pub fn at(&self, lat: f64, lng: f64) -> (u8, Vec<(String, i64)>, i64, i64) {
+    /// everything about one point: the qualities of the items found there, the sun and the wind (world.at)
+    pub fn at(&self, lat: f64, lng: f64) -> (Vec<(String, i64)>, i64, i64) {
         let mut found = vec![];
         for item in &self.item_order {
             let q = self.quality(item, lat, lng);
@@ -348,7 +338,7 @@ impl World {
                 found.push((item.clone(), q));
             }
         }
-        (self.land_code(lat, lng), found, self.sun(lat, lng), self.wind(lat, lng))
+        (found, self.sun(lat, lng), self.wind(lat, lng))
     }
 
     /// a survey picture (world.survey_grid): (values n x n rows north to south, centre lat, centre lng, step, n)

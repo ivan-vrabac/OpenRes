@@ -122,7 +122,7 @@ pub fn outbox_since(db: &Local, since: u64, limit: usize) -> Value {
 
 // ---- reads ---------------------------------------------------------------------------------------------------------------
 
-/// hex/info: what could be built at a point (the terrain comes from the gateway: {"land": ..., "options": {op: {item: q}}})
+/// hex/info: what could be built at a point (the terrain comes from the gateway: {"options": {op: {item: q}}})
 pub fn hex_info(g: &Game, db: &Local, hid: &str, terrain: &Value) -> Value {
     let lv = db.co_state().hid().find(&hid.to_string()).map(|s| s.campus_level).unwrap_or(0);
     let mut out = serde_json::Map::new();
@@ -140,7 +140,7 @@ pub fn hex_info(g: &Game, db: &Local, hid: &str, terrain: &Value) -> Value {
             out.insert(op.clone(), Value::Object(m));
         }
     }
-    json!({"err": 0, "land": terrain["land"], "options": out})
+    json!({"err": 0, "options": out})
 }
 
 pub fn survey_row(db: &Local, hid: &str) -> Value {

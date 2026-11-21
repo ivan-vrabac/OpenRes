@@ -2,7 +2,7 @@
 //! relay that copies company changes from the player shards to the world databases.
 use super::{fnv1a, Cfg};
 use crate::mapmerge::{cell_of, cell_shard};
-use crate::worldgen::{world, World};
+use crate::worldgen::world;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -69,9 +69,9 @@ fn float_arg(v: Option<&String>, name: &str, default: Option<f64>, lo: f64, hi: 
 }
 
 /// {op: {item: quality}} of a point: what could be built there (company.options_at)
-fn options_at(lat: f64, lng: f64) -> (&'static str, Value) {
+fn options_at(lat: f64, lng: f64) -> Value {
     let w = world();
-    let (land, found, sun, wind) = w.at(lat, lng);
+    let (found, sun, wind) = w.at(lat, lng);
     let mut out = serde_json::Map::new();
     for (op, items) in &w.ops {
         let mut m = serde_json::Map::new();
@@ -89,7 +89,7 @@ fn options_at(lat: f64, lng: f64) -> (&'static str, Value) {
             out.insert(op.clone(), Value::Object(m));
         }
     }
-    (World::land_name(land), Value::Object(out))
+    Value::Object(out)
 }
 
 fn quality_of(options: &Value, op: &str, item: &str) -> i64 {
@@ -103,8 +103,8 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
 pub async fn hex_info(cfg: &Cfg, hid: &str, f: &HashMap<String, String>) -> String {
     let lat = match float_arg(f.get("lat"), "lat", None, -90.0, 90.0) { Ok(v) => v, Err(e) => return e };
     let lng = match float_arg(f.get("lng"), "lng", None, -180.0, 180.0) { Ok(v) => v, Err(e) => return e };
-    let (land, options) = blocking(move || options_at(lat, lng)).await;
-    let terrain = json!({"land": land, "options": options}).to_string();
+    let options = blocking(move || options_at(lat, lng)).await;
+    let terrain = json!({"options": options}).to_string();
     match call(cfg, &shard_db(cfg, hid), "hex_info", false, &[("hid", hid.to_string()), ("terrain", terrain)], None).await {
         Some(v) => v.to_string(),
         None => upstream(),
@@ -149,7 +149,7 @@ pub async fn hex_build(cfg: &Cfg, hid: &str, f: &HashMap<String, String>) -> Str
     let valid = world().ops.iter().any(|(o, items)| *o == op && items.iter().any(|(i, _, _)| *i == item));
     let q = if valid {
         let (o2, i2) = (op.clone(), item.clone());
-        blocking(move || quality_of(&options_at(lat, lng).1, &o2, &i2)).await
+        blocking(move || quality_of(&options_at(lat, lng), &o2, &i2)).await
     } else {
         0
     };
@@ -199,7 +199,7 @@ pub async fn hex_switch(cfg: &Cfg, hid: &str, f: &HashMap<String, String>) -> St
         let (lat, lng) = (p["lat"].as_f64().unwrap_or(0.0), p["lng"].as_f64().unwrap_or(0.0));
         let op = p["op"].as_str().unwrap_or("").to_string();
         let it = item.clone();
-        q = blocking(move || quality_of(&options_at(lat, lng).1, &op, &it)).await;
+        q = blocking(move || quality_of(&options_at(lat, lng), &op, &it)).await;
     }
     let mut params = vec![("hid", hid.to_string()), ("id", id), ("item", item), ("q", q.to_string())];
     params.extend(now_param(cfg, f));
