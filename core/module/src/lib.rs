@@ -13,6 +13,7 @@ mod world;
 mod writes;
 mod outbox;
 mod hexes;
+mod hexstore;
 mod wsync;
 mod mkt;
 mod quests;
@@ -205,7 +206,7 @@ pub fn import_company(ctx: &ReducerContext, doc: String) {
         ctx.db.co_moves().insert(CoMoves { hid: hid.clone(), lat: f(m, "lat"), lng: f(m, "lng"), started_at: s(m, "started_at").unwrap_or_default(), cc: s(m, "cc"), ids: s(m, "ids").unwrap_or_default() });
     }
     for h in arr(&d, "hexes") {
-        ctx.db.co_hexes().insert(CoHexes {
+        hexstore::insert(&ctx.db, CoHexes {
             id: h["id"].as_u64().unwrap_or(0),
             hid: hid.clone(),
             lat: f(h, "lat"),
@@ -270,7 +271,7 @@ pub fn import_world(ctx: &ReducerContext, doc: String) {
     let Ok(d) = serde_json::from_str::<Value>(&doc) else { return };
     for h in arr(&d, "hexes") {
         let (lat, lng) = (f(h, "lat"), f(h, "lng"));
-        ctx.db.w_hex().insert(WHex {
+        hexstore::w_insert(&ctx.db, WHex {
             id: h["id"].as_u64().unwrap_or(0),
             hid: s(h, "hid").unwrap_or_default(),
             lat,
@@ -318,7 +319,7 @@ pub fn dev_seed(ctx: &ReducerContext, prefix: String, from: u32, count: u32, hex
         return;
     }
     for n in from..from + count {
-        let hid = format!("{}{:07}", prefix, n);
+        let hid = format!("{:016x}{:016x}", wsync::fnv1a(&prefix), n as u64); // 32 hex digits like a real company id
         ctx.db.players().insert(Players { hid: hid.clone(), company_name: format!("Dev{}", hid), credits: 5_000_000_000, xp: 1000.0, level: 1, country_code: Some("hr".to_string()), created_at: "2026-01-01T00:00:00".to_string(), pos_lat: None, pos_lng: None, pos_at: None });
         let lat = 45.0 + (n % 1000) as f64 * 0.001;
         let lng = 16.0 + ((n / 1000) % 1000) as f64 * 0.001;
@@ -330,7 +331,7 @@ pub fn dev_seed(ctx: &ReducerContext, prefix: String, from: u32, count: u32, hex
             tutorial_seen: 2, tutorial_at: None, played_at: Some("2026-11-19T12:00:00".to_string()), bulk_cancel: None,
         });
         for k in 0..hexes {
-            ctx.db.co_hexes().insert(CoHexes {
+            hexstore::insert(&ctx.db, CoHexes {
                 id: 0, hid: hid.clone(), lat: lat + (k as f64) * 0.00005, lng: lng + (k as f64) * 0.00003,
                 op: "mine".to_string(), item: Some(["stone", "sand", "clay", "coal"][(k % 4) as usize].to_string()), quality: 50 + (k % 50) as i64,
                 built_at: "2026-11-01T00:00:00".to_string(), lease_until: Some("2027-02-01T00:00:00".to_string()),
@@ -1375,6 +1376,20 @@ fn pending_stale_route(ctx: &mut HandlerContext, req: Request) -> Response {
 }
 
 /// does the company still have this hex (the sweeper of stale claims asks); a hex that exists is told to the relay (touch)
+/// one-time move of the old format hex rows into the compact tables (hexstore.rs): up to `n` rows per call, answers how many are left
+#[handler]
+fn migrate_hexes_route(ctx: &mut HandlerContext, req: Request) -> Response {
+    if let Some(r) = guard(ctx, &req) {
+        return r;
+    }
+    let n = query_param(&req, "n").parse::<usize>().unwrap_or(20000).max(1);
+    json_response(ctx.with_tx(|tx| {
+        let left = hexstore::migrate_batch(&tx.db, n);
+        let wleft = hexstore::w_migrate_batch(&tx.db, n);
+        json!({"left": left, "worldLeft": wleft})
+    }).to_string())
+}
+
 #[handler]
 fn hex_exists_route(ctx: &mut HandlerContext, req: Request) -> Response {
     if let Some(r) = guard(ctx, &req) {
@@ -1382,7 +1397,7 @@ fn hex_exists_route(ctx: &mut HandlerContext, req: Request) -> Response {
     }
     let (hid, id) = (query_param(&req, "hid"), query_param(&req, "id").parse::<u64>().unwrap_or(0));
     json_response(ctx.with_tx(|tx| {
-        let has = tx.db.co_hexes().id().find(&id).map(|h| h.hid == hid).unwrap_or(false);
+        let has = hexstore::owned_by(&tx.db, &hid, id);
         if has {
             touch(&tx.db, &hid);
         }
@@ -1708,7 +1723,7 @@ fn hex_owner_route(ctx: &mut HandlerContext, req: Request) -> Response {
         return r;
     }
     let id = query_param(&req, "id").parse::<u64>().unwrap_or(0);
-    json_response(ctx.with_tx(|tx| match tx.db.w_hex().id().find(&id) {
+    json_response(ctx.with_tx(|tx| match hexstore::w_find(&tx.db, id) {
         Some(h) => json!({"hid": h.hid, "op": h.op}),
         None => Value::Null,
     }).to_string())
@@ -2079,6 +2094,7 @@ fn router() -> Router {
         .post("/see_country", see_country_route)
         .get("/pending_stale", pending_stale_route)
         .post("/hex_exists", hex_exists_route)
+        .post("/migrate_hexes", migrate_hexes_route)
         .get("/has_player", has_player_route)
         .post("/create_player", create_player_route)
         .post("/rename", rename_route)

@@ -1159,7 +1159,7 @@ def install(api) -> None:
     def hex_list(conn, hid, form):
         sort = (form.get("sort") or "lease").strip()
         offset = int_arg(form, "offset", default=0, lo=0)
-        limit = int_arg(form, "limit", default=100, lo=1, hi=g.MAX_HEXES)     # the Mines tab loads all
+        limit = int_arg(form, "limit", default=100, lo=1, hi=10_000)     # the Mines tab loads all (the app asks for 10000)
         order = {"lease": "h.lease_until", "item": "h.item, h.quality DESC", "quality": "h.quality DESC"}.get(sort)
         if order is None and sort != "value":
             raise econ.GameError("bad_input", "Unknown sort", key="unknown_sort")

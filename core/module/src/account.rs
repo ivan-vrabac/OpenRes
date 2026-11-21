@@ -51,7 +51,7 @@ pub fn purge(db: &Local, hid: &str) -> Value {
             }
         };
     }
-    wipe!(co_hexes, hid, id);
+    crate::hexstore::wipe_company(db, hid);
     wipe!(co_supervisors, hid, id);
     wipe!(co_education, hid, id);
     wipe!(co_stock, hid, id);

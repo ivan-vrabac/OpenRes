@@ -135,7 +135,9 @@ def land(lat: float, lng: float) -> str:
 # ── Resource qualities ─────────────────────────────────────────────────────────────────────────
 # How much of its land an item covers depends on its tier: common items almost everywhere, the
 # rarest in small patches. A cut c means: quality > 0 only where the noise is above c.
-TIER_CUT = {1: -0.15, 2: 0.20, 3: 0.45, 4: 0.60, 5: 0.70}
+# owner 2026-11-20: tiers 3 to 5 widened before anyone held such a hex (gold and lithium 8 to 15 % of spots, uranium 2.8 to 8 %, coltan 1.1 to 4 %);
+# tiers 1 and 2 stay as they were, so no existing hex changes
+TIER_CUT = {1: -0.15, 2: 0.20, 3: 0.34, 4: 0.45, 5: 0.55}
 TIER_SIZE_M = {1: 900, 2: 700, 3: 500, 4: 400, 5: 300}
 
 _ITEMS = {}                                   # item -> (land code or 0 for any land, Field, cut or None)

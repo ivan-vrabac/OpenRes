@@ -103,7 +103,7 @@ pub fn map_snapshot(db: &Local, hid: &str) -> Value {
     let Some(p) = db.players().hid().find(&hid.to_string()) else { return Value::Null };
     let st = db.co_state().hid().find(&hid.to_string());
     let sups: Vec<CoSupervisors> = db.co_supervisors().hid().filter(&hid.to_string()).collect();
-    let hexes: Vec<Value> = db.co_hexes().hid().filter(&hid.to_string()).map(|h| {
+    let hexes: Vec<Value> = crate::hexstore::hexes_of(db, hid).into_iter().map(|h| {
         let edu = sups.iter().filter(|s| s.hex_id == Some(h.id)).map(|s| s.edu).max().unwrap_or(-1);
         json!({"id": h.id, "lat": h.lat, "lng": h.lng, "op": h.op, "item": h.item, "quality": h.quality, "lease_until": h.lease_until, "built_at": h.built_at, "edu": edu})
     }).collect();
@@ -151,7 +151,7 @@ pub fn survey_row(db: &Local, hid: &str) -> Value {
 }
 
 pub fn hex_pos(db: &Local, hid: &str, id: u64) -> Value {
-    match db.co_hexes().id().find(&id) {
+    match crate::hexstore::find(db, id) {
         Some(h) if h.hid == hid && h.op != "campus" => json!({"lat": h.lat, "lng": h.lng, "op": h.op, "item": h.item}),
         _ => Value::Null,
     }
@@ -249,7 +249,7 @@ pub fn hex_build(g: &Game, db: &Local, hid: &str, a: &BuildArgs, now: i64) -> Re
     let price = build_price(g, &a.op, &a.item, lv);
     pay(g, db, now, hid, price, "hex")?;
     let until = now + (g.lease.days * 86_400_000_000.0) as i64;
-    db.co_hexes().insert(CoHexes { id: a.hex_id, hid: hid.to_string(), lat: a.lat, lng: a.lng, op: a.op.clone(), item: Some(a.item.clone()), quality: a.q, built_at: iso(now), lease_until: Some(iso(until)) });
+    crate::hexstore::insert(db, CoHexes { id: a.hex_id, hid: hid.to_string(), lat: a.lat, lng: a.lng, op: a.op.clone(), item: Some(a.item.clone()), quality: a.q, built_at: iso(now), lease_until: Some(iso(until)) });
     if n == 0 && a.item != g.energy {
         match co.stock.iter_mut().find(|s| s.item == a.item) {
             Some(s) => s.qty += hexd_f(g, "first_hex_starter"),
@@ -313,9 +313,9 @@ pub fn hex_renew(g: &Game, db: &Local, hid: &str, ids: &str, now: i64) -> Result
     }
     pay(g, db, now, hid, total, "lease")?;
     for id in &rows {
-        if let Some(mut h) = db.co_hexes().id().find(id) {
+        if let Some(mut h) = crate::hexstore::find(db, *id) {
             h.lease_until = Some(until.clone());
-            db.co_hexes().id().update(h);
+            crate::hexstore::update(db, &h);
         }
         emit(db, now, "hex_renewed", hid, json!({}), false);
     }
@@ -353,10 +353,10 @@ pub fn hex_switch(g: &Game, db: &Local, hid: &str, id: &str, item: &str, q: i64,
         return Err(err("credits", "Not enough credits", "not_enough_credits", json!({})));
     }
     pay(g, db, now, hid, lp, "lease")?;
-    if let Some(mut h) = db.co_hexes().id().find(&hex_id) {
+    if let Some(mut h) = crate::hexstore::find(db, hex_id) {
         h.item = Some(item.to_string());
         h.quality = q;
-        db.co_hexes().id().update(h);
+        crate::hexstore::update(db, &h);
     }
     log_(db, now, hid, "hex_switched", json!({"lat": r.lat, "lng": r.lng, "name": names(g, item), "quality": q, "cost": lp}));
     touch(db, hid);
@@ -462,7 +462,7 @@ pub fn campus_place(g: &Game, db: &Local, hid: &str, a: &CampusArgs, now: i64) -
         return Ok(json!({"err": 0, "check": 1}));
     }
     for (k, (clat, clng)) in crate::wsync::compound_cells(a.lat, a.lng).into_iter().enumerate() {
-        db.co_hexes().insert(CoHexes { id: a.ids[k], hid: hid.to_string(), lat: clat, lng: clng, op: "campus".to_string(), item: None, quality: 0, built_at: iso(now), lease_until: None });
+        crate::hexstore::insert(db, CoHexes { id: a.ids[k], hid: hid.to_string(), lat: clat, lng: clng, op: "campus".to_string(), item: None, quality: 0, built_at: iso(now), lease_until: None });
     }
     co.st.campus_level = 1;
     co.st.campus_lat = Some(a.lat);

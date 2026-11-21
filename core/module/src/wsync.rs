@@ -81,7 +81,7 @@ pub fn nearby_m(db: &Local, lat: f64, lng: f64, metres: f64) -> Vec<Near> {
     cells.dedup();
     let mut out = vec![];
     for c in cells {
-        for h in db.w_hex().cell().filter(c) {
+        for h in crate::hexstore::w_cell(db, c) {
             if h.lat >= lat - dlat && h.lat <= lat + dlat && h.lng >= lng - dlng && h.lng <= lng + dlng {
                 out.push(Near { hid: h.hid, lat: h.lat, lng: h.lng, op: h.op, built_at: h.built_at });
             }
@@ -147,14 +147,14 @@ pub fn claim_hex(db: &Local, hid: &str, lat: f64, lng: f64, op: &str, others: &V
     near.extend(near_from_json(others));
     place_check(&near, hid, lat, lng, true, false, now)?;
     let id = next_id(db, "hex");
-    db.w_hex().insert(WHex { id, hid: hid.to_string(), lat, lng, op: op.to_string(), item: None, quality: 0, lease_until: None, built_at: iso(now), cell: cell_of(lat, lng), edu: -1, pending_at: Some(iso(now)) });
+    crate::hexstore::w_insert(db, WHex { id, hid: hid.to_string(), lat, lng, op: op.to_string(), item: None, quality: 0, lease_until: None, built_at: iso(now), cell: cell_of(lat, lng), edu: -1, pending_at: Some(iso(now)) });
     Ok(json!({"err": 0, "id": id}))
 }
 
 pub fn release_hex(db: &Local, id: u64) {
-    if let Some(h) = db.w_hex().id().find(&id) {
+    if let Some(h) = crate::hexstore::w_find(db, id) {
         if h.pending_at.is_some() {
-            db.w_hex().id().delete(id);
+            crate::hexstore::w_delete(db, id);
         }
     }
 }
@@ -171,7 +171,7 @@ pub fn replace_company(db: &Local, doc: &Value, now: i64) -> Value {
     let xp = doc["xp"].as_f64().unwrap_or(0.0);
     let created = doc["created_at"].as_str().unwrap_or("").to_string();
     let mut deltas: Vec<Value> = vec![];
-    let old: Vec<WHex> = db.w_hex().hid().filter(&hid).collect();
+    let old: Vec<WHex> = crate::hexstore::w_of(db, &hid);
     let new: Vec<&Value> = doc["hexes"].as_array().map(|a| a.iter().collect()).unwrap_or_default();
     let new_ids: Vec<u64> = new.iter().filter_map(|h| h["id"].as_u64()).collect();
     for o in &old {
@@ -183,10 +183,10 @@ pub fn replace_company(db: &Local, doc: &Value, now: i64) -> Value {
             if age < 60.0 {
                 continue; // a claim whose build is still on its way
             }
-            db.w_hex().id().delete(o.id); // never became real: it is not in the clouds
+            crate::hexstore::w_delete(db, o.id); // never became real: it is not in the clouds
             continue;
         }
-        db.w_hex().id().delete(o.id);
+        crate::hexstore::w_delete(db, o.id);
         bump(db, o.lat, o.lng);
         deltas.push(json!([o.lat, o.lng, -1]));
     }
@@ -203,7 +203,7 @@ pub fn replace_company(db: &Local, doc: &Value, now: i64) -> Value {
                 let same = o.pending_at.is_none() && o.lat == row.lat && o.lng == row.lng && o.op == row.op && o.item == row.item && o.quality == row.quality
                     && o.lease_until == row.lease_until && o.built_at == row.built_at && o.edu == row.edu;
                 if !same {
-                    db.w_hex().id().update(row);
+                    crate::hexstore::w_update(db, row);
                     bump(db, lat, lng);
                     if o.pending_at.is_some() {
                         deltas.push(json!([lat, lng, 1]));
@@ -211,7 +211,7 @@ pub fn replace_company(db: &Local, doc: &Value, now: i64) -> Value {
                 }
             }
             None => {
-                db.w_hex().insert(row);
+                crate::hexstore::w_insert(db, row);
                 bump(db, lat, lng);
                 deltas.push(json!([lat, lng, 1]));
             }
@@ -294,12 +294,14 @@ pub fn cloud_apply(db: &Local, rows: &Value) {
 /// what the hexes of this database add to the clouds of one level: [[cy, cx, n, sum lat, sum lng]] (the hexes that really exist, not claims on their way)
 pub fn cloud_truth(db: &Local, level: usize) -> Value {
     let mut m: std::collections::BTreeMap<(i64, i64), (i64, f64, f64)> = std::collections::BTreeMap::new();
-    for h in db.w_hex().iter().filter(|h| h.pending_at.is_none()) {
-        let e = m.entry(cloud_cell(h.lat, h.lng, level)).or_default();
-        e.0 += 1;
-        e.1 += h.lat;
-        e.2 += h.lng;
-    }
+    crate::hexstore::w_each_raw(db, |h| {
+        if h.pending == 0 {
+            let e = m.entry(cloud_cell(h.lat, h.lng, level)).or_default();
+            e.0 += 1;
+            e.1 += h.lat;
+            e.2 += h.lng;
+        }
+    });
     Value::Array(m.into_iter().map(|((cy, cx), (n, a, b))| json!([cy, cx, n, a, b])).collect())
 }
 
@@ -348,7 +350,7 @@ pub fn cloud_cells_of(lat: f64, lng: f64) -> Vec<(usize, i64, i64)> {
 }
 
 /// claim the 7 hexes of a Campus (place: pending hex rows with new ids) or of a move (a move row): the overlap check for every cell
-fn fnv1a(s: &str) -> u64 {
+pub fn fnv1a(s: &str) -> u64 {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in s.bytes() {
         h = (h ^ b as u64).wrapping_mul(0x100000001b3);
@@ -380,7 +382,7 @@ pub fn claim_compound(db: &Local, hid: &str, name: &str, lat: f64, lng: f64, is_
             ids.push(id);
             continue;
         }
-        db.w_hex().insert(WHex { id, hid: hid.to_string(), lat: clat, lng: clng, op: "campus".to_string(), item: None, quality: 0, lease_until: None, built_at: iso(now), cell: cell_of(clat, clng), edu: -1, pending_at: Some(iso(now)) });
+        crate::hexstore::w_insert(db, WHex { id, hid: hid.to_string(), lat: clat, lng: clng, op: "campus".to_string(), item: None, quality: 0, lease_until: None, built_at: iso(now), cell: cell_of(clat, clng), edu: -1, pending_at: Some(iso(now)) });
         ids.push(id);
     }
     Ok(json!({"err": 0, "ids": ids}))
@@ -398,6 +400,11 @@ pub fn release_compound(db: &Local, hid: &str, ids: &[u64], is_move: bool) {
 
 /// claims whose build never reached the player shard (or never confirmed): [{id, hid}] older than `secs`
 pub fn pending_stale(db: &Local, secs: f64, now: i64) -> Value {
-    Value::Array(db.w_hex().iter().filter(|h| h.pending_at.as_deref().and_then(parse_iso).map(|t| (now - t) as f64 / 1e6 > secs).unwrap_or(false))
-        .map(|h| json!({"id": h.id, "hid": h.hid})).collect())
+    let mut out = vec![];
+    crate::hexstore::w_each_raw(db, |h| {
+        if h.pending != 0 && (now - h.pending) as f64 / 1e6 > secs {
+            out.push(json!({"id": h.id, "hid": crate::hexstore::hid_str(h.ha, h.hb)}));
+        }
+    });
+    Value::Array(out)
 }

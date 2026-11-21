@@ -7,6 +7,9 @@ import sys
 
 import httpx
 
+import hashlib as _h, hmac as _m
+IH = {"x-internal": _m.new(b"loadtest-only-secret", b"openres-internal", _h.sha256).hexdigest()}
+
 sys.path.insert(0, 'P:/OpenRes/spike-stdb/tools')
 from stdb_import import shard_of  # noqa: E402
 
@@ -18,7 +21,7 @@ async def main():
     campus = {r[0]: r[1] for r in c.execute("SELECT hid, campus_level FROM co_state")}
     bad = 0
     sem = asyncio.Semaphore(64)
-    async with httpx.AsyncClient(timeout=30, limits=httpx.Limits(max_connections=64)) as cl:
+    async with httpx.AsyncClient(timeout=30, limits=httpx.Limits(max_connections=64), headers=IH) as cl:
         async def one(p):
             nonlocal bad
             hid, name, credits, cc = p

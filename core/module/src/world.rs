@@ -20,6 +20,28 @@ pub struct WHex {
     pub pending_at: Option<String>, // claimed, the player shard has not confirmed the build yet
 }
 
+/// the compact form of a world hex (hexstore.rs)
+#[spacetimedb::table(accessor = w_hexc, public)]
+#[derive(Clone)]
+pub struct WHexRow {
+    #[primary_key]
+    pub id: u64,
+    #[index(btree)]
+    pub ha: u64,
+    pub hb: u64,
+    pub lat: f64,
+    pub lng: f64,
+    pub op: u8,
+    pub item: u8,
+    pub quality: u8,
+    pub lease: i64,
+    pub built: i64,
+    #[index(btree)]
+    pub cell: i64,
+    pub edu: i8,
+    pub pending: i64,
+}
+
 #[spacetimedb::table(accessor = w_campus, public)]
 #[derive(Clone)]
 pub struct WCampus {
