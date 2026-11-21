@@ -250,7 +250,7 @@ def lease_renew_factor(days_left: float) -> float:
     """Share of the full renewal price, from the days left on the lease."""
     used = max(0.0, LEASE_DAYS - days_left)
     return min(used, LEASE_FULL_PRICE_DAYS) / LEASE_FULL_PRICE_DAYS
-MAX_HEXES = 10_000
+MAX_HEXES = 5_000
 SOLAR_KWH_PER_HOUR = TIER_INCOME[2] / PRICES[ENERGY] * 0.8      # a bit below a tier-2 hex
 WIND_KWH_PER_HOUR = TIER_INCOME[2] / PRICES[ENERGY] * 0.9
 

@@ -24,7 +24,7 @@ pub fn batch(db: &Local, hids: &[String]) -> Value {
 pub fn info(db: &Local, hid: &str) -> Value {
     let Some(p) = db.players().hid().find(&hid.to_string()) else { return json!({"err": 1, "code": "no_player"}) };
     let st = db.co_state().hid().find(&hid.to_string());
-    let hexes = db.co_hexes().hid().filter(&hid.to_string()).filter(|h| h.op != "campus").count();
+    let hexes = crate::hexstore::count_non_campus(db, hid);
     let days = db.player_activity().hid().filter(&hid.to_string()).count();
     let mut logs: Vec<crate::outbox::ProtoLog> = db.proto_log().hid().filter(&hid.to_string()).collect();
     logs.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -47,7 +47,7 @@ pub fn wipe_game(db: &Local, hid: &str) -> Value {
             }
         };
     }
-    wipe!(co_hexes, hid, id);
+    n += crate::hexstore::wipe_company(db, hid);
     wipe!(co_supervisors, hid, id);
     wipe!(co_education, hid, id);
     wipe!(co_stock, hid, id);

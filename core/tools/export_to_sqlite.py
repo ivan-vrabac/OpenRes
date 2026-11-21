@@ -26,6 +26,34 @@ def rows(db, table):
     return [dict(zip(cols, (dec(x) for x in row))) for row in r["rows"]]
 
 
+def hex_codes():
+    """the operation and item code lists of the module (module/src/hexstore.rs): the compact hex rows store their positions"""
+    import re
+    src = open("P:/OpenRes/spike-stdb/module/src/hexstore.rs", encoding="utf-8").read()
+    ops = re.search(r"pub const OPS: \[&str; \d+\] = \[(.*?)\];", src, re.S).group(1)
+    items = re.search(r"pub const ITEMS: \[&str; \d+\] = \[(.*?)\];", src, re.S).group(1)
+    return re.findall(r'"([a-z_0-9]+)"', ops), re.findall(r'"([a-z_0-9]+)"', items)
+
+
+def iso_us(v):
+    """microseconds since 1970 as the game writes a date (none for 0)"""
+    if not v:
+        return None
+    import datetime
+    d = datetime.datetime(1970, 1, 1) + datetime.timedelta(microseconds=v)
+    return d.strftime("%Y-%m-%dT%H:%M:%S") + (".%06d" % d.microsecond if d.microsecond else "")
+
+
+def hex_rows(db):
+    """the hexes of a player shard as the Python server keeps them: the compact rows (co_hex) and any old format rows not moved yet"""
+    ops, items = hex_codes()
+    out = []
+    for r in rows(db, "co_hex"):
+        out.append({"id": r["id"], "hid": "%016x%016x" % (r["ha"], r["hb"]), "lat": r["lat"], "lng": r["lng"], "op": ops[r["op"] - 1],
+                    "item": items[r["item"] - 1] if r["item"] else None, "quality": r["quality"], "built_at": iso_us(r["built"]) or "", "lease_until": iso_us(r["lease"])})
+    return out + rows(db, "co_hexes")
+
+
 # core table -> (sqlite table, {core column: sqlite column}); columns not listed keep their name, "-" drops a column
 MAP = {
     "players": ("players", {"hid": "hID", "pos_lat": "pos_lat", "pos_lng": "pos_lng", "pos_at": "pos_at"}),
@@ -82,7 +110,7 @@ for core, (table, mapping) in MAP.items():
     db.execute(f'DELETE FROM "{table}"')
     n = 0
     for k in range(SHARDS):
-        n += put(table, mapping, rows(f"openres-s{k}", core))
+        n += put(table, mapping, hex_rows(f"openres-s{k}") if core == "co_hexes" else rows(f"openres-s{k}", core))
     total[table] = n
 for core, (table, mapping) in MARKET.items():
     if table not in have:

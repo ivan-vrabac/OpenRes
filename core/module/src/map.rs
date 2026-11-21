@@ -158,7 +158,7 @@ pub fn map_json(db: &Local, q: &Q, now: i64) -> Value {
     let mut hexes: Vec<WHex> = vec![];
     let limit = if q.detail == "0" { MAP_DOTS } else { usize::MAX };
     'cells: for (a, b) in cell_rows(s, w, n, e) {
-        for h in db.w_hex().cell().filter(a..=b) {
+        for h in crate::hexstore::w_cells(db, a, b) {
             if h.lat >= s && h.lat <= n && h.lng >= w && h.lng <= e {
                 hexes.push(h);
                 if hexes.len() >= limit {

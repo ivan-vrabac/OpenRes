@@ -48,7 +48,7 @@ pub fn load(db: &Local, hid: &str) -> Option<Co> {
     stock.sort_by(|a, b| a.item.cmp(&b.item));
     let mut carry: Vec<CoCarry> = db.co_carry().hid().filter(&hid).collect();
     carry.sort_by(|a, b| a.item.cmp(&b.item));
-    let mut hexes: Vec<CoHexes> = db.co_hexes().hid().filter(&hid).collect();
+    let mut hexes: Vec<CoHexes> = crate::hexstore::hexes_of(db, &hid);
     hexes.sort_by_key(|h| h.id);
     let mut edu: Vec<CoEducation> = db.co_education().hid().filter(&hid).collect();
     edu.sort_by_key(|e| e.id);
@@ -500,14 +500,14 @@ pub fn save(db: &Local, co: &Co) {
         db.co_education().id().delete(*id);
     }
     for id in &co.gone_hexes {
-        db.co_hexes().id().delete(*id);
+        crate::hexstore::delete(db, *id);
     }
     for h in &co.new_hexes {
         let mut h = h.clone();
         if h.id == 0 {
             h.id = crate::writes::next_hex_id_p(db);
         }
-        db.co_hexes().insert(h);
+        crate::hexstore::insert(db, h);
     }
     if let Some(m) = &co.moved {
         db.co_moves().hid().delete(&co.hid);

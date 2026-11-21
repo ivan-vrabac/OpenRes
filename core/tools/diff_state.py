@@ -14,6 +14,9 @@ import zlib
 
 import httpx
 
+import hashlib as _h, hmac as _m
+IH = {"x-internal": _m.new(b"loadtest-only-secret", b"openres-internal", _h.sha256).hexdigest()}
+
 SRV = "P:/OpenRes/repo-oss/server"
 sys.path.insert(0, SRV)
 sys.path.insert(0, "P:/OpenRes/spike-stdb/tools")
@@ -95,7 +98,7 @@ def main_run():
     rounds = [t0, t0 + datetime.timedelta(seconds=60), t0 + datetime.timedelta(seconds=65)]
     diffs = 0
     shown = 0
-    with httpx.Client(timeout=60) as cl:
+    with httpx.Client(timeout=60, headers=IH) as cl:
         for rnd, now in enumerate(rounds):
             FIXED[0] = now
             for hid in hids:

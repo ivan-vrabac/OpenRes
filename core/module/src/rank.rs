@@ -122,11 +122,13 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
         "hexes" => {
             let by: HashMap<String, &Players> = players.iter().map(|p| (p.hid.clone(), p)).collect();
             let mut acc: HashMap<String, (i64, BTreeSet<String>)> = HashMap::new();
-            for h in db.co_hexes().iter().filter(|h| h.op != "campus") {
-                let e = acc.entry(h.hid.clone()).or_default();
-                e.0 += 1;
-                e.1.insert(h.item.clone().unwrap_or_default());
-            }
+            crate::hexstore::each(db, |h| {
+                if h.op != "campus" {
+                    let e = acc.entry(h.hid.clone()).or_default();
+                    e.0 += 1;
+                    e.1.insert(h.item.clone().unwrap_or_default());
+                }
+            });
             Value::Array(acc.into_iter().map(|(hid, (n, items))| json!([n, items.len(), hid, by.get(&hid).map(|p| cc_of(p)).unwrap_or_default()])).collect())
         }
         "tantalum" => {
@@ -137,11 +139,13 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
             let by: HashMap<String, &Players> = players.iter().map(|p| (p.hid.clone(), p)).collect();
             let mut acc: HashMap<String, (f64, i64)> = HashMap::new();
             let mut sums: HashMap<(String, String), (i64, i64)> = HashMap::new();
-            for h in db.co_hexes().iter().filter(|h| h.item.as_deref() == Some(item)) {
-                let e = sums.entry((h.hid.clone(), h.op.clone())).or_default();
-                e.0 += h.quality;
-                e.1 += 1;
-            }
+            crate::hexstore::each(db, |h| {
+                if h.item.as_deref() == Some(item) {
+                    let e = sums.entry((h.hid.clone(), h.op.clone())).or_default();
+                    e.0 += h.quality;
+                    e.1 += 1;
+                }
+            });
             for ((hid, op), (q, n)) in sums {
                 let e = acc.entry(hid).or_default();
                 e.0 += rate_per_hour(g, &op, item, q) * unit_price(g, item);
@@ -176,9 +180,11 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
             let empty = HashMap::new();
             let now_iso = iso(now);
             let mut hexes: HashMap<String, Vec<CoHexes>> = HashMap::new();
-            for h in db.co_hexes().iter().filter(|h| h.op != "campus") {
-                hexes.entry(h.hid.clone()).or_default().push(h);
-            }
+            crate::hexstore::each(db, |h| {
+                if h.op != "campus" {
+                    hexes.entry(h.hid.clone()).or_default().push(h);
+                }
+            });
             let mut plants: HashMap<String, Vec<CoPlants>> = HashMap::new();
             for p in db.co_plants().iter() {
                 plants.entry(p.hid.clone()).or_default().push(p);
@@ -199,7 +205,7 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
 
 /// one company's Output "all" figure (the Company tab shows the same number as the board)
 pub fn company_all_value(g: &Game, db: &Local, hid: &str, now: i64) -> i64 {
-    let hexes: Vec<CoHexes> = db.co_hexes().hid().filter(&hid.to_string()).collect();
+    let hexes: Vec<CoHexes> = crate::hexstore::hexes_of(db, hid);
     let plants: Vec<CoPlants> = db.co_plants().hid().filter(&hid.to_string()).collect();
     let stock: HashMap<String, f64> = db.co_stock().hid().filter(&hid.to_string()).map(|s| (s.item, s.qty)).collect();
     let hx: Vec<&CoHexes> = hexes.iter().collect();
@@ -235,7 +241,7 @@ pub fn profile_data(g: &Game, db: &Local, hid: &str, viewer: &str, now: i64) -> 
     };
     let st = db.co_state().hid().find(&hid.to_string());
     let campus = st.as_ref().map(|s| s.campus_level).unwrap_or(0);
-    let hex_rows: Vec<CoHexes> = db.co_hexes().hid().filter(&hid.to_string()).filter(|h| h.op != "campus").collect();
+    let hex_rows: Vec<CoHexes> = crate::hexstore::hexes_of(db, hid).into_iter().filter(|h| h.op != "campus").collect();
     let value = company_all_value(g, db, hid, now);
     let ta = db.co_luxury().hid().find(&hid.to_string()).map(|l| l.produced).unwrap_or(0.0);
     let mut ach: Vec<AchRows> = db.ach_rows().hid().filter(&hid.to_string()).collect();

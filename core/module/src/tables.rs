@@ -75,6 +75,25 @@ pub struct CoHexes {
     pub lease_until: Option<String>,
 }
 
+/// the compact form of a hex (hexstore.rs): the company id as two numbers, small codes, dates in microseconds (0: none)
+#[spacetimedb::table(accessor = co_hex, public)]
+#[derive(Clone)]
+pub struct CoHexRow {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    #[index(btree)]
+    pub ha: u64,
+    pub hb: u64,
+    pub lat: f64,
+    pub lng: f64,
+    pub op: u8,
+    pub item: u8,
+    pub quality: u8,
+    pub built: i64,
+    pub lease: i64,
+}
+
 #[spacetimedb::table(accessor = co_supervisors, public)]
 #[derive(Clone)]
 pub struct CoSupervisors {
