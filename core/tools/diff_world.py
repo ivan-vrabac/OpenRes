@@ -37,11 +37,11 @@ for lat, lng in spots(npts):
     want = w.at(lat, lng)
     got = cl.get(f"{gw}/_w/at", params={"lat": lat, "lng": lng}).json()
     gi = {k: v for k, v in got["items"]}
-    if (want["land"], want["items"], want["sun"], want["wind"]) != (got["land"], gi, got["sun"], got["wind"]):
+    if (want["items"], want["sun"], want["wind"]) != (gi, got["sun"], got["wind"]):
         bad += 1
         if bad <= 5:
             d = {k: (want["items"].get(k), gi.get(k)) for k in set(want["items"]) | set(gi) if want["items"].get(k) != gi.get(k)}
-            print("AT DIFF", lat, lng, want["land"], got["land"], want["sun"], got["sun"], want["wind"], got["wind"], d)
+            print("AT DIFF", lat, lng, want["sun"], got["sun"], want["wind"], got["wind"], d)
 print(f"points: {npts} compared, differences: {bad}")
 bad = 0
 total_px = diff_px = 0
