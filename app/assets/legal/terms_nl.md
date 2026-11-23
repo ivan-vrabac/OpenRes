@@ -14,6 +14,8 @@ Versie {version}
 
 Deze voorwaarden vormen een overeenkomst tussen u en {operator} (‘wij’, ‘ons’), de beheerder van deze spelserver. Door een account aan te maken, in te loggen of te spelen, gaat u akkoord met deze voorwaarden en het Privacybeleid. Gaat u niet akkoord, gebruik het spel dan niet.
 
+De app OpenRes wordt op Google Play en in de App Store gepubliceerd door Judith Deutsch. Het spel wordt ontwikkeld en beheerd door Ivan Vrabac.
+
 ## 1. Het spel
 
 Wij staan u toe het spel voor eigen vermaak te spelen. Deze toestemming is persoonlijk, niet-exclusief, niet-overdraagbaar en kan op ieder moment worden ingetrokken. Het spel, de software, spelwereld en inhoud blijven eigendom van ons of onze licentiegevers.

@@ -6,6 +6,8 @@ Verzija {version}
 
 Ova se pravila primjenjuju na igru OpenRes (Android i iPhone aplikacije „OpenRes” i njihov poslužitelj igre) te objašnjavaju koje osobne podatke igra koristi, zašto, tko ih prima, kako su zaštićeni i koliko se dugo čuvaju. Voditelj obrade je {operator}. Igru vodimo iz Republike Hrvatske, naš se poslužitelj nalazi ondje te postupamo u skladu s hrvatskim pravom i Općom uredbom EU-a o zaštiti podataka (GDPR).
 
+Aplikaciju OpenRes na Google Playu i App Storeu objavljuje Judith Deutsch. Igru razvija i vodi Ivan Vrabac.
+
 ## Ukratko
 
 Vaše podatke koristimo samo za rad igre. Ne koristimo ih za marketing ni oglašavanje, ne prodajemo ih i ne dajemo ih trećim stranama osim gdje je to navedeno u ovim pravilima. U igri nema oglasa ni alata za analitiku ili praćenje.

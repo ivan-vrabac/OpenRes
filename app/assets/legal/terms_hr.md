@@ -14,6 +14,8 @@ Verzija {version}
 
 Ovi uvjeti predstavljaju ugovor između vas i {operator} („mi”, „nas”), koji upravlja poslužiteljem ove igre. Izradom računa, prijavom ili igranjem prihvaćate ove uvjete i Pravila privatnosti. Ako ih ne prihvaćate, nemojte koristiti igru.
 
+Aplikaciju OpenRes na Google Playu i App Storeu objavljuje Judith Deutsch. Igru razvija i vodi Ivan Vrabac.
+
 ## 1. Igra
 
 Dopuštamo vam igranje ove igre radi osobne zabave. To je osobno, neisključivo i neprenosivo dopuštenje koje možemo povući u bilo kojem trenutku. Igra, njezin softver, svijet i sadržaj ostaju u našem vlasništvu (ili vlasništvu naših davatelja licencija).

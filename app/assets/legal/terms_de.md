@@ -14,6 +14,8 @@ Version {version}
 
 Diese Bedingungen bilden eine Vereinbarung zwischen Ihnen und {operator} („wir“, „uns“), dem Betreiber dieses Spielservers. Mit der Erstellung eines Kontos, der Anmeldung oder dem Spielen akzeptieren Sie diese Bedingungen und die Datenschutzerklärung. Wenn Sie diese nicht akzeptieren, dürfen Sie das Spiel nicht nutzen.
 
+Die App OpenRes wird bei Google Play und im App Store von Judith Deutsch veröffentlicht. Das Spiel wird von Ivan Vrabac entwickelt und betrieben.
+
 ## 1. Das Spiel
 
 Wir gestatten Ihnen, dieses Spiel zu Ihrer persönlichen Unterhaltung zu spielen. Diese Erlaubnis ist persönlich, nicht ausschließlich und nicht übertragbar und kann von uns jederzeit widerrufen werden. Das Spiel, seine Software, seine Spielwelt und seine Inhalte bleiben unser Eigentum beziehungsweise das unserer Lizenzgeber.

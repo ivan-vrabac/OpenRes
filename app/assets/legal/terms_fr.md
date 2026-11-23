@@ -14,6 +14,8 @@ Version {version}
 
 Ces conditions constituent un accord entre vous et {operator} (« nous »), qui exploite ce serveur de jeu. En créant un compte, en vous connectant ou en jouant, vous acceptez ces conditions et la Politique de confidentialité. Si vous ne les acceptez pas, n'utilisez pas le jeu.
 
+L’application OpenRes est publiée sur Google Play et l’App Store par Judith Deutsch. Le jeu est développé et exploité par Ivan Vrabac.
+
 ## 1. Le jeu
 
 Nous vous autorisons à jouer pour votre divertissement personnel. Cette autorisation est personnelle, non exclusive, non transférable et révocable à tout moment. Le jeu, son logiciel, son univers et son contenu restent notre propriété (ou celle de nos concédants de licence).

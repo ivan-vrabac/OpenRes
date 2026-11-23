@@ -6,6 +6,8 @@ Version {version}
 
 Diese Richtlinie gilt für das Spiel OpenRes (die Android- und iPhone-Apps „OpenRes“ und ihren Spielserver) und erklärt, welche personenbezogenen Daten das Spiel verwendet, warum, wer sie erhält, wie sie geschützt werden und wie lange sie gespeichert bleiben. Verantwortlicher ist {operator}. Wir betreiben das Spiel von der Republik Kroatien aus, unser Server befindet sich dort, und wir halten uns an kroatisches Recht und die Datenschutz-Grundverordnung der EU (DSGVO).
 
+Die App OpenRes wird bei Google Play und im App Store von Judith Deutsch veröffentlicht. Das Spiel wird von Ivan Vrabac entwickelt und betrieben.
+
 ## Kurzfassung
 
 Wir verwenden Ihre Daten nur zum Betrieb des Spiels. Wir nutzen sie nicht zu Marketing- oder Werbezwecken, verkaufen sie nicht und geben sie außer in den hier beschriebenen Fällen nicht an Dritte weiter. Das Spiel enthält weder Werbung noch Analyse- oder Trackingwerkzeuge.

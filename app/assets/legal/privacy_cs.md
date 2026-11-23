@@ -6,6 +6,8 @@ Verze {version}
 
 Tyto zásady se vztahují na hru OpenRes (aplikace „OpenRes“ pro Android a iPhone a jejich herní server) a vysvětlují, jaké osobní údaje hra používá, proč, kdo je dostává, jak jsou chráněny a jak dlouho jsou uchovávány. Správcem osobních údajů je {operator}. Hru provozujeme z Chorvatské republiky, náš server se nachází tam a řídíme se chorvatským právem a obecným nařízením EU o ochraně osobních údajů (GDPR).
 
+Aplikaci OpenRes na Google Play a v App Store vydává Judith Deutsch. Hru vyvíjí a provozuje Ivan Vrabac.
+
 ## Stručně
 
 Vaše údaje používáme pouze k provozování hry. Nepoužíváme je pro marketing ani reklamu, neprodáváme je ani neposkytujeme třetím stranám mimo případy uvedené zde. Ve hře nejsou reklamy ani nástroje pro analýzu či sledování.

@@ -14,6 +14,8 @@ Versione {version}
 
 Questi termini costituiscono un accordo tra te e {operator} («noi»), che gestisce il server di gioco. Creando un account, effettuando l'accesso o giocando accetti questi termini e l'Informativa sulla privacy. Se non li accetti, non utilizzare il gioco.
 
+L’app OpenRes è pubblicata su Google Play e sull’App Store da Judith Deutsch. Il gioco è sviluppato e gestito da Ivan Vrabac.
+
 ## 1. Il gioco
 
 Ti consentiamo di giocare per intrattenimento personale. Questa autorizzazione è personale, non esclusiva, non trasferibile e revocabile da noi in qualsiasi momento. Il gioco, il software, il mondo virtuale e i contenuti restano di nostra proprietà o dei rispettivi licenzianti.

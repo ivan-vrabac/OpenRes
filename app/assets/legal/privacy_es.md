@@ -6,6 +6,8 @@ Versión {version}
 
 Esta política se aplica al juego OpenRes (las aplicaciones «OpenRes» para Android y iPhone y su servidor de juego) y explica qué datos personales utiliza el juego, por qué, quién los recibe, cómo se protegen y durante cuánto tiempo se conservan. El responsable del tratamiento es {operator}. Operamos el juego desde la República de Croacia, nuestro servidor está ubicado allí y cumplimos la legislación croata y el Reglamento General de Protección de Datos de la UE (RGPD).
 
+La aplicación OpenRes está publicada en Google Play y en la App Store por Judith Deutsch. El juego lo desarrolla y gestiona Ivan Vrabac.
+
 ## Resumen
 
 Solo utilizamos tus datos para que el juego funcione. No los usamos para marketing o publicidad, no los vendemos ni los entregamos a terceros, salvo lo que indica esta política. El juego no contiene anuncios ni herramientas de análisis o seguimiento.

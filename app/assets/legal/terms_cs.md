@@ -14,6 +14,8 @@ Verze {version}
 
 Tyto podmínky tvoří smlouvu mezi vámi a {operator} („my“, „nás“), provozovatelem tohoto herního serveru. Vytvořením účtu, přihlášením nebo hraním přijímáte tyto podmínky a Zásady ochrany osobních údajů. Pokud s nimi nesouhlasíte, hru nepoužívejte.
 
+Aplikaci OpenRes na Google Play a v App Store vydává Judith Deutsch. Hru vyvíjí a provozuje Ivan Vrabac.
+
 ## 1. Hra
 
 Dovolujeme vám hrát tuto hru pro osobní zábavu. Toto povolení je osobní, nevýhradní, nepřenosné a můžeme je kdykoli odvolat. Hra, její software, svět a obsah zůstávají naším vlastnictvím nebo vlastnictvím našich poskytovatelů licence.

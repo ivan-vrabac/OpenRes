@@ -6,6 +6,8 @@ Versie {version}
 
 Dit beleid is van toepassing op het spel OpenRes (de Android- en iPhone-apps “OpenRes” en hun gameserver) en legt uit welke persoonsgegevens het spel gebruikt, waarom, wie ze ontvangt, hoe ze worden beschermd en hoelang ze worden bewaard. De verwerkingsverantwoordelijke is {operator}. We beheren het spel vanuit de Republiek Kroatië, onze server staat daar en we houden ons aan het Kroatische recht en de Algemene verordening gegevensbescherming van de EU (AVG).
 
+De app OpenRes wordt op Google Play en in de App Store gepubliceerd door Judith Deutsch. Het spel wordt ontwikkeld en beheerd door Ivan Vrabac.
+
 ## In het kort
 
 Wij gebruiken uw gegevens uitsluitend om het spel te laten werken. Wij gebruiken ze niet voor marketing of advertenties, verkopen ze niet en geven ze niet aan derden behalve zoals hier beschreven. Het spel bevat geen advertenties, analyses of trackinghulpmiddelen.

@@ -14,6 +14,8 @@ Sürüm {version}
 
 Bu koşullar, sizinle oyun sunucusunu işleten {operator} (“biz”) arasında bir sözleşmedir. Hesap oluşturarak, giriş yaparak veya oynayarak bu koşulları ve Gizlilik Politikasını kabul edersiniz. Kabul etmiyorsanız oyunu kullanmayın.
 
+OpenRes uygulaması Google Play ve App Store’da Judith Deutsch tarafından yayımlanır. Oyunu Ivan Vrabac geliştirir ve işletir.
+
 ## 1. Oyun
 
 Bu oyunu kişisel eğlenceniz için oynamanıza izin veriyoruz. Bu izin kişisel, münhasır olmayan, devredilemez ve her zaman geri alınabilir niteliktedir. Oyun, yazılımı, dünyası ve içeriği bize veya lisans verenlerimize ait olmaya devam eder.

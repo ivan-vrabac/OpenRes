@@ -6,6 +6,8 @@ Sürüm {version}
 
 Bu politika OpenRes oyunu (Android ve iPhone “OpenRes” uygulamaları ve bunların oyun sunucusu) için geçerlidir ve oyunun hangi kişisel verileri neden kullandığını, kimlerin aldığını, nasıl korunduğunu ve ne kadar süre saklandığını açıklar. Veri sorumlusu {operator}’dır. Oyunu Hırvatistan Cumhuriyeti’nden işletiyoruz, sunucumuz orada bulunuyor ve Hırvatistan hukukuna ve AB Genel Veri Koruma Tüzüğü’ne (GDPR) uyuyoruz.
 
+OpenRes uygulaması Google Play ve App Store’da Judith Deutsch tarafından yayımlanır. Oyunu Ivan Vrabac geliştirir ve işletir.
+
 ## Kısaca
 
 Verilerinizi yalnızca oyunu işletmek için kullanıyoruz. Pazarlama veya reklam amacıyla kullanmıyor, satmıyor ve burada belirtilenler dışında üçüncü taraflara vermiyoruz. Oyunda reklam, analitik veya izleme aracı yoktur.

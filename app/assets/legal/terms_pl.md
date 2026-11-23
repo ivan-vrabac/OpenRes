@@ -14,6 +14,8 @@ Wersja {version}
 
 Niniejsze warunki stanowią umowę między Tobą a {operator} („my”, „nas”), operatorem serwera gry. Tworząc konto, logując się lub grając, akceptujesz te warunki i Politykę prywatności. Jeśli ich nie akceptujesz, nie korzystaj z gry.
 
+Aplikację OpenRes w Google Play i App Store publikuje Judith Deutsch. Grę tworzy i prowadzi Ivan Vrabac.
+
 ## 1. Gra
 
 Zezwalamy Ci na grę wyłącznie dla własnej rozrywki. Zezwolenie ma charakter osobisty, niewyłączny, niezbywalny i może zostać cofnięte w dowolnym momencie. Gra, jej oprogramowanie, świat i treści pozostają naszą własnością albo własnością naszych licencjodawców.
