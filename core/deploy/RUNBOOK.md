@@ -16,6 +16,13 @@ Status: DEV ONLY (identity, notifications and moderation are in the core too: no
    (all take a COPY of the Python database), then schedule every company: for each shard `POST .../route/sched_check?all=1` (header x-internal).
 4. `docker compose up -d gateway`.
 
+## Hex rows (compact, live since 2026-11-21)
+* A hex is stored in 50 bytes (was 455): tables `co_hex` (player shards) and `w_hexc` (world databases) hold numbers (company id as two u64 `ha`/`hb`, operation, item and quality as one byte, dates in microseconds, 0 = none). Code: `module/src/hexstore.rs`; the rest of the module still works with the readable structs.
+* The old tables `co_hexes` and `w_hex` stay in the schema, EMPTY (a published module cannot drop a table). `migrate_company` moves old rows lazily on every read of a company; `POST .../route/migrate_hexes?n=20000` (header x-internal) moves the rest of a database: run it on every `openres-s*` and `openres-w*` after publishing a module that still has old rows. The codes of operations and items in `hexstore.rs` are stored: only ever APPEND to the lists.
+* ROLLBACK to an older module is no longer possible without restoring a backup: the old code does not know the compact rows. The cold copy from before the change is `productionackups\core\pre_hexrows_2026-11-21.tar.gz` (delete after a week of calm).
+* Tools: `export_to_sqlite.py` reads both tables; `hex_migration_test.py` (snap, publish, migrate, check) tests the move on the dev stack; `hex_memory_bench.py` measured 455 to 50 bytes per hex.
+* Hex cap per company is 5,000 (`MAX_HEXES`); gold and lithium are found at 15 % of spots, uranium 8 %, coltan 4 % (world.py TIER_CUT; nobody held such a hex when it changed).
+
 ## Checks before the switch
 * tools/diff_*.py against the copy (answers of the core equal the Python server's); tools/check_export.py after an export.
 * `GET /api/v1/metrics` (header x-internal): calls, average and slowest milliseconds per endpoint, relay lag.

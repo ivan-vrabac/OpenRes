@@ -28,15 +28,44 @@ fn f(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 
-/// the rows of a board, all shards merged and sorted (cached; the tests set BOARD_TTL=0)
+fn gates() -> &'static Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>> {
+    static G: OnceLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> = OnceLock::new();
+    G.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn board_ttl() -> u64 {
+    std::env::var("BOARD_TTL").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(300)
+}
+
+/// the rows of a board when the cache holds them and they are younger than `ttl`
+fn fresh(key: &str, ttl: u64) -> Option<Arc<Vec<Value>>> {
+    cache().lock().unwrap().get(key).filter(|(at, _)| at.elapsed().as_secs() < ttl).map(|(_, rows)| rows.clone())
+}
+
+/// the rows of a board, all shards merged and sorted (cached; the tests set BOARD_TTL=0). Only one request rebuilds a board at a time: while it
+/// does, the others get the previous rows (or wait, when there are none yet, or when the ttl is 0 so a test always sees the newest rows).
 async fn board(cfg: &Cfg, board: &str, item: &str, now: &[(&'static str, String)]) -> Arc<Vec<Value>> {
     let key = format!("{}:{}", board, item);
-    let ttl = std::env::var("BOARD_TTL").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(300);
-    if let Some((at, rows)) = cache().lock().unwrap().get(&key) {
-        if at.elapsed().as_secs() < ttl {
-            return rows.clone();
-        }
+    let ttl = board_ttl();
+    if let Some(rows) = fresh(&key, ttl) {
+        return rows;
     }
+    let gate = gates().lock().unwrap().entry(key.clone()).or_default().clone();
+    let _turn = match gate.clone().try_lock_owned() {
+        Ok(g) => g,
+        Err(_) => {
+            if ttl > 0 {
+                if let Some((_, rows)) = cache().lock().unwrap().get(&key) {
+                    return rows.clone();
+                }
+            }
+            let g = gate.lock_owned().await;
+            if let Some(rows) = fresh(&key, ttl) {
+                return rows;
+            }
+            g
+        }
+    };
     let mut p = vec![("board", board.to_string()), ("item", item.to_string())];
     p.extend(now.iter().cloned());
     let parts = futures::future::join_all((0..cfg.shards).map(|k| {
@@ -78,7 +107,45 @@ fn country_rows(overall: &[Value]) -> Vec<(i64, i64, String)> {
     out
 }
 
+fn ref_cache() -> &'static Mutex<HashMap<String, (Instant, Value)>> {
+    static C: OnceLock<Mutex<HashMap<String, (Instant, Value)>>> = OnceLock::new();
+    C.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// the public references of the rows on a board: kept for a minute (never longer than the board itself, so BOARD_TTL=0 in the tests means no cache)
 async fn refs(cfg: &Cfg, hids: &[String]) -> HashMap<String, Value> {
+    let ttl = board_ttl().min(60);
+    let mut out = HashMap::new();
+    let mut missing: Vec<String> = vec![];
+    {
+        let c = ref_cache().lock().unwrap();
+        for h in hids {
+            match c.get(h) {
+                Some((at, v)) if at.elapsed().as_secs() < ttl => {
+                    out.insert(h.clone(), v.clone());
+                }
+                _ => missing.push(h.clone()),
+            }
+        }
+    }
+    if missing.is_empty() {
+        return out;
+    }
+    let got = refs_fetch(cfg, &missing).await;
+    if ttl > 0 {
+        let mut c = ref_cache().lock().unwrap();
+        if c.len() > 5000 {
+            c.retain(|_, (at, _)| at.elapsed().as_secs() < ttl);
+        }
+        for (k, v) in &got {
+            c.insert(k.clone(), (Instant::now(), v.clone()));
+        }
+    }
+    out.extend(got);
+    out
+}
+
+async fn refs_fetch(cfg: &Cfg, hids: &[String]) -> HashMap<String, Value> {
     let mut by_shard: HashMap<u64, Vec<String>> = HashMap::new();
     for h in hids {
         by_shard.entry(crate::fnv1a(h) % cfg.shards).or_default().push(h.clone());
@@ -153,7 +220,7 @@ fn page_of(rows: &[Value], hid: &str, country_filter: bool, mine_cc: &str, hid_a
 /// your own row is always there: without a place on this board, rank None
 async fn with_me(cfg: &Cfg, hid: &str, mut out: Vec<Value>, page: &Page, mine_cc: &str, zero: Value) -> Vec<Value> {
     if page.meta["myRank"].is_null() && !out.iter().any(|r| r["isMe"].as_bool().unwrap_or(false)) {
-        if let Some(me) = refs(cfg, &[hid.to_string()]).await.get(hid) {
+        if let Some(me) = refs_fetch(cfg, &[hid.to_string()]).await.get(hid) {
             let mut row = ref_row(Some(me), json!({"rank": null}));
             row = merge(row, &zero);
             row = merge(row, &json!({"country": mine_cc, "isMe": true}));
