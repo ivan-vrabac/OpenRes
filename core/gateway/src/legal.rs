@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-pub const LEGAL_VERSION: &str = "2026-11-16";
+pub const LEGAL_VERSION: &str = "2026-11-23";
 
 fn values() -> Value {
     let env = |k: &str, d: &str| std::env::var(k).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| d.to_string());

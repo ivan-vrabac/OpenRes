@@ -12,6 +12,8 @@ Version {version}
 
 These terms are an agreement between you and {operator} ("we", "us"), who runs this game server. By creating an account, logging in or playing you accept these terms and the Privacy Policy. If you don't accept them, don't use the game.
 
+The OpenRes app is published on Google Play and the App Store by Judith Deutsch. The game is developed and operated by Ivan Vrabac.
+
 ## 1. The game
 
 We let you play this game for your own entertainment. This is a personal, non-exclusive, non-transferable permission that we may withdraw at any time. The game, its software, its world and its content remain ours (or our licensors').

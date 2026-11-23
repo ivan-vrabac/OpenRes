@@ -9,7 +9,7 @@ use spacetimedb::{Local, Table};
 pub const RENAME_STEP: i64 = 100_000;
 pub const DELAY_AFTER_DAYS: i64 = 30;
 pub const DELAY_DAYS: i64 = 30;
-pub const LEGAL_VERSION: &str = "2026-11-16";
+pub const LEGAL_VERSION: &str = "2026-11-23";
 pub const EXEMPT: [&str; 2] = ["PlayReview", "AppleReview"];
 pub const REASONS: [&str; 6] = ["insult", "hate", "sexual", "spam", "cheating", "other"];
 pub const SIGNAL_KINDS: [&str; 3] = ["teleport", "integrity", "mock_gps"];

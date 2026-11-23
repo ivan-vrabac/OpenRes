@@ -238,7 +238,7 @@ both("signal bad", "/api/v1/signal", {"kind": "teleport"}, sid_py, sid_rs)
 both("signal", "/api/v1/signal", {"kind": "mock_gps", "lat": "10.5", "lng": "20.5", "detail": "fake"}, sid_py, sid_rs)
 both("signal nonsense pos", "/api/v1/signal", {"kind": "mock_gps", "lat": "nan", "lng": "5"}, sid_py, sid_rs)
 both("legal accept bad", "/api/v1/legal/accept", {"version": "old"}, sid_py, sid_rs)
-both("legal accept", "/api/v1/legal/accept", {"version": "2026-11-16"}, sid_py, sid_rs)
+both("legal accept", "/api/v1/legal/accept", {"version": "2026-11-23"}, sid_py, sid_rs)
 
 
 def pid_pair():
