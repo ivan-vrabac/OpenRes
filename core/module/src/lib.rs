@@ -1376,20 +1376,6 @@ fn pending_stale_route(ctx: &mut HandlerContext, req: Request) -> Response {
 }
 
 /// does the company still have this hex (the sweeper of stale claims asks); a hex that exists is told to the relay (touch)
-/// one-time move of the old format hex rows into the compact tables (hexstore.rs): up to `n` rows per call, answers how many are left
-#[handler]
-fn migrate_hexes_route(ctx: &mut HandlerContext, req: Request) -> Response {
-    if let Some(r) = guard(ctx, &req) {
-        return r;
-    }
-    let n = query_param(&req, "n").parse::<usize>().unwrap_or(20000).max(1);
-    json_response(ctx.with_tx(|tx| {
-        let left = hexstore::migrate_batch(&tx.db, n);
-        let wleft = hexstore::w_migrate_batch(&tx.db, n);
-        json!({"left": left, "worldLeft": wleft})
-    }).to_string())
-}
-
 #[handler]
 fn hex_exists_route(ctx: &mut HandlerContext, req: Request) -> Response {
     if let Some(r) = guard(ctx, &req) {
@@ -2094,7 +2080,6 @@ fn router() -> Router {
         .post("/see_country", see_country_route)
         .get("/pending_stale", pending_stale_route)
         .post("/hex_exists", hex_exists_route)
-        .post("/migrate_hexes", migrate_hexes_route)
         .get("/has_player", has_player_route)
         .post("/create_player", create_player_route)
         .post("/rename", rename_route)

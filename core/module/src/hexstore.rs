@@ -2,8 +2,8 @@
 //! its index and its twin in the world database. The compact rows (co_hex in a player shard, w_hexc in a world database) hold small numbers:
 //! the company id as two u64, operation and item as one byte each, quality as one byte, the dates as microseconds.
 //! The rest of the module keeps working with the readable structs (CoHexes, WHex); this file turns them into rows and back.
-//! The old tables (co_hexes, w_hex) stay in the schema, empty, because a published module cannot drop a table: they hold the rows of the
-//! old format until `migrate_company` (called on every read of a company) or the `/migrate_hexes` route has moved them.
+//! The old tables (co_hexes, w_hex) stay in the schema, empty and unused, because a published module cannot drop a table. Every row was moved to the
+//! compact tables on 2026-11-21 (checked on all 32 databases on 2026-11-23: 0 left) and the code that moved them was removed.
 use crate::game::{iso, parse_iso};
 use crate::tables::*;
 use crate::world::*;
@@ -90,34 +90,17 @@ fn dec(r: &CoHexRow) -> CoHexes {
     CoHexes { id: r.id, hid: hid_str(r.ha, r.hb), lat: r.lat, lng: r.lng, op: op_name(r.op), item: item_name(r.item), quality: r.quality as i64, built_at: iso_or_empty(r.built), lease_until: iso_opt(r.lease) }
 }
 
-/// move the old format rows of one company into the compact table (a no-op, and cheap, once everything has been moved)
-pub fn migrate_company(db: &Local, hid: &str) {
-    let old: Vec<CoHexes> = db.co_hexes().hid().filter(&hid.to_string()).collect();
-    for h in old {
-        db.co_hexes().id().delete(h.id);
-        db.co_hex().insert(enc(&h));
-    }
-}
-
 pub fn hexes_of(db: &Local, hid: &str) -> Vec<CoHexes> {
-    migrate_company(db, hid);
     let Some((ha, hb)) = hk_opt(hid) else { return vec![] };
     db.co_hex().ha().filter(&ha).filter(|r| r.hb == hb).map(|r| dec(&r)).collect()
 }
 
 pub fn count_non_campus(db: &Local, hid: &str) -> usize {
-    migrate_company(db, hid);
     let Some((ha, hb)) = hk_opt(hid) else { return 0 };
     db.co_hex().ha().filter(&ha).filter(|r| r.hb == hb && r.op != 1).count()
 }
 
 pub fn find(db: &Local, id: u64) -> Option<CoHexes> {
-    if let Some(r) = db.co_hex().id().find(&id) {
-        return Some(dec(&r));
-    }
-    // a row not moved yet: move its company, then it is there
-    let old = db.co_hexes().id().find(&id)?;
-    migrate_company(db, &old.hid);
     db.co_hex().id().find(&id).map(|r| dec(&r))
 }
 
@@ -137,21 +120,16 @@ pub fn update(db: &Local, h: &CoHexes) {
 
 pub fn delete(db: &Local, id: u64) {
     db.co_hex().id().delete(id);
-    db.co_hexes().id().delete(id);
 }
 
-/// all the hexes of a company go (account deletion, wipe): the compact rows and any old format rows; returns how many
+/// all the hexes of a company go (account deletion, wipe); returns how many
 pub fn wipe_company(db: &Local, hid: &str) -> i64 {
-    let old: Vec<u64> = db.co_hexes().hid().filter(&hid.to_string()).map(|h| h.id).collect();
     let Some((ha, hb)) = hk_opt(hid) else { return 0 };
-    let new: Vec<u64> = db.co_hex().ha().filter(&ha).filter(|r| r.hb == hb).map(|r| r.id).collect();
-    for id in &old {
-        db.co_hexes().id().delete(*id);
-    }
-    for id in &new {
+    let ids: Vec<u64> = db.co_hex().ha().filter(&ha).filter(|r| r.hb == hb).map(|r| r.id).collect();
+    for id in &ids {
         db.co_hex().id().delete(*id);
     }
-    (old.len() + new.len()) as i64
+    ids.len() as i64
 }
 
 /// every hex of the shard (boards): decoded one by one
@@ -160,16 +138,6 @@ pub fn each(db: &Local, mut f: impl FnMut(CoHexes)) {
     for r in t.iter() {
         f(dec(&r));
     }
-}
-
-/// move up to `limit` old rows of a player shard; returns how many are left
-pub fn migrate_batch(db: &Local, limit: usize) -> usize {
-    let old: Vec<CoHexes> = db.co_hexes().iter().take(limit).collect();
-    for h in old {
-        db.co_hexes().id().delete(h.id);
-        db.co_hex().insert(enc(&h));
-    }
-    db.co_hexes().iter().count()
 }
 
 // ---- the world database --------------------------------------------------------------------------------------------------
@@ -225,14 +193,4 @@ pub fn w_each_raw(db: &Local, mut f: impl FnMut(&WHexRow)) {
     for r in t.iter() {
         f(&r);
     }
-}
-
-/// move up to `limit` old rows of a world database; returns how many are left
-pub fn w_migrate_batch(db: &Local, limit: usize) -> usize {
-    let old: Vec<WHex> = db.w_hex().iter().take(limit).collect();
-    for h in old {
-        db.w_hex().id().delete(h.id);
-        w_insert(db, h);
-    }
-    db.w_hex().iter().count()
 }
