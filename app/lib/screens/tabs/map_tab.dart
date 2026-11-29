@@ -414,8 +414,11 @@ class _MapTabState extends State<MapTab> with WidgetsBindingObserver {
     if (!mounted || _gate != LocationGate.ok || context.read<PlayerProvider>().sid.isEmpty) return;
     late final MapCamera cam;
     try { cam = _mapCtrl.camera; } catch (_) { return; }
+    // owner 2026-11-29: friends' new hexes showed up only after up to 30 s. Asked again when the answer is 4 s old (the timer
+    // ticks every 5 s and the answer is stamped a moment after the tick, so 5 s would skip every second tick). An unchanged
+    // area costs the server only a signature check ({"same": 1}); the full answer still comes every 5 minutes.
     _world.want(cam.visibleBounds, cam.zoom, centerLng: cam.center.longitude,
-        maxAge: _survey != null ? const Duration(seconds: 5) : null);
+        maxAge: const Duration(seconds: 4));
   }
 
   double _distM(LatLng a, LatLng b) {
