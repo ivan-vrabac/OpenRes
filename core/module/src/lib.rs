@@ -511,7 +511,7 @@ fn map_route(ctx: &mut HandlerContext, req: Request) -> Response {
     let detail = { let d = query_param(&req, "detail"); if d.is_empty() { "1".to_string() } else { d } };
     let cloud = { let c = query_param(&req, "cloud"); if c.is_empty() { None } else { c.parse::<i64>().ok() } };
     let sig = { let x = query_param(&req, "sig"); if x.is_empty() { None } else { Some(x) } };
-    let q = map::Q { hid: query_param(&req, "hid"), s: south, w: west, n: north, e: east, detail, cloud, sig, merge: query_param(&req, "merge") == "1" };
+    let q = map::Q { hid: query_param(&req, "hid"), s: south, w: west, n: north, e: east, detail, cloud, sig, merge: query_param(&req, "merge") == "1", probe: query_param(&req, "probe") == "1" };
     let now = now_us(ctx, &req);
     let out: Value = ctx.with_tx(|tx| map::map_json(&tx.db, &q, now));
     json_response(out.to_string())

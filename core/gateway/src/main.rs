@@ -518,6 +518,38 @@ async fn map_request(cfg: &Cfg, hid: &str, f: &HashMap<String, String>) -> Strin
             q.push_str(&format!("&sig={}", v));
         }
     } else {
+        // the app already has an answer (its sig): ask every database of the view only for its version first, which is cheap;
+        // when the sum is what the app holds, nothing changed and no database has to build its full answer (owner 2026-11-29:
+        // the app asks every 5 s, so an unchanged map must cost almost nothing). Any trouble: the full way below.
+        if let Some(client_sig) = f.get("sig") {
+            let pq = format!("{}&probe=1", q);
+            let probes = dbs.iter().map(|k| {
+                let url = format!("{}/v1/database/openres-w{}/route/map?hid={}{}", cfg.stdb, k, hid, pq);
+                let client = cfg.client.clone();
+                async move {
+                    match client.get(&url).send().await {
+                        Ok(r) if r.status() == StatusCode::OK => r.text().await.ok(),
+                        _ => None,
+                    }
+                }
+            });
+            let mut answers = vec![];
+            for t in futures::future::join_all(probes).await {
+                match t.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {
+                    Some(v) if v.get("err").and_then(|x| x.as_i64()) == Some(0) => answers.push(v),
+                    _ => {
+                        answers.clear();
+                        break;
+                    }
+                }
+            }
+            if answers.len() == dbs.len() {
+                let sig = mapmerge::merged_sig(&answers, f);
+                if sig == *client_sig {
+                    return serde_json::json!({"err": 0, "same": 1, "sig": sig}).to_string();
+                }
+            }
+        }
         q.push_str("&merge=1");
     }
     let calls = dbs.iter().map(|k| {
