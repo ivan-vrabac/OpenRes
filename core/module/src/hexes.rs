@@ -12,7 +12,7 @@ use spacetimedb::{Local, Table};
 
 pub const HEX_R: f64 = 15.0;
 pub const SHARED_HEX_M: f64 = 1.0;
-pub const SHARED_HEX_S: i64 = 30;
+pub const SHARED_HEX_S: i64 = 60;   // owner 2026-11-29: 30 to 60 (keep equal to map.rs)
 pub const BUILD_RANGE_M: f64 = 100.0;
 pub const GPS_TOLERANCE_M: f64 = 15.0;
 const TRAVEL_MAX_KMH: f64 = 1000.0;

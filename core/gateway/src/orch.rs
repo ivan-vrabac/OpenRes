@@ -139,6 +139,20 @@ fn now_param(cfg: &Cfg, f: &HashMap<String, String>) -> Vec<(&'static str, Strin
     }
 }
 
+/// waits (at most 2.5 s, never fails) until the relay has copied this company's last change to the world databases: its row in
+/// the player shard's outbox is behind the relay cursor again. Only a wait: nothing is written.
+async fn wait_relayed(cfg: &Cfg, shard: &str, hid: &str) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(2500);
+    loop {
+        let Some(cur) = call(cfg, shard, "relay_cursor", true, &[], None).await.and_then(|v| v["cursor"].as_u64()) else { return };
+        let Some(Value::Array(rows)) = call(cfg, shard, "outbox", false, &[("since", cur.to_string()), ("limit", "200".to_string())], None).await else { return };
+        if !rows.iter().any(|r| r["hid"].as_str() == Some(hid)) || std::time::Instant::now() >= deadline {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+}
+
 pub async fn hex_build(cfg: &Cfg, hid: &str, f: &HashMap<String, String>) -> String {
     let lat = match float_arg(f.get("lat"), "lat", None, -90.0, 90.0) { Ok(v) => v, Err(e) => return e };
     let lng = match float_arg(f.get("lng"), "lng", None, -180.0, 180.0) { Ok(v) => v, Err(e) => return e };
@@ -180,7 +194,12 @@ pub async fn hex_build(cfg: &Cfg, hid: &str, f: &HashMap<String, String>) -> Str
     p3.push(("hex_id", id.to_string()));
     let r3 = call(cfg, &db, "hex_build", true, &p3, None).await;
     match r3 {
-        Some(v) if !err_of(&v) => v.to_string(),
+        Some(v) if !err_of(&v) => {
+            // the world database still holds the claim (no item, quality 0: drawn as a grey 0 percent hex) until the relay copies
+            // the company over; the app asks for the map the moment this answer arrives, so it waits for the relay first
+            wait_relayed(cfg, &db, hid).await;
+            v.to_string()
+        }
         other => {
             let _ = call(cfg, &wdb, "release_hex", true, &[("id", id.to_string())], None).await;
             other.map(|v| v.to_string()).unwrap_or_else(upstream)

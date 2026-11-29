@@ -94,7 +94,10 @@ pub fn merge(results: Vec<Value>, f: &HashMap<String, String>, hid: &str) -> Val
     }
     let detail = f.get("detail").map(|d| d.as_str()).unwrap_or("1").to_string();
     let cloud = f.get("cloud").cloned().unwrap_or_default();
-    let ver = results.iter().filter_map(|r| r.get("sig")?.as_str()?.split('.').next()?.parse::<i64>().ok()).max().unwrap_or(0);
+    // every world database counts its own versions, so a maximum would hide a change in a database whose counter is lower than
+    // another's (a friend's new hex never reached the others until a full reload). Counters only go up, so their sum goes up
+    // whenever any database changed anything in the box.
+    let ver: i64 = results.iter().filter_map(|r| r.get("sig")?.as_str()?.split('.').next()?.parse::<i64>().ok()).sum();
     let sig = format!("{}.{}.{}", ver, detail, cloud);
     if f.get("sig").map(|x| x.as_str()) == Some(sig.as_str()) {
         return json!({"err": 0, "same": 1, "sig": sig});
@@ -155,4 +158,35 @@ pub fn merge(results: Vec<Value>, f: &HashMap<String, String>, hid: &str) -> Val
     }
     res["more"] = json!(more);
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn answer(ver: i64) -> Value {
+        json!({"err": 0, "sig": format!("{}.1.", ver), "more": false, "campuses": [], "moves": [], "hexes": []})
+    }
+
+    fn sig_of(a: i64, b: i64) -> String {
+        let f: HashMap<String, String> = [("detail".to_string(), "1".to_string())].into_iter().collect();
+        merge(vec![answer(a), answer(b)], &f, "h")["sig"].as_str().unwrap().to_string()
+    }
+
+    /// a change in a world database whose counter is below another's must change the merged signature
+    #[test]
+    fn a_change_in_a_database_with_a_lower_counter_changes_the_signature() {
+        assert_ne!(sig_of(5000, 300), sig_of(5000, 301));
+        assert_ne!(sig_of(5000, 300), sig_of(5001, 300));
+        assert_eq!(sig_of(5000, 300), sig_of(5000, 300));
+    }
+
+    /// the client's old signature answers "same" only while nothing changed
+    #[test]
+    fn same_only_while_nothing_changed() {
+        let mut f: HashMap<String, String> = [("detail".to_string(), "1".to_string())].into_iter().collect();
+        f.insert("sig".to_string(), sig_of(5000, 300));
+        assert_eq!(merge(vec![answer(5000), answer(300)], &f, "h")["same"], json!(1));
+        assert!(merge(vec![answer(5000), answer(301)], &f, "h").get("same").is_none());
+    }
 }
