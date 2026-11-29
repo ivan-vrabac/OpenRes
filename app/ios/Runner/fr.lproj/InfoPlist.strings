@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes se joue sur la vraie carte autour de vous : votre position place votre Campus et vos hexagones à moins de 100 m de l'endroit où vous vous trouvez et elle est vérifiée quand vous construisez ou visitez.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes utilise votre position pour afficher sur la carte les hexagones et le Campus de votre entreprise et pour vérifier que vous êtes bien sur vos emplacements. Elle n'est partagée avec personne.";
+"NSLocationAlwaysUsageDescription" = "OpenRes utilise votre position pour afficher sur la carte les hexagones et le Campus de votre entreprise et pour vérifier que vous êtes bien sur vos emplacements. Elle n'est partagée avec personne.";

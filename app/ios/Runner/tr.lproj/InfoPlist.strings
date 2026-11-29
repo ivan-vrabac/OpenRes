@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes, etrafınızdaki gerçek haritada oynanır: konumunuz Kampüsünüzü ve altıgenlerinizi bulunduğunuz yerin 100 m çevresine yerleştirir ve inşa ederken veya ziyaret ederken kontrol edilir.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes, konumunuzu şirketinizin altıgenlerini ve Kampüsünü haritada göstermek ve gerçekten kendi yerlerinizde olduğunuzu doğrulamak için kullanır. Kimseyle paylaşılmaz.";
+"NSLocationAlwaysUsageDescription" = "OpenRes, konumunuzu şirketinizin altıgenlerini ve Kampüsünü haritada göstermek ve gerçekten kendi yerlerinizde olduğunuzu doğrulamak için kullanır. Kimseyle paylaşılmaz.";

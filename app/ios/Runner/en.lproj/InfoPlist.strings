@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes is played on the real map around you: your location places your Campus and hexes within 100 m of where you stand and is checked when you build or visit.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes uses your location to show your company's hexes and Campus on the map, and to check that you really are at your places. It is not shared with anyone.";
+"NSLocationAlwaysUsageDescription" = "OpenRes uses your location to show your company's hexes and Campus on the map, and to check that you really are at your places. It is not shared with anyone.";
