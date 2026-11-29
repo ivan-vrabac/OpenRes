@@ -86,6 +86,17 @@ fn flag(v: &Value, k: &str) -> bool {
     v.get(k).and_then(|x| x.as_bool()).unwrap_or(false)
 }
 
+/// the signature of the merged answer, from the answers (or probes) of the world databases of a view.
+/// Every world database counts its own versions, so a maximum would hide a change in a database whose counter is lower than
+/// another's (a friend's new hex never reached the others until a full reload). Counters only go up, so their sum goes up
+/// whenever any database changed anything in the box.
+pub fn merged_sig(results: &[Value], f: &HashMap<String, String>) -> String {
+    let detail = f.get("detail").map(|d| d.as_str()).unwrap_or("1");
+    let cloud = f.get("cloud").map(|c| c.as_str()).unwrap_or("");
+    let ver: i64 = results.iter().filter_map(|r| r.get("sig")?.as_str()?.split('.').next()?.parse::<i64>().ok()).sum();
+    format!("{}.{}.{}", ver, detail, cloud)
+}
+
 /// the answers of several world databases as one answer (what one database holding everything would have said)
 pub fn merge(results: Vec<Value>, f: &HashMap<String, String>, hid: &str) -> Value {
     let _ = hid;
@@ -94,11 +105,7 @@ pub fn merge(results: Vec<Value>, f: &HashMap<String, String>, hid: &str) -> Val
     }
     let detail = f.get("detail").map(|d| d.as_str()).unwrap_or("1").to_string();
     let cloud = f.get("cloud").cloned().unwrap_or_default();
-    // every world database counts its own versions, so a maximum would hide a change in a database whose counter is lower than
-    // another's (a friend's new hex never reached the others until a full reload). Counters only go up, so their sum goes up
-    // whenever any database changed anything in the box.
-    let ver: i64 = results.iter().filter_map(|r| r.get("sig")?.as_str()?.split('.').next()?.parse::<i64>().ok()).sum();
-    let sig = format!("{}.{}.{}", ver, detail, cloud);
+    let sig = merged_sig(&results, f);
     if f.get("sig").map(|x| x.as_str()) == Some(sig.as_str()) {
         return json!({"err": 0, "same": 1, "sig": sig});
     }
@@ -188,5 +195,30 @@ mod tests {
         f.insert("sig".to_string(), sig_of(5000, 300));
         assert_eq!(merge(vec![answer(5000), answer(300)], &f, "h")["same"], json!(1));
         assert!(merge(vec![answer(5000), answer(301)], &f, "h").get("same").is_none());
+    }
+}
+
+#[cfg(test)]
+mod sig_tests {
+    use super::*;
+
+    /// what the gateway compares with the app's sig: the same number the full merge would have made
+    #[test]
+    fn probe_signature_equals_the_merged_signature() {
+        let f: HashMap<String, String> = [("detail".to_string(), "1".to_string())].into_iter().collect();
+        let probes = vec![json!({"err": 0, "sig": "5000.1.", "probe": 1}), json!({"err": 0, "sig": "300.1.", "probe": 1})];
+        let full = vec![
+            json!({"err": 0, "sig": "5000.1.", "more": false, "campuses": [], "moves": [], "hexes": []}),
+            json!({"err": 0, "sig": "300.1.", "more": false, "campuses": [], "moves": [], "hexes": []}),
+        ];
+        assert_eq!(merged_sig(&probes, &f), merged_sig(&full, &f));
+        assert_eq!(merged_sig(&probes, &f), "5300.1.");
+        assert_eq!(merge(full, &f, "h")["sig"], json!("5300.1."));
+    }
+
+    #[test]
+    fn cloud_level_is_part_of_the_signature() {
+        let f: HashMap<String, String> = [("detail".to_string(), "0".to_string()), ("cloud".to_string(), "3".to_string())].into_iter().collect();
+        assert_eq!(merged_sig(&[json!({"sig": "7.0.3"})], &f), "7.0.3");
     }
 }

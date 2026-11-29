@@ -100,11 +100,16 @@ pub struct Q {
     pub cloud: Option<i64>,
     pub sig: Option<String>,
     pub merge: bool,
+    /// only the signature (the gateway asks every database of a view this first, and fetches the full answers only when it changed)
+    pub probe: bool,
 }
 
 pub fn map_json(db: &Local, q: &Q, now: i64) -> Value {
     let (s, w, n, e) = (q.s, q.w, q.n, q.e);
     let sig = format!("{}.{}.{}", map_sig(db, s, w, n, e), q.detail, q.cloud.map(|c| c.to_string()).unwrap_or_default());
+    if q.probe {
+        return json!({"err": 0, "sig": sig, "probe": 1});
+    }
     if q.sig.as_deref() == Some(sig.as_str()) {
         return json!({"err": 0, "same": 1, "sig": sig});
     }
