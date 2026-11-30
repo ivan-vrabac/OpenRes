@@ -87,6 +87,8 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
         p = plants[key]
         inputs, (out, qty), bh, kwh = batch(key, recipe)
         n = p["level"] * hours / bh * eff * share               # batches time allows
+        # owner 2026-11-15: a plant works with what storage holds (no full batch needed): it runs at the time-based
+        # rate, limited by the stock of each input and of the electricity (the lines below)
         for item, q in inputs.items():
             n = min(n, have.get(item, 0.0) / q)
         if kwh:
@@ -110,6 +112,113 @@ def run_plants(conn, hid, row, hours: float, eff: float) -> None:
                          "DO UPDATE SET produced=produced+excluded.produced", (hid, made))
 
 
+# An input counts as "in storage" when storage holds what the recipe takes in this many seconds at its full rate;
+# with less, the recipe lives on what comes in (see running_parts).
+STOCKED_SECONDS = 15.0
+
+
+def running_parts(conn, hid, row, plants: dict, stock: dict) -> dict:
+    """{plant key: {recipe index: the part (0 to 1) of its rate the recipe runs at right now}} for the plants that
+    are switched on (owner 2026-11-16).
+
+    It is CALCULATED from the state of this moment, not measured over time, so it is right at once and does not
+    jump: a dry run of run_plants with rates per hour instead of amounts.
+      - An input that is in storage does not limit: the plant really runs on it at its full rate while it lasts.
+      - An input that is not in storage limits the recipe to what comes in per hour: from the hexes, and from the
+        plants that make it, less what the recipes before it in the running order already take.
+      - No room in Central Storage for a recipe that needs room: it stands still.
+    Two power plants (pellets, fuel rods) run before the plants that make their fuel, so the run is repeated: each
+    round knows what the later plants made in the round before."""
+    eff = co.output_factor(conn, hid, row, co.utcnow())
+    income = co.income_per_hour(conn, hid, row)               # what the hexes deliver per hour (storage units)
+    free = co.free_units(conn, hid, row["storage_level"])
+    jobs = [(key, i, 1 / len(m)) for key in ORDER if key in plants and plants[key]["running"]
+            for m in (mix_of(key, plants[key]),) for i in m]
+    parts: dict = {}
+    made_before: dict = {}                                    # (key, recipe) -> (item, per hour) in the last round
+    for _round in range(3):
+        flow = dict(income)
+        for (_k, _r), (item, per_hour) in made_before.items():
+            flow[item] = flow.get(item, 0.0) + per_hour
+        made_now: dict = {}
+        for key, recipe, share in jobs:
+            p = plants[key]
+            inputs, (out, qty), bh, kwh = batch(key, recipe)
+            full = p["level"] / bh * eff * share              # batches per hour at its full rate
+            if (key, recipe) in made_before:                  # its own output of the last round is replaced below
+                item, per_hour = made_before[(key, recipe)]
+                flow[item] = flow.get(item, 0.0) - per_hour
+            needs = {item: units(item, q) for item, q in inputs.items()}
+            if kwh:
+                needs[g.ENERGY] = needs.get(g.ENERGY, 0.0) + units(g.ENERGY, kwh)
+            n = full
+            for item, q in needs.items():
+                if q <= 0 or full <= 0:
+                    continue
+                if stock.get(item, 0.0) >= q * full * STOCKED_SECONDS / 3600:
+                    continue                                   # in storage: no limit
+                n = min(n, max(0.0, flow.get(item, 0.0)) / q)
+            net = co.stock_units(out, units(out, qty)) - sum(co.stock_units(i, units(i, q)) for i, q in inputs.items())                 - (kwh or 0)
+            if net > 1e-9 and free < 1.0:
+                n = 0.0                                        # no room for what it makes
+            for item, q in needs.items():
+                flow[item] = flow.get(item, 0.0) - q * n
+            made = units(out, qty) * n
+            flow[out] = flow.get(out, 0.0) + made
+            made_now[(key, recipe)] = (out, made)
+            part = n / full if full > 0 else 0.0
+            # a part never rounds into nothing or all
+            parts.setdefault(key, {})[recipe] = (0.0 if part <= 1e-9 else 1.0 if part >= 1 - 1e-9
+                                                 else min(0.9999, max(0.0001, round(part, 4))))
+        if made_now == made_before:
+            break
+        made_before = made_now
+    return parts
+
+
+def kwh_target(key: str, p) -> float:
+    """kWh per hour a running plant needs at full target (owner 2026-11-15): every recipe it runs, at its level,
+    whether or not storage holds the inputs. Making is live; this is the target."""
+    if not p or not p["running"]:
+        return 0.0
+    mix = mix_of(key, p)
+    total = 0.0
+    for i in mix:
+        _inputs, _out, hours, kwh = batch(key, i)
+        total += kwh * p["level"] / hours / len(mix)
+    return total
+
+
+def ready_recipes(key: str, p, stock: dict) -> list:
+    """The recipes of a running plant that have something of every input and of the electricity in stock now.
+    Switched off or STANDBY: none (owner 2026-11-15)."""
+    if not p or not p["running"]:
+        return []
+    ready = []
+    for i in mix_of(key, p):
+        inputs, _out, _hours, kwh = batch(key, i)
+        # can work at all: something of every input and of the electricity is in storage
+        if all(stock.get(item, 0.0) > 0 for item in inputs) and (not kwh or stock.get(g.ENERGY, 0.0) > 0):
+            ready.append(i)
+    return ready
+
+
+def value_now(key: str, p, stock: dict, parts: dict | None = None) -> float:
+    """Credits per hour this plant makes right now, valued at prices. A plant that is off or on STANDBY makes 0.
+    Several recipes share the level (run_plants), so each counts at its share of the plant.
+    With `parts` (running_parts of this plant) each recipe counts at the part of its rate it runs at."""
+    if not p:
+        return 0.0
+    mix = mix_of(key, p)
+    total = 0.0
+    for i in (mix if parts is not None else ready_recipes(key, p, stock)):
+        _inputs, (o, qty), hours, _kwh = batch(key, i)
+        if o not in g.UNTRADABLE:
+            total += (p["level"] * qty / hours / len(mix) * g.PRICES.get(o, 0)
+                      * (parts.get(i, 0.0) if parts is not None else 1.0))
+    return total
+
+
 def plant_info(key: str, p, campus_level: int) -> dict:
     name, unlock, _m, recipes = g.FACTORIES[key]
     lv = p["level"] if p else 0
@@ -121,13 +230,9 @@ def plant_info(key: str, p, campus_level: int) -> dict:
         inputs, (o, qty), hours, kwh = batch(key, i)
         out["recipes"].append({"inputs": inputs, "output": o, "qty": qty, "hours": hours, "kwh": kwh,
                                "profitPerHour": round(g.recipe_profit_per_hour(key, i), 1)})
-    # owner 2026-11-13: what this plant makes per hour, valued at prices (the same rule as Output / Value / h)
-    value = 0.0
-    if p:
-        _inputs, (o, qty), hours, _kwh = batch(key, p["recipe"])
-        if o not in g.UNTRADABLE:
-            value = lv * qty / hours * g.PRICES.get(o, 0)
-    out["valuePerHour"] = round(value)
+    # the value per hour is set by the caller, from the storage it can see (value_now): a switched-off or standby
+    # plant makes nothing now, so it is worth nothing per hour (owner 2026-11-15)
+    out["valuePerHour"] = 0
     return out
 
 
@@ -150,10 +255,19 @@ def install(api) -> None:
 
     @api.endpoint("/api/v3/plants")
     def plants(conn, hid, form):
-        with econ.tx(conn):
-            row = co.collect(conn, hid)
+        row = co.collect_read(conn, hid)
         have = {r["key"]: r for r in conn.execute("SELECT * FROM co_plants WHERE hid=?", (hid,))}
-        return {"err": 0, "plants": [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER]}
+        stock = co.stock(conn, hid)
+        plants_out = [plant_info(k, have.get(k), row["campus_level"]) for k in ORDER]
+        # the part of its rate each running recipe runs at right now (owner 2026-11-16), and the value that makes
+        parts = running_parts(conn, hid, row, have, stock)
+        for item in plants_out:
+            mine = parts.get(item["key"])
+            item["live"] = {str(i): v for i, v in (mine or {}).items()}
+            item["valuePerHour"] = round(value_now(item["key"], have.get(item["key"]), stock, mine if mine else None)
+                                         if have.get(item["key"]) and have[item["key"]]["running"] else 0)
+        return {"err": 0, "plants": plants_out,
+                "kwhUsePerHour": round(sum(kwh_target(k, have.get(k)) for k in ORDER), 2)}
 
     @api.endpoint("/api/v3/plants/build")
     def plants_build(conn, hid, form):

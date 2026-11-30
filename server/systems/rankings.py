@@ -198,35 +198,50 @@ def raw_rows(conn, item):
 
 
 def product_rows(conn, item):
-    """(value per hour, plant levels, hid) of everyone whose plants make `item`, best first (value, owner 2026-11-13)."""
+    """(value per hour, plant levels, hid) of everyone whose plants make `item` now, best first (value, owner
+    2026-11-13). Owner 2026-11-15: only running plants with their inputs in stock count; each recipe at its share."""
     acc = {}
-    for r in conn.execute("SELECT hid, key, level, recipe FROM co_plants"):
-        _inputs, (out, qty), hours, _kwh = production.batch(r["key"], r["recipe"])
-        if out != item:
-            continue
-        v = acc.setdefault(r["hid"], [0.0, 0])
-        v[0] += r["level"] * qty / hours * g.PRICES.get(out, 0)
-        v[1] += r["level"]
+    stock_of: dict = {}
+    for hid, it, qty in conn.execute("SELECT hid, item, qty FROM co_stock"):
+        stock_of.setdefault(hid, {})[it] = qty
+    for r in conn.execute("SELECT hid, key, level, recipe, running, mix FROM co_plants"):
+        stock = stock_of.get(r["hid"], {})
+        mix = production.mix_of(r["key"], r)
+        for i in production.ready_recipes(r["key"], r, stock):
+            _inputs, (out, qty), hours, _kwh = production.batch(r["key"], i)
+            if out != item:
+                continue
+            v = acc.setdefault(r["hid"], [0.0, 0])
+            v[0] += r["level"] * qty / hours / len(mix) * g.PRICES.get(out, 0)
+            v[1] += r["level"]
     return sorted(((round(v[0]), v[1], hid) for hid, v in acc.items()), reverse=True)
 
 
 def all_rows(conn, only=None):
-    """(credits per hour, hexes + plant levels, hid): everything made in an hour, valued at prices.
+    """(credits per hour, hexes + plant levels, hid): what is made right now in an hour, valued at prices.
+    Owner 2026-11-15: a switched-off or STANDBY plant makes nothing, so it counts for nothing; a hex whose lease
+    ran out counts for nothing (its row is removed at the next collect).
     `only`: one company (the Company tab shows the same number as the board, owner 2026-11-13)."""
+    now = econ.utcnow_iso()
     acc = {}
     where, args = (" AND hid=?", (only,)) if only else ("", ())
-    for hid, op, item, quality, n in conn.execute("SELECT hid, op, item, SUM(quality), COUNT(*) FROM co_hexes "
-                                                  "WHERE op!='campus'" + where + " GROUP BY hid, op, item", args):
+    for hid, op, item, quality, n in conn.execute(
+            "SELECT hid, op, item, SUM(quality), COUNT(*) FROM co_hexes "
+            "WHERE op!='campus' AND (lease_until IS NULL OR lease_until>=?)" + where + " GROUP BY hid, op, item",
+            (now,) + args):
         v = acc.setdefault(hid, [0.0, 0])
         v[0] += co.rate_per_hour(op, item, quality) * _unit_price(item)
         v[1] += n
-    for r in conn.execute("SELECT hid, key, level, recipe FROM co_plants" + (" WHERE hid=?" if only else ""), args):
-        _inputs, (out, qty), hours, _kwh = production.batch(r["key"], r["recipe"])
-        if out in g.UNTRADABLE:
-            continue
+    stock_of: dict = {}
+    for hid, item, qty in conn.execute("SELECT hid, item, qty FROM co_stock" + (" WHERE hid=?" if only else ""), args):
+        stock_of.setdefault(hid, {})[item] = qty
+    for r in conn.execute("SELECT hid, key, level, recipe, running, mix FROM co_plants" + (" WHERE hid=?" if only else ""),
+                          args):
+        stock = stock_of.get(r["hid"], {})
         v = acc.setdefault(r["hid"], [0.0, 0])
-        v[0] += r["level"] * qty / hours * g.PRICES.get(out, 0)
-        v[1] += r["level"]
+        v[0] += production.value_now(r["key"], r, stock)
+        if production.ready_recipes(r["key"], r, stock):
+            v[1] += r["level"]
     return sorted(((round(v[0]), v[1], hid) for hid, v in acc.items()), reverse=True)
 
 

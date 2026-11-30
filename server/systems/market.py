@@ -9,10 +9,11 @@ Rules (unchanged from 1.2.3 unless noted):
   Buy orders escrow credits (price x qty + tax) and stay open ORDER_DAYS days, then are refunded.
   Quantities are whole units.
 - Sales tax (owner 2026-10-31): paid by the SELLER, on sales into buy orders and to the system;
-  buying (orders, from the system) is tax-free. The rate is per item and set once a day from how
-  many companies make the item (hexes or plants): TAX_MIN for an item nobody makes up to TAX_MAX for
-  the one most companies make, so switching to a rarely made resource pays (TAX_RATE while nothing
-  is made yet). Orders placed before this held a buyer tax: they keep it (their tax_rate column).
+  buying (orders, from the system) is tax-free. The rate is per item and set once a day from the
+  value of all sales in the last 7 days, to players and to the system (owner 2026-11-15):
+  TAX_MIN for an item nobody sold up to TAX_MAX for the item with the most sales, so an oversupplied
+  good pays more (TAX_RATE while nobody has sold anything yet). Orders placed before this held a
+  buyer tax: they keep it (their tax_rate column).
 - A buy order may bid at most 25 % above the current best bid, never above the system's selling
   price (150 %) and never below the system's buying price (100 %).
 - Not tradable: Tantalum-180m (gamedata.UNTRADABLE) and electricity (sold to the system from
@@ -38,8 +39,9 @@ from . import float_arg, int_arg
 ORDER_DAYS = 2
 SYSTEM_BUY_MARKUP = 1.5
 MAX_BID_OVER_TOP = 1.25
-TAX_RATE = 0.15                # the starting rate (and every item's rate while nothing is made yet)
+TAX_RATE = 0.15                # the starting rate (and every item's rate while nothing has sold yet)
 TAX_MIN, TAX_MAX = 0.05, 0.25
+TAX_WINDOW_DAYS = 7            # the sales the tax follows (owner 2026-11-15)
 MAX_QTY = 1e12
 
 
@@ -111,16 +113,13 @@ def init_schema(conn) -> None:
     conn.commit()
 
 
-def makers(conn) -> dict:
-    """item: how many companies make it now (hexes or plants)."""
-    from . import production
-    who: dict = {}
-    for item, hid in conn.execute("SELECT DISTINCT item, hid FROM co_hexes WHERE op!='campus'"):
-        who.setdefault(item, set()).add(hid)
-    for hid, key, recipe in conn.execute("SELECT hid, key, recipe FROM co_plants"):
-        out = production.batch(key, recipe)[1][0]
-        who.setdefault(out, set()).add(hid)
-    return {i: len(h) for i, h in who.items()}
+def sold_value(conn) -> dict:
+    """item: credits of sales in the last TAX_WINDOW_DAYS, player-to-player and to the system (owner 2026-11-15:
+    system sales count too, so nobody avoids selling to players)."""
+    start = (econ.utcnow() - datetime.timedelta(days=TAX_WINDOW_DAYS)).isoformat()
+    return {item: float(v or 0) for item, v in conn.execute(
+        "SELECT item, SUM(price * qty) FROM market_trades WHERE kind IN ('player','system_sell') AND ts>=? "
+        "GROUP BY item", (start,))}
 
 
 def tax_rates(conn) -> dict:
@@ -129,15 +128,14 @@ def tax_rates(conn) -> dict:
     rows = {r[0]: r[1] for r in conn.execute("SELECT item, rate FROM market_tax WHERE day=?", (day,))}
     if rows:
         return rows
-    n = makers(conn)
-    top = max((n.get(i, 0) for i in g.PRICES if tradable(i) or i == g.ENERGY), default=0)
+    sold = sold_value(conn)
+    top = max((v for i, v in sold.items() if i not in g.UNTRADABLE), default=0.0)
     rates = {}
     for i in g.PRICES:
         if i in g.UNTRADABLE:
             continue
-        rates[i] = TAX_RATE if top == 0 else round(TAX_MIN + (TAX_MAX - TAX_MIN) * n.get(i, 0) / top, 4)
-        conn.execute("INSERT OR IGNORE INTO market_tax(day, item, rate, makers) VALUES(?,?,?,?)",
-                     (day, i, rates[i], n.get(i, 0)))
+        rates[i] = TAX_RATE if top <= 0 else round(TAX_MIN + (TAX_MAX - TAX_MIN) * sold.get(i, 0.0) / top, 4)
+        conn.execute("INSERT OR IGNORE INTO market_tax(day, item, rate) VALUES(?,?,?)", (day, i, rates[i]))
     return rates
 
 
@@ -228,7 +226,7 @@ def install(api) -> None:
         if value + tax > o["escrow"] + 1e-6:      # rounding guard: never pay out more than held
             tax = max(0, round(o["escrow"]) - value)
         sales_tax = round(value * tax_rate(conn, o["item"]))
-        co.collect(conn, seller_hid)
+        co.collect(conn, seller_hid, played=False)          # the seller did not play: a buyer's trade collects them
         take(conn, seller_hid, o["item"], qty)
         econ.credit(conn, seller_hid, value - sales_tax, "market_sell", o["id"])
         put(conn, o["hid"], o["item"], qty)
@@ -272,9 +270,12 @@ def install(api) -> None:
 
     @api.endpoint("/api/v1/market/overview", feature="MARKET_V2")
     def overview(conn, hid, form):
-        with econ.tx(conn):
-            expire(conn)
-            co.collect(conn, hid)
+        # a read unless something really has to be written (load test 2026-11-17: this wrote on 97 % of its calls)
+        if conn.execute("SELECT 1 FROM market_orders WHERE status='open' AND expires_at <= ? LIMIT 1",
+                        (econ.utcnow_iso(),)).fetchone():
+            with econ.tx(conn):
+                expire(conn)
+        co.collect_read(conn, hid)
         mine = co.stock(conn, hid)
         rates = tax_rates(conn)
         items = {i: {"item": i, "name": g.ITEM_NAMES[i], "systemSell": g.PRICES[i], "systemBuy": sys_buy(i),
@@ -292,8 +293,7 @@ def install(api) -> None:
     @api.endpoint("/api/v1/market/book", feature="MARKET_V2")
     def book(conn, hid, form):
         item = item_arg(form)
-        with econ.tx(conn):
-            co.collect(conn, hid)
+        co.collect_read(conn, hid)
         mine = conn.execute("SELECT * FROM market_orders WHERE hid=? AND item=? AND status='open'", (hid, item)).fetchone()
         return {"err": 0, "item": item, "bids": bids(conn, hid, item),
                 "systemSell": g.PRICES[item], "systemBuy": sys_buy(item),
