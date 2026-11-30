@@ -47,11 +47,19 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".NotifyAlarm" android:exported="false"/>
+        <!-- priority 1 (2026-11-16): the Firebase plugin brings a second service for the same event; with equal
+             priority Android may hand a push to either one, and only this one shows the notification. -->
         <service android:name=".PushService" android:exported="false">
-            <intent-filter>
+            <intent-filter android:priority="1">
                 <action android:name="com.google.firebase.MESSAGING_EVENT"/>
             </intent-filter>
         </service>
+        <!-- a push that carries its text is shown by Android itself (app closed, phone asleep): on the game's
+             alert channel, with the game's icon (owner 2026-11-16) -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="openres_alerts"/>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification"/>
         <receiver android:name=".NotifyBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

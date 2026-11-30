@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes wird auf der echten Karte um dich herum gespielt: Dein Standort legt deinen Campus und deine Hexfelder im Umkreis von 100 m um dich fest und wird beim Bauen oder Besuchen geprüft.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes verwendet deinen Standort, um die Hexfelder und den Campus deiner Firma auf der Karte zu zeigen und zu prüfen, ob du wirklich an deinen Orten bist. Er wird mit niemandem geteilt.";
+"NSLocationAlwaysUsageDescription" = "OpenRes verwendet deinen Standort, um die Hexfelder und den Campus deiner Firma auf der Karte zu zeigen und zu prüfen, ob du wirklich an deinen Orten bist. Er wird mit niemandem geteilt.";

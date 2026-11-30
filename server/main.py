@@ -922,42 +922,20 @@ def _get_fcm_token() -> str:
     except Exception:
         return ""
 
-def ios_push_text() -> bool:
-    """IOS_PUSH_TEXT=on (owner decision, off by default): the iPhone push carries the notification's own title and
-    text, so it shows at once also when the app is closed. Off: the push says only "You have a new notification"
-    and the app fetches the text from the inbox (the text then never passes through Apple or Google)."""
-    return os.environ.get("IOS_PUSH_TEXT", "off").strip().lower() == "on"
-
-def android_push_text() -> bool:
-    """ANDROID_PUSH_TEXT=on (owner 2026-11-16, off by default): an Android phone whose app can take it gets the
-    notification's own title and text in the push, so Android itself shows it at once, also while the app is closed
-    or the phone sleeps (like the iPhone with IOS_PUSH_TEXT). Before, the push only woke the app, which then had
-    to fetch and show the notification itself; with the app not running that often did not happen."""
-    return os.environ.get("ANDROID_PUSH_TEXT", "off").strip().lower() == "on"
-
-def fcm_message(token: str, platform: str = "android", title: str = "", body: str = "", text: bool = False) -> dict:
+def fcm_message(token: str, platform: str = "android") -> dict:
     """A push that only says "check now": the phone fetches the notification from its inbox, so
     nothing is shown twice and the text doesn't pass through Google. An iPhone gets a visible alert
     with the same generic words (owner 2026-11-12): iOS shows nothing for a silent push, and the
     details come from the inbox when the app is opened."""
     msg = {"token": token, "data": {"poll": "1"}}
     if platform == "ios":
-        # content-available (2026-11-15): iOS also wakes the app, which fetches the notification itself from the
-        # inbox, shows it and takes this generic alert away. Without it the iPhone showed only the generic words.
-        alert = {"title": "OpenRes", "body": "You have a new notification"}
-        if ios_push_text() and (title or body):
-            alert = {"title": title or "OpenRes", "body": body}
-        msg["apns"] = {"payload": {"aps": {"alert": alert, "sound": "default", "content-available": 1}}}
+        msg["apns"] = {"payload": {"aps": {"alert": {"title": "OpenRes", "body": "You have a new notification"},
+                                           "sound": "default"}}}
     else:
         msg["android"] = {"priority": "HIGH"}
-        # `text`: this phone's app said it leaves showing to Android (fcm_tokens.text), and the switch is on
-        if text and android_push_text() and (title or body):
-            msg["android"]["notification"] = {
-                "title": title or "OpenRes", "body": body, "channel_id": "openres_alerts", "icon": "ic_notification",
-                "default_sound": True, "notification_priority": "PRIORITY_HIGH", "visibility": "PUBLIC"}
     return {"message": msg}
 
-def _send_fcm(token: str, platform: str = "android", title: str = "", body: str = "", text: bool = False) -> str:
+def _send_fcm(token: str, platform: str = "android") -> str:
     """Send one push through the FCM HTTP v1 API: "ok", "gone" (the phone no longer has this token)
     or "failed"."""
     bearer = _get_fcm_token()
@@ -966,7 +944,7 @@ def _send_fcm(token: str, platform: str = "android", title: str = "", body: str 
     import urllib.error
     import urllib.request
     url = f"https://fcm.googleapis.com/v1/projects/{_FIREBASE_PROJECT_ID}/messages:send"
-    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform, title, body, text)).encode("utf-8"), method="POST",
+    req = urllib.request.Request(url, data=json.dumps(fcm_message(token, platform)).encode("utf-8"), method="POST",
                                  headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -978,10 +956,9 @@ def _send_fcm(token: str, platform: str = "android", title: str = "", body: str 
 
 def _push_to_player(conn, hid: str, title: str, body: str):
     """Wake every phone of a player (title and body stay in the inbox the phone fetches)."""
-    rows = conn.execute("SELECT token, platform, text FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
+    rows = conn.execute("SELECT token, platform FROM fcm_tokens WHERE hid=?", (hid,)).fetchall()
     for row in rows:
-        more = {"text": True} if row["text"] else {}
-        if _send_fcm(row["token"], row["platform"] or "android", title, body, **more) == "gone":
+        if _send_fcm(row["token"], row["platform"] or "android") == "gone":
             conn.execute("DELETE FROM fcm_tokens WHERE hid=? AND token=?", (hid, row["token"]))
             conn.commit()
 

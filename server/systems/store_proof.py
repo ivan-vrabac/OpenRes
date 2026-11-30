@@ -187,25 +187,17 @@ def check_apple(conn, jws: str) -> dict:
     # (a TestFlight install reports ProductionSandbox); the value is read from whichever is there
     env = claims.get("environment") or claims.get("receiptType")
     if claims.get("bundleId") not in APPLE_BUNDLE_IDS:
-        print(f"store proof (ios) bundle {claims.get('bundleId')!r} refused", flush=True)
         raise _refuse("Sign-in needs the OpenRes app from the App Store.")
     if env != "Production" and not (env in TEST_ENVIRONMENTS and testing_allowed()):
-        print(f"store proof (ios) environment {env!r} refused; version {claims.get('applicationVersion')!r}, "
-              f"first version {claims.get('originalApplicationVersion')!r}; claims: {sorted(claims)}", flush=True)
+        print(f"store proof (ios) environment {env!r} refused; claims: {sorted(claims)}", flush=True)
         raise _refuse("Sign-in needs the OpenRes app from the App Store.")
-    print(f"store proof (ios) accepted: environment {env!r}, version {claims.get('applicationVersion')!r}", flush=True)
-    return {"environment": env, "bundleId": claims.get("bundleId"), "appVersion": claims.get("applicationVersion")}
+    return {"environment": env, "bundleId": claims.get("bundleId"), "appVersion": claims.get("appVersion")}
 
 
-def check(conn, form, ios_only: bool = False) -> tuple[str, dict]:
-    """(platform, verdict) of the proof sent with a sign-in, or GameError. Raises when the proof is missing.
-    ios_only: the Sign in with Apple endpoints (iPhone only). With the iOS check on, a request without an
-    iOS proof is refused there, so a phone whose StoreKit call failed cannot skip the check (owner 2026-11-14)."""
+def check(conn, form) -> tuple[str, dict]:
+    """(platform, verdict) of the proof sent with a sign-in, or GameError. Raises when the proof is missing."""
     platform = (form.get("proof_platform") or "").strip()
     proof = (form.get("proof") or "").strip()
-    if ios_only and ios_enforced() and platform != "ios":
-        print(f"store proof (ios) refused: Apple sign-in without an iPhone proof (platform {platform!r})", flush=True)
-        raise _refuse("Sign-in needs the OpenRes app from the App Store.")
     if platform == "android":
         if not android_enforced():
             return platform, {"verified": False, "note": "Android proof not enforced yet"}
@@ -216,16 +208,12 @@ def check(conn, form, ios_only: bool = False) -> tuple[str, dict]:
         if not ios_enforced():
             return platform, {"verified": False, "note": "iOS proof not enforced yet"}
         if not proof:
-            why = (form.get("proof_error") or "").strip()[:300]     # newer iPhone builds say why (owner 2026-11-16)
-            print(f"store proof (ios) refused: the app sent no proof (its StoreKit call failed or gave nothing); "
-                  f"reason from the app: {why!r}", flush=True)
             raise _refuse("Sign-in needs the OpenRes app from the App Store.")
         return platform, check_apple(conn, proof)
     # no proof at all (the released Android build, which sends none): refused only once Android is enforced.
     # An iPhone build always sends proof_platform=ios, so the iOS switch never needs to refuse here (owner 2026-11-12:
     # with STORE_PROOF_IOS on, every Android sign-in without a proof was refused with the store message).
     if android_enforced():
-        print("store proof refused: the app sent no proof and no platform", flush=True)
         raise _refuse("Sign-in needs the OpenRes app from Google Play or the App Store.")
     return "off", {}
 

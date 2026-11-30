@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../app_colors.dart';
 import '../constants.dart' show suffixed, trimDec;
 import 'hex_tiles.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 
 /// Clips to the flat-top hex of the map's hexes (centred; a square box shows it full width).
 class HexClipper extends CustomClipper<Path> {
@@ -16,8 +18,16 @@ class HexClipper extends CustomClipper<Path> {
 /// Small pictures are decoded this wide (owner 2026-11-06: an icon is about 115 px on a phone; the
 /// pictures are 256 px): a quarter of the memory, and the size widgets/picture_cache.dart keeps ready.
 const kSmallPicturePx = 128;
+/// The pictures shown large: the Production plant cards and the Tantalum picture (campuses use kCampusPicturePx).
+const kBigPicturePx = 360;
 
 /// [px] screen pixels wide: decode at [kSmallPicturePx] when that is enough, else at full size (null).
+/// One of the game's pictures at a kept size. `ExactAssetImage` names the file itself, so finding the kept
+/// copy never waits for Flutter's asset index: the system's memory warning empties that index, and with
+/// `Image.asset` every icon then appeared a moment late after a return to the app (2026-11-15).
+ImageProvider gamePictureProvider(String path, int cacheWidth) =>
+    ResizeImage.resizeIfNeeded(cacheWidth, null, ExactAssetImage(path));
+
 int? pictureCacheWidth(double px) => px <= kSmallPicturePx ? kSmallPicturePx : null;
 
 /// One of the game's pictures (items, plants, operations, land), like `Image.asset`, but drawn small it uses
@@ -28,13 +38,16 @@ class GamePicture extends StatelessWidget {
   final double? width, height;
   final BoxFit? fit;
   final ImageErrorWidgetBuilder? errorBuilder;
-  const GamePicture(this.path, {super.key, this.width, this.height, this.fit, this.errorBuilder});
+  /// The decoded width: small for icons (the default), kBigPicturePx for the large ones. Each size is kept once.
+  final int cacheWidth;
+  const GamePicture(this.path, {super.key, this.width, this.height, this.fit, this.errorBuilder,
+      this.cacheWidth = kSmallPicturePx});
 
   @override
   Widget build(BuildContext context) {
-    final side = width == null && height == null ? null : [width ?? 0, height ?? 0].reduce((a, b) => a > b ? a : b);
-    return Image.asset(path, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: errorBuilder,
-        cacheWidth: side == null ? null : pictureCacheWidth(side * MediaQuery.devicePixelRatioOf(context)));
+    // one decoded size per picture (owner 2026-11-14): the same size the preload keeps for it
+    return Image(image: gamePictureProvider(path, cacheWidth), width: width, height: height, fit: fit,
+        gaplessPlayback: true, errorBuilder: errorBuilder);
   }
 }
 
@@ -52,8 +65,9 @@ class HexPicture extends StatelessWidget {
         width: size, height: size * 0.866,
         child: ClipPath(
           clipper: const HexClipper(),
-          child: Transform.scale(scale: 1.1, child: Image.asset(asset, fit: BoxFit.cover, gaplessPlayback: true,
-              cacheWidth: pictureCacheWidth(size * 1.1 * MediaQuery.devicePixelRatioOf(context)),
+          // the small decoded copy the preload keeps (2026-11-15): at full size it was never the kept picture
+          child: Transform.scale(scale: 1.1, child: Image(image: gamePictureProvider(asset, kSmallPicturePx),
+              fit: BoxFit.cover, gaplessPlayback: true,
               errorBuilder: (_, __, ___) => Icon(Icons.hexagon_outlined, size: size * 0.8, color: AppColors.t38))),
         ),
       ),
@@ -89,7 +103,7 @@ class AsyncView extends StatelessWidget {
     required this.builder,
     this.error,
     this.empty = false,
-    this.emptyText = 'Nothing here yet',
+    this.emptyText = '',
     this.emptyIcon = Icons.inbox_outlined,
     this.onRetry,
   });
@@ -108,7 +122,7 @@ class AsyncView extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Retry')),
+                  label: Text(context.l10n.retry)),
             ],
           ]),
         ),
@@ -119,7 +133,7 @@ class AsyncView extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(emptyIcon, color: Colors.white24, size: 48),
           const SizedBox(height: 12),
-          Text(emptyText, textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)),
+          Text(emptyText.isEmpty ? tr.nothingHereYet : emptyText, textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)),
         ]),
       );
     }
@@ -147,7 +161,7 @@ class TaIcon extends StatelessWidget {
             padding: const EdgeInsets.only(top: 1),
             child: Text('180m', style: TextStyle(fontSize: 8, height: 1, fontWeight: FontWeight.w700, color: c)),
           ),
-          Text('Ta', style: TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w800, color: c)),
+          Text(context.l10n.ta, style: TextStyle(fontSize: 18, height: 1.1, fontWeight: FontWeight.w800, color: c)),
         ]),
       ),
     );
@@ -164,11 +178,14 @@ class GameItemIcon extends StatelessWidget {
   Widget build(BuildContext context) => item == 'electricity'
       // electricity is a lightning bolt everywhere (owner 2026-10-31), not a picture
       ? SizedBox(width: size, height: size, child: Icon(Icons.bolt, size: size, color: Colors.amberAccent))
-      : hex ? HexPicture('assets/game/items/$item.png', size: size) : Image.asset(
-        'assets/game/items/$item.png',
-        width: size, height: size, fit: BoxFit.contain, gaplessPlayback: true,
-        cacheWidth: pictureCacheWidth(size * MediaQuery.devicePixelRatioOf(context)),
-        errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: size * 0.8, color: AppColors.t38),
+      // owner 2026-11-13: goods that are not made on hexes are squares with rounded edges (hexes stay hexes)
+      : hex ? HexPicture('assets/game/items/$item.png', size: size) : ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: Image(
+          image: gamePictureProvider('assets/game/items/$item.png', kSmallPicturePx),   // the copy the preload keeps
+          width: size, height: size, fit: BoxFit.contain, gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: size * 0.8, color: AppColors.t38),
+        ),
       );
 }
 
@@ -185,18 +202,16 @@ class CreditsIcon extends StatelessWidget {
 }
 
 String fmtCredits(num v) {
-  if (!v.isFinite) return '${suffixed(v, 0)}';
+  if (!v.isFinite) return 'ꞓ${suffixed(v, 0)}';
   final a = v.abs();
-  final s = a >= 1e6 ? suffixed(v, 2, from: 1e6)!
-      : a >= 1e4 ? '${trimDec((v / 1e3).toStringAsFixed(1))}k'
-      : v.round().toString();
-  return '$s';
+  // owner 2026-11-16: one short form in the whole game: at most 2 decimals, none that say nothing (10K, 10.1K, 10.12K)
+  final s = a >= 1e4 ? suffixed(v, 2)! : v.round().toString();
+  return 'ꞓ$s';
 }
 
 String fmtQty(num v) {
   if (!v.isFinite) return suffixed(v, 0)!;
   final a = v.abs();
-  if (a >= 1e6) return suffixed(v, 2, from: 1e6)!;
-  if (a >= 1e4) return '${trimDec((v / 1e3).toStringAsFixed(1))}k';
+  if (a >= 1e4) return suffixed(v, 2)!;
   return v == v.roundToDouble() ? v.round().toString() : trimDec(v.toStringAsFixed(2));
 }

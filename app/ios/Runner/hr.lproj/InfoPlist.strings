@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes se igra na stvarnoj karti oko vas: vaša lokacija određuje vaš Campus i heksove unutar 100 m od mjesta na kojem stojite i provjerava se kad gradite ili posjećujete.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes koristi vašu lokaciju za prikaz heksova i Campusa vaše tvrtke na karti i za provjeru jeste li doista na svojim mjestima. Ne dijeli se ni s kim.";
+"NSLocationAlwaysUsageDescription" = "OpenRes koristi vašu lokaciju za prikaz heksova i Campusa vaše tvrtke na karti i za provjeru jeste li doista na svojim mjestima. Ne dijeli se ni s kim.";

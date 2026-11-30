@@ -4,8 +4,6 @@ Version {version}
 
 This policy applies to the OpenRes game (the Android and iPhone apps "OpenRes" and their game server) and explains which personal data the game uses, why, who receives it, how it is protected and how long it is kept. The controller is {operator}. We run the game from the Republic of Croatia, our server is located there, and we follow Croatian law and the EU General Data Protection Regulation (GDPR).
 
-The OpenRes app is published on Google Play and the App Store by Judith Deutsch. The game is developed and operated by Ivan Vrabac.
-
 ## In short
 
 We use your data only to run the game. We don't use it for marketing or advertising, we don't sell it, and we don't give it to third parties, except where this policy says so. There are no ads and no analytics or tracking tools in the game.

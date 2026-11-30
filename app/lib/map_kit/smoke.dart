@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -25,7 +24,7 @@ Future<ui.Image> makePuffImage(Color color) {
   Canvas(rec).drawCircle(const Offset(r, r), r, Paint()
     ..shader = RadialGradient(
       colors: [color.withValues(alpha: 0.5), color.withValues(alpha: 0.15), color.withValues(alpha: 0)],
-      stops: [0.0, 0.45, 1.0],
+      stops: const [0.0, 0.45, 1.0],
     ).createShader(Rect.fromCircle(center: const Offset(r, r), radius: r)));
   return rec.endRecording().toImage(kPuffTex.toInt(), kPuffTex.toInt());
 }
@@ -119,7 +118,7 @@ class SmokePainter extends CustomPainter {
     }
     if (k == 0) return;
     canvas.saveLayer(Offset.zero & size,
-        Paint()..color = Color.fromRGBO(255, 255, 255, kSmokeMaxAlpha));
+        Paint()..color = const Color.fromRGBO(255, 255, 255, kSmokeMaxAlpha));
     canvas.drawRawAtlas(img, Float32List.sublistView(xf, 0, 4 * k),
         Float32List.sublistView(d.rects, 0, 4 * k), null, null, null, Paint());
     canvas.restore();

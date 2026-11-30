@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../l10n/server_text.dart';
+import 'game_api.dart';
 import '../constants.dart';
 import '../models/player.dart';
+import '../l10n/app_global.dart';
 
 class SignInResult {
   final String? hid;
@@ -31,9 +34,9 @@ class ApiService {
         return SignInResult(hid: hid, sid: sid, created: m['created'] == true,
           deletionCancelled: m['deletionCancelled'] == true);
       }
-      return SignInResult(error: m['message'] as String? ?? 'Sign-in failed');
+      return SignInResult(error: m['message'] as String? ?? tr.signInFailed);
     } catch (_) {
-      return const SignInResult(error: 'Could not reach the server. Check your connection.');
+      return SignInResult(error: tr.couldNotReachServer);
     }
   }
 
@@ -41,8 +44,10 @@ class ApiService {
   /// Who is signed in (/api/v3/me; it also counts the day as played).
   static Future<Player?> getPlayerData(String sid) async {
     try {
+      final body = {'sid': sid, 'lang': ServerText.code};   // the language for notifications (owner 2026-11-14)
+      await GameApi.signBody('/api/v3/me', body);
       final r = await http.post(Uri.parse('$kBaseUrl/api/v3/me'),
-          body: {'sid': sid}).timeout(const Duration(seconds: 10));
+          body: body).timeout(const Duration(seconds: 10));
       if (r.statusCode != 200) return null;
       final m = _zlibJson(r.bodyBytes);
       if (m == null || m['err'] != 0) return null;
@@ -56,8 +61,10 @@ class ApiService {
   static Future<List<Hex>?> getMineList(String sid) async {
     try {
       // the company's hexes with their leases (0.2.3)
+      final body = {'sid': sid, 'sort': 'value', 'limit': '10000'};
+      await GameApi.signBody('/api/v3/hex/list', body);
       final r = await http.post(Uri.parse('$kBaseUrl/api/v3/hex/list'),
-          body: {'sid': sid, 'sort': 'value', 'limit': '10000'}).timeout(const Duration(seconds: 30));
+          body: body).timeout(const Duration(seconds: 30));
       final m = _zlibJson(r.bodyBytes);
       if (m == null || m['err'] != 0) return null;
       return [for (final j in m['hexes'] as List) Hex.fromJson(j as Map<String, dynamic>)];
@@ -69,18 +76,20 @@ class ApiService {
 
   static Future<Map<String, dynamic>?> getLog(String sid, {int offset = 0, String type = ''}) async {
     try {
-      final r = await http.post(Uri.parse('$kBaseUrl/api/game/log'),
-          body: {'sid': sid, 'offset': offset.toString(), 'type': type})
+      final body = {'sid': sid, 'offset': offset.toString(), 'type': type};
+      await GameApi.signBody('/api/game/log', body);
+      final r = await http.post(Uri.parse('$kBaseUrl/api/game/log'), body: body)
           .timeout(const Duration(seconds: 10));
       final decoded = ZLibDecoder().convert(r.bodyBytes);
       return jsonDecode(utf8.decode(decoded)) as Map<String, dynamic>;
     } catch (_) { return null; }
   }
 
-  static Future<void> registerFcmToken(String sid, String token) async {
+  static Future<void> registerFcmToken(String sid, String token, {String platform = 'android'}) async {
     try {
       await http.post(Uri.parse('$kBaseUrl/api/game/push/register'),
-          body: {'sid': sid, 'token': token, 'platform': 'android'})
+          // text=1 (2026-11-16): the Android app leaves showing to Android when a push carries its text
+          body: {'sid': sid, 'token': token, 'platform': platform, if (platform == 'android') 'text': '1'})
           .timeout(const Duration(seconds: 10));
     } catch (_) {}
   }

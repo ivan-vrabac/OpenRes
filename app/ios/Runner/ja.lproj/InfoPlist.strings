@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenResはあなたの周りの実際の地図でプレイします。位置情報は、現在地から100 m以内にキャンパスとヘックスを配置するために使われ、建設や訪問の際に確認されます。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenResは、会社のヘックスとキャンパスを地図に表示し、あなたが本当にその場所にいるかを確認するために位置情報を使います。位置情報は誰とも共有されません。";
+"NSLocationAlwaysUsageDescription" = "OpenResは、会社のヘックスとキャンパスを地図に表示し、あなたが本当にその場所にいるかを確認するために位置情報を使います。位置情報は誰とも共有されません。";

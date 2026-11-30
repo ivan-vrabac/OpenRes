@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../branding.dart';
 import '../widgets/popups.dart';
+import '../l10n/app_global.dart';
 
 /// "New update available" at start for the Google Play app (owner 2026-11-07): Play itself says whether a
 /// newer version is out; Update runs Play's own update (full screen, the app restarts on the new version).
@@ -39,12 +40,11 @@ class PlayUpdate {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.system_update, size: 36),
-        title: const Text('New update available'),
-        content: const Text('A new version of ${Branding.appName} is ready on Google Play. '
-            'Update now for the latest fixes and features.'),
+        title: Text(tr.newUpdateAvailable),
+        content: Text(tr.newVersionReady(Branding.appName)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Later')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Update')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.later)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.update)),
         ],
       ),
     );

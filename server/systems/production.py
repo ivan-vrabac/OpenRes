@@ -230,9 +230,13 @@ def plant_info(key: str, p, campus_level: int) -> dict:
         inputs, (o, qty), hours, kwh = batch(key, i)
         out["recipes"].append({"inputs": inputs, "output": o, "qty": qty, "hours": hours, "kwh": kwh,
                                "profitPerHour": round(g.recipe_profit_per_hour(key, i), 1)})
-    # the value per hour is set by the caller, from the storage it can see (value_now): a switched-off or standby
-    # plant makes nothing now, so it is worth nothing per hour (owner 2026-11-15)
-    out["valuePerHour"] = 0
+    # owner 2026-11-13: what this plant makes per hour, valued at prices (the same rule as Output / Value / h)
+    value = 0.0
+    if p:
+        _inputs, (o, qty), hours, _kwh = batch(key, p["recipe"])
+        if o not in g.UNTRADABLE:
+            value = lv * qty / hours * g.PRICES.get(o, 0)
+    out["valuePerHour"] = round(value)
     return out
 
 

@@ -239,9 +239,6 @@ def migrate(conn) -> None:
         conn.execute("ALTER TABLE co_state ADD COLUMN streak_best INTEGER NOT NULL DEFAULT 0")
     if "campus_cc" not in cols:                  # the country the Campus stands in (owner 2026-11-06)
         conn.execute("ALTER TABLE co_state ADD COLUMN campus_cc TEXT")
-    if "played_at" not in cols:                  # the player's own last request (collect), for how often notify.py looks
-        conn.execute("ALTER TABLE co_state ADD COLUMN played_at TEXT")
-        conn.execute("UPDATE co_state SET played_at=COALESCE(visit_at, last_visit)")   # a start, the next request corrects it
     if "tutorial_seen" not in cols:              # the guided tutorial: 0 new, 1 halfway, 2 finished (owner 2026-11-14)
         conn.execute("ALTER TABLE co_state ADD COLUMN tutorial_seen INTEGER NOT NULL DEFAULT 0")
         conn.execute("ALTER TABLE co_state ADD COLUMN tutorial_at TEXT")   # the card the player is on
@@ -777,7 +774,7 @@ def install(api) -> None:
         if row["survey_at"]:
             survey = {"lat": row["survey_lat"], "lng": row["survey_lng"], "radius": row["survey_r"],
                       "at": row["survey_at"]}
-        return {"err": 0, "credits": credits(conn, hid), "campus": campus, "catalogV": catalog_payload()["v"],
+        return {"err": 0, "credits": credits(conn, hid), "campus": campus,
                 "tutorial": {"seen": int(row["tutorial_seen"] or 0), "at": row["tutorial_at"]},
                 "storage": {"level": row["storage_level"], "capacity": g.storage_capacity(row["storage_level"]),
                             "used": round(used(conn, hid), 3),
@@ -953,18 +950,7 @@ def install(api) -> None:
         row = state_row(conn, hid)
         if not row["survey_at"]:
             raise econ.GameError("no_survey", "Order a survey first", key="order_a_survey_first")
-        key = (what, row["survey_lat"], row["survey_lng"], row["survey_r"], bool(form.get("full")))
-        with _survey_cache_lock:
-            hit = _survey_cache.get(key)
-            if hit is not None:
-                _survey_cache.move_to_end(key)
-        if hit is not None:
-            return dict(hit)
-        # The app asks for the "land" picture only to learn where the survey lies and never draws it (it draws the chosen
-        # resource), and land costs about 1 s of CPU at 2 to 5 km (load test 2026-11-18): without full=1 only the
-        # geometry is answered (all pixels 0).
-        values, clat, clng, step, n = world.survey_grid(what, row["survey_lat"], row["survey_lng"], row["survey_r"],
-                                                        geometry_only=(what == "land" and not form.get("full")))
+        values, clat, clng, step, n = world.survey_grid(what, row["survey_lat"], row["survey_lng"], row["survey_r"])
         # the picture's edges: half a pixel beyond the outermost pixel centres
         half_m = (n // 2 + 0.5) * step
         dlat = half_m / 111320.0
@@ -1163,7 +1149,8 @@ def install(api) -> None:
         order = {"lease": "h.lease_until", "item": "h.item, h.quality DESC", "quality": "h.quality DESC"}.get(sort)
         if order is None and sort != "value":
             raise econ.GameError("bad_input", "Unknown sort", key="unknown_sort")
-        collect_read(conn, hid)
+        with econ.tx(conn):
+            collect(conn, hid)
         now = utcnow()
         q = ("SELECT h.id, h.hid, h.lat, h.lng, h.op, h.item, h.quality, h.built_at, h.lease_until, "
              "s.edu AS edu FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id=h.id "
@@ -1593,7 +1580,24 @@ def install_views(api) -> None:
 
     @api.endpoint("/api/v3/catalog")
     def catalog(conn, hid, form):
-        return dict(catalog_payload())          # a copy: the answer gets a fresh session added now and then
+        return {"err": 0,
+                "tiles": {"url": g.TILE_URL, "attribution": g.TILE_ATTRIBUTION, "maxZoom": g.TILE_MAX_ZOOM},
+                "items": {k: {"name": n, "price": g.PRICES.get(k), "tradable": k not in g.UNTRADABLE}
+                          for k, n in g.ITEM_NAMES.items()},
+                "operations": {op: {"name": n, "land": land, "items": list(items)}
+                               for op, (n, land, items, _u) in g.OPERATIONS.items()},
+                "plants": {k: {"name": n, "unlock": u} for k, (n, u, _m, _r) in g.FACTORIES.items()},
+                "lands": {k: n for k, n in g.LANDS.items()},
+                # every product of a hex with its operation, tier and the Campus level that unlocks it
+                "raw": {item: {"op": op, "tier": tier, "unlock": g.TIER_UNLOCK[tier]}
+                        for op, (_n, _l, items, _u) in g.OPERATIONS.items()
+                        for item, (tier, _r) in items.items()},
+                "education": [{"id": k, "name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
+                              for k, (n, b, _h, bk, c) in g.EDUCATION.items()],
+                "campusStages": [{"from": lv, "name": n} for lv, n in g.CAMPUS_STAGES], "campusMax": g.CAMPUS_MAX,
+                "leaseDays": g.LEASE_DAYS, "leaseCriticalDays": g.LEASE_CRITICAL_DAYS,
+                "surveyRadius": {"perLevel": g.SURVEY_RADIUS_STEP},
+                "surveyBase": {"radius": g.SURVEY_BASE_M, "tax": g.SURVEY_BASE_TAX, "exponent": g.SURVEY_EXPONENT}}
 
     @api.endpoint("/api/v3/campuses/top")
     def campuses_top(conn, hid, form):

@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../app_colors.dart';
 import '../models/tab_config.dart';
+import '../l10n/l10n_ext.dart';
 
 /// Settings › Tutorial: show it again (the game screen goes back to the map, then says [tutorialStart]).
 final tutorialAsked = ValueNotifier<bool>(false);
@@ -63,8 +64,9 @@ class TutorialStep {
   final VoidCallback? enter;               // guided: when the card shows
   final VoidCallback? poll;                // guided: every few seconds until done (fresh data from the server)
   final GlobalKey? area;                   // on the map: the panel around the target, closed but for the target
+  final bool flush;                        // the highlight is the target's own box (a bar), not a box around it
   const TutorialStep(this.title, this.text,
-      {this.target, this.tab, this.more = false, this.done, this.enter, this.poll, this.area});
+      {this.target, this.tab, this.more = false, this.done, this.enter, this.poll, this.area, this.flush = false});
 }
 
 /// The first steps for a new player (owner 2026-11-01), one card at a time. It covers the whole game, tab
@@ -84,7 +86,7 @@ class TutorialOverlay extends StatefulWidget {
   final int start;
   final String finish;                     // the last card's button
   const TutorialOverlay({super.key, required this.steps, required this.onDone, this.onStep, this.onShow,
-      this.changes, this.guided = false, this.start = 0, this.finish = 'Start playing'});
+      this.changes, this.guided = false, this.start = 0, this.finish = ''});
 
   @override
   State<TutorialOverlay> createState() => _TutorialOverlayState();
@@ -146,7 +148,10 @@ class _TutorialOverlayState extends State<TutorialOverlay> with SingleTickerProv
     final box = _step.target?.currentContext?.findRenderObject() as RenderBox?;
     final me = context.findRenderObject() as RenderBox?;
     if (box == null || me == null || !box.attached || !box.hasSize || !me.hasSize) return null;
-    var r = (box.localToGlobal(Offset.zero, ancestor: me) & box.size).inflate(4);
+    var r = box.localToGlobal(Offset.zero, ancestor: me) & box.size;
+    if (!_step.flush) r = r.inflate(4);
+    // the bar's own box includes its side margins: the highlight stops where the visible pill stops (8 px)
+    if (_step.flush) r = Rect.fromLTRB(r.left + 8, r.top, r.right - 8, r.bottom);
     final onMap = _step.tab == null && !_step.more;
     if (!onMap && r.top < _topBar) {
       if (r.bottom <= _topBar) return null;
@@ -273,13 +278,18 @@ class _TutorialOverlayState extends State<TutorialOverlay> with SingleTickerProv
     final cardOnTop = (task && onMap) ||
         (hole != null && hole.center.dy > size.height / 2 && hole.height < size.height / 2);
     final topBar = _topBar;
+    // the popups' colours: the Market, Storage and Hex sheets use the theme's sheet colour and Flutter's
+    // default dimming behind them (black54)
+    final sheetColor = Theme.of(context).bottomSheetTheme.backgroundColor ?? AppColors.bg;
+    const veilColor = Colors.black54;
+    const closed = AbsorbPointer(child: ColoredBox(color: veilColor));
     final areaBox = step.area?.currentContext?.findRenderObject() as RenderBox?;
     final me = context.findRenderObject() as RenderBox?;
     final areaTop = areaBox == null || me == null || !areaBox.attached || !areaBox.hasSize
         ? null : areaBox.localToGlobal(Offset.zero, ancestor: me).dy;
     final card = Material(
       key: ValueKey(_i),
-      color: AppColors.bg,
+      color: sheetColor,
       elevation: 8,
       borderRadius: BorderRadius.circular(16),
       child: Padding(
@@ -292,13 +302,13 @@ class _TutorialOverlayState extends State<TutorialOverlay> with SingleTickerProv
           Text(step.text, style: const TextStyle(fontSize: 15, height: 1.35)),
           const SizedBox(height: 8),
           Row(children: [
-            if (!widget.guided && !last) TextButton(onPressed: _skip, child: const Text('Skip tutorial')),
+            if (!widget.guided && !last) TextButton(onPressed: _skip, child: Text(context.l10n.skipTutorial)),
             const Spacer(),
-            if (!widget.guided && _i > 0) TextButton(onPressed: () => _go(_i - 1), child: const Text('Back')),
+            if (!widget.guided && _i > 0) TextButton(onPressed: () => _go(_i - 1), child: Text(context.l10n.back)),
             const SizedBox(width: 4),
             // the same height with or without the button: the card doesn't jump when it shows
             SizedBox(height: 48, child: task ? null : Center(child: FilledButton(
-                onPressed: () => _go(_i + 1), child: Text(last ? widget.finish : 'Next')))),
+                onPressed: () => _go(_i + 1), child: Text(last ? (widget.finish.isEmpty ? context.l10n.startPlaying : widget.finish) : context.l10n.next)))),
           ]),
         ]),
       ),
@@ -306,17 +316,17 @@ class _TutorialOverlayState extends State<TutorialOverlay> with SingleTickerProv
     return Positioned.fill(child: Stack(children: [
       if (task && hole != null) ...[
         // only the target works (and the map around it); the rest is closed
-        Positioned(left: 0, right: 0, top: hole.bottom, bottom: 0, child: _closed),
-        Positioned(left: 0, width: hole.left, top: hole.top, height: hole.height, child: _closed),
-        Positioned(left: hole.right, right: 0, top: hole.top, height: hole.height, child: _closed),
+        Positioned(left: 0, right: 0, top: hole.bottom, bottom: 0, child: closed),
+        Positioned(left: 0, width: hole.left, top: hole.top, height: hole.height, child: closed),
+        Positioned(left: hole.right, right: 0, top: hole.top, height: hole.height, child: closed),
         // on a tab everything above is closed; on the map just its buttons along the top
-        Positioned(left: 0, right: 0, top: 0, height: onMap ? topBar : hole.top, child: _closed),
+        Positioned(left: 0, right: 0, top: 0, height: onMap ? topBar : hole.top, child: closed),
         // the rest of the panel the target sits in (the buttons above a short one)
         if (areaTop != null && areaTop < hole.top)
-          Positioned(left: 0, right: 0, top: areaTop, height: hole.top - areaTop, child: _closed),
-        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Scrim(hole, AppColors.accent, dim: false)))),
+          Positioned(left: 0, right: 0, top: areaTop, height: hole.top - areaTop, child: closed),
+        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Scrim(hole, AppColors.accent, dim: false, veil: veilColor)))),
       ] else
-        Positioned.fill(child: AbsorbPointer(child: CustomPaint(painter: _Scrim(hole, AppColors.accent)))),
+        Positioned.fill(child: AbsorbPointer(child: CustomPaint(painter: _Scrim(hole, AppColors.accent, veil: veilColor)))),
       Positioned.fill(child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 150, 16, 150),
         child: AnimatedAlign(
@@ -342,24 +352,24 @@ class _TutorialOverlayState extends State<TutorialOverlay> with SingleTickerProv
   }
 }
 
-const _closed = AbsorbPointer(child: ColoredBox(color: Colors.black54));
 
 class _Scrim extends CustomPainter {
   final Rect? hole;
   final Color accent;
   final bool dim;
-  const _Scrim(this.hole, this.accent, {this.dim = true});
+  const _Scrim(this.hole, this.accent, {this.dim = true, this.veil = Colors.black54});
+  final Color veil;
 
   @override
   void paint(Canvas canvas, Size size) {
     final all = Path()..addRect(Offset.zero & size);
     final h = hole;
     if (h == null) {
-      canvas.drawPath(all, Paint()..color = Colors.black54);
+      canvas.drawPath(all, Paint()..color = veil);
       return;
     }
     final r = RRect.fromRectAndRadius(h, const Radius.circular(12));
-    if (dim) canvas.drawPath(Path.combine(PathOperation.difference, all, Path()..addRRect(r)), Paint()..color = Colors.black54);
+    if (dim) canvas.drawPath(Path.combine(PathOperation.difference, all, Path()..addRRect(r)), Paint()..color = veil);
     canvas.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = accent);
   }
 

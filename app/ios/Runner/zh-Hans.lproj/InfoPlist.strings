@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes 在您周围的真实地图上进行：您的位置决定校园和六边形在您所在位置 100 米范围内的摆放，并在建造或到访时进行核对。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes 使用您的位置在地图上显示公司的六边形和校园，并核实您确实在自己的地点。位置信息不会与任何人共享。";
+"NSLocationAlwaysUsageDescription" = "OpenRes 使用您的位置在地图上显示公司的六边形和校园，并核实您确实在自己的地点。位置信息不会与任何人共享。";

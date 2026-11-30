@@ -4,6 +4,8 @@ import '../app_colors.dart';
 import '../services/game_api.dart';
 import 'popups.dart';
 import 'top_banner.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
 
 /// Report a player to the moderators (owner 2026-10-25, Google Play UGC policy: company names are
 /// written by players). Moved here from the chat widget when chat was removed (0.2.3).
@@ -15,7 +17,7 @@ Future<void> reportPlayer(BuildContext context, String sid, String pid) async {
   if (reason == null || !context.mounted) return;
   final r = await GameApi.call('/api/v1/report', sid, {'kind': 'player', 'pid': pid, 'reason': reason});
   if (context.mounted) {
-    AppNotify.show(context, r.ok ? 'Thank you. A moderator will look at it.' : (r.message ?? 'Could not send the report'),
+    AppNotify.show(context, r.ok ? context.l10n.thankYouAModeratorWillLook : (r.message ?? context.l10n.couldNotSendTheReport),
         isError: !r.ok);
   }
 }
@@ -25,11 +27,11 @@ class ReportSheet extends StatelessWidget {
   final void Function(String reason) onPick;
   const ReportSheet({super.key, required this.onPick});
 
-  static const _reasons = [
-    ('insult', Icons.report_outlined, Colors.redAccent, 'Offensive company name',
-        'Insults, hate speech, bad words, mocking other people, sexualised words or propaganda'),
-    ('cheating', Icons.gpp_bad_outlined, Colors.orangeAccent, 'Cheating', 'Faked location, bots or several companies'),
-    ('other', Icons.more_horiz, Colors.lightBlueAccent, 'Something else', 'Anything else a moderator should look at'),
+  static final _reasons = [
+    ('insult', Icons.report_outlined, Colors.redAccent, tr.reasonOffensiveName,
+        tr.reportReasonInsults),
+    ('cheating', Icons.gpp_bad_outlined, Colors.orangeAccent, tr.reasonCheating, tr.reasonCheatingDetail),
+    ('other', Icons.more_horiz, Colors.lightBlueAccent, tr.reasonSomethingElse, tr.reasonSomethingElseDetail),
   ];
 
   @override
@@ -40,10 +42,10 @@ class ReportSheet extends StatelessWidget {
             Row(children: [
               Icon(Icons.flag, color: AppColors.accent, size: 24),
               const SizedBox(width: 10),
-              const Expanded(child: Text('Report this company', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
+              Expanded(child: Text(context.l10n.reportThisCompany, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
             ]),
             const SizedBox(height: 6),
-            Text('Why are you reporting it? A moderator will take a look, and the company is not told who reported it.',
+            Text(context.l10n.whyAreYouReportingItA,
                 style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.t54)),
             const SizedBox(height: 16),
             for (final (key, icon, color, title, text) in _reasons) ...[

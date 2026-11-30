@@ -36,10 +36,7 @@ def render(lang: str, key: str, **params) -> str:
 
 def set_lang(conn, hid: str, code: str) -> None:
     conn.execute("CREATE TABLE IF NOT EXISTS player_lang(hid TEXT PRIMARY KEY, lang TEXT NOT NULL)")
-    new = lang_for(code)
-    old = conn.execute("SELECT lang FROM player_lang WHERE hid=?", (hid,)).fetchone()
-    if old is None or old[0] != new:               # the app sends it with every start: write only a change
-        conn.execute("INSERT OR REPLACE INTO player_lang(hid, lang) VALUES(?, ?)", (hid, new))
+    conn.execute("INSERT OR REPLACE INTO player_lang(hid, lang) VALUES(?, ?)", (hid, lang_for(code)))
 
 
 def lang_of(conn, hid: str) -> str:

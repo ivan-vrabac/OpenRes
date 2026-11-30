@@ -30,8 +30,9 @@ class ChatBridge {
 
   static Future<void> logout() => _call('logout');
 
-  /// The server notifies about these moments ([ends], phone clock) a little later: its sweep runs every 5 minutes.
-  static const _afterSweep = Duration(seconds: 330);
+  /// The server notifies about these moments ([ends], phone clock) a little later: its sweep runs every 30 seconds
+  /// (2026-11-16; it was every 5 minutes).
+  static const _afterSweep = Duration(seconds: 45);
 
   /// Something the player started ends then (an education, a Campus move): the phone checks the inbox at
   /// each of those moments even while it sleeps. Replaces the moments given before.

@@ -24,10 +24,10 @@ extension _MapGate on _MapTabState {
   /// Instead of the map while location is off, not allowed or only approximate.
   Widget _gateScreen() {
     final (title, text, button) = switch (_gate) {
-      LocationGate.serviceOff => ('Turn on location', 'OpenRes is played on the real map, so the phone\'s location has to be on.', 'Open location settings'),
-      LocationGate.approximate => ('Turn on precise location', 'OpenRes needs your exact position: hexes and surveys depend on where you really stand. Approximate location can be kilometres off.', 'Use precise location'),
-      LocationGate.deniedForever => ('Allow precise location', 'In the app\'s settings, open Permissions, Location, choose Allow only while using the app and turn on Use precise location.', 'Open app settings'),
-      _ => ('Allow precise location', 'OpenRes is played on the real map, so it needs your exact position while the app is open.', 'Allow location'),
+      LocationGate.serviceOff => (context.l10n.turnOnLocation, context.l10n.openresIsPlayedOnTheReal, context.l10n.openLocationSettings),
+      LocationGate.approximate => (context.l10n.turnOnPreciseLocation, context.l10n.openresNeedsYourExactPositionHexes, context.l10n.usePreciseLocation),
+      LocationGate.deniedForever => (context.l10n.allowPreciseLocation, context.l10n.inTheAppSSettingsOpen, context.l10n.openAppSettings),
+      _ => (context.l10n.allowPreciseLocation, context.l10n.openresIsPlayedOnTheReal2, context.l10n.allowLocation),
     };
     return Positioned.fill(child: Container(
       color: AppColors.bg,

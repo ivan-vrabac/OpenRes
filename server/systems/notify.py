@@ -244,18 +244,16 @@ def due(conn, now, timed_only: bool = False) -> list:
         name = g.EDUCATION.get(r["to_step"], ("education",))[0]
         out.append((f"edu:{r['id']}", r["hid"], "education_done", "notifSupervisorTrainedTitle",
                     "notifSupervisorTrainedBody", {"education_id": r["to_step"]}))
-    for r in conn.execute("SELECT hid, started_at FROM co_moves"):
-        arrived = co.parse(r["started_at"]) + datetime.timedelta(hours=g.MOVE_HOURS)
-        if now - datetime.timedelta(days=1) < arrived <= now:
-            out.append((f"move:{r['hid']}:{r['started_at']}", r["hid"], "campus_arrived", "notifCampusMovedTitle",
-                        "notifCampusMovedBody", {}))
     soon = (now + datetime.timedelta(days=LEASE_WARN_DAYS)).isoformat()
     for hid, n in conn.execute("SELECT hid, COUNT(*) FROM co_hexes WHERE op!='campus' AND lease_until>? AND lease_until<=? "
                                "GROUP BY hid", (nowi, soon)):
         out.append((f"lease:{hid}:{today}", hid, "lease_ending", "notifLeasesEndingTitle",
                     "notifLeasesEndingBody", {"count": n}))
-    if timed_only:
-        return out
+    for r in conn.execute("SELECT hid, started_at FROM co_moves"):
+        arrived = co.parse(r["started_at"]) + datetime.timedelta(hours=g.MOVE_HOURS)
+        if now - datetime.timedelta(days=1) < arrived <= now:
+            out.append((f"move:{r['hid']}:{r['started_at']}", r["hid"], "campus_arrived", "notifCampusMovedTitle",
+                        "notifCampusMovedBody", {}))
     levels = dict(conn.execute("SELECT hid, storage_level FROM co_state"))
     high = dict(conn.execute("SELECT hid, threshold FROM notif_kinds WHERE kind='storage_high' AND threshold IS NOT NULL"))
     for hid, used in conn.execute("SELECT hid, SUM(CASE item WHEN 'electricity' THEN qty / 1000.0 WHEN 'ta180m' THEN 0 "
@@ -368,7 +366,7 @@ def install(api) -> None:
         """Send what the clock brought (each once). Returns how many were new."""
         now = now or econ.utcnow()
         sent = 0
-        for key, hid, kind, tkey, bkey, params in due(conn, now, timed_only):
+        for key, hid, kind, tkey, bkey, params in due(conn, now):
             with econ.tx(conn):
                 if conn.execute("INSERT OR IGNORE INTO notif_once(key, ts) VALUES(?,?)", (key, now.isoformat())).rowcount != 1:
                     continue

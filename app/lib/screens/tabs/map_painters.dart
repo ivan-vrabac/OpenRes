@@ -35,7 +35,11 @@ class _HexOutlinePainter extends CustomPainter {
       final a = i * math.pi / 3;
       final x = cx + r * math.cos(a);
       final y = cy - r * math.sin(a);
-      if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
     }
     path.close();
     final sw = (r * 0.12).clamp(0.5, 1.5);
@@ -142,7 +146,11 @@ class _HexIconPainter extends CustomPainter {
     for (int i = 0; i < 6; i++) {
       final a = i * math.pi / 3 - math.pi / 6;
       final x = cx + r * math.cos(a), y = cy + r * math.sin(a);
-      if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
     }
     path.close();
     canvas.drawPath(path, Paint()
