@@ -1,5 +1,9 @@
 # Installation
 
+The live game runs on the server in `core/` (SpacetimeDB module and Rust gateway; see `core/README.md` and
+`core/deploy/RUNBOOK.md`). This page is about building the app and about the simpler Python server in `server/`,
+which is the easy way to run a private game of your own.
+
 ## Requirements
 
 | Component | Version |
@@ -7,6 +11,7 @@
 | Flutter SDK | 3.44 (Dart ≥ 3.3) |
 | JDK | 17 (Temurin recommended); set `JAVA_HOME` |
 | Android SDK | API 36 platform + build-tools (via Android Studio or `sdkmanager`) |
+| Xcode | only for the iPhone app (needs a Mac) |
 | Docker + Compose v2 | for the server (or Python 3.12 without Docker) |
 | Python | 3.10+ for `tools/` scripts (stdlib only) |
 
@@ -104,6 +109,19 @@ keyPassword=...
 or set `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
 `RELEASE_KEY_PASSWORD`. Without either, release builds are signed with the debug key
 (fine for testing, not for distribution).
+
+## iPhone app
+
+On a Mac with Xcode, from `app/`:
+
+```bash
+flutter pub get
+flutter build ipa --release --export-method app-store --dart-define-from-file=config/branding.local.json \n  --build-name=1.0.3 --build-number=<increasing number>
+```
+
+You need your own Apple developer account, bundle ID, signing certificate and (for push) a
+`GoogleService-Info.plist` in `app/ios/Runner/` (gitignored, see `docs/FIREBASE.md`). Use the same
+version name as the Android build so both stores show one version.
 
 ## Development vs production configuration
 
