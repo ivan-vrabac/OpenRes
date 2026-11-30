@@ -135,9 +135,7 @@ def land(lat: float, lng: float) -> str:
 # ── Resource qualities ─────────────────────────────────────────────────────────────────────────
 # How much of its land an item covers depends on its tier: common items almost everywhere, the
 # rarest in small patches. A cut c means: quality > 0 only where the noise is above c.
-# owner 2026-11-20: tiers 3 to 5 widened before anyone held such a hex (gold and lithium 8 to 15 % of spots, uranium 2.8 to 8 %, coltan 1.1 to 4 %);
-# tiers 1 and 2 stay as they were, so no existing hex changes
-TIER_CUT = {1: -0.15, 2: 0.20, 3: 0.34, 4: 0.45, 5: 0.55}
+TIER_CUT = {1: -0.15, 2: 0.20, 3: 0.45, 4: 0.60, 5: 0.70}
 TIER_SIZE_M = {1: 900, 2: 700, 3: 500, 4: 400, 5: 300}
 
 _ITEMS = {}                                   # item -> (land code or 0 for any land, Field, cut or None)
@@ -204,7 +202,7 @@ def grid(what: str, south: float, west: float, north: float, east: float, n: int
     return quality(what, la, lo)
 
 
-def survey_grid(what: str, lat: float, lng: float, radius_m: float, max_n: int = 511, geometry_only: bool = False):
+def survey_grid(what: str, lat: float, lng: float, radius_m: float, max_n: int = 511):
     """A survey picture like 1.2.3's scans: square pixels of `step` metres (4 m, coarser only for big
     radii so it stays under max_n), the centre snapped to a fixed global grid (overlapping surveys
     sample the same points), pixel centres symmetric around it, only the circle. Rows north to south.
@@ -217,8 +215,6 @@ def survey_grid(what: str, lat: float, lng: float, radius_m: float, max_n: int =
     cx = round(lng * 111320.0 * c / step) * step
     off = (np.arange(n) - half) * step
     ys, xs = cy - off, cx + off                              # rows north to south, columns west to east
-    if geometry_only:                # only where the picture lies (no pixels computed): the answer to apps that ask for the
-        return np.zeros((n, n), np.uint8), cy / 111320.0, cx / (111320.0 * c), step, n       # land picture for its bounds
     la, lo = np.meshgrid(ys / 111320.0, xs / (111320.0 * c), indexing="ij")
     if what == "land":
         v = land_code(la, lo)
@@ -242,10 +238,10 @@ def around(lat: float, lng: float, radius_m: float) -> tuple[float, float, float
 
 
 def at(lat: float, lng: float) -> dict:
-    """Everything about one point: the quality of every item found there, the sun and the wind."""
+    """Everything about one point: its land and the quality of every item found there."""
     found = {}
     for item in _ITEMS:                        # the same values the survey pictures show
         q = int(quality(item, lat, lng))
         if q > 0:
             found[item] = q
-    return {"items": found, "sun": int(sun(lat, lng)), "wind": int(wind(lat, lng))}
+    return {"land": land(lat, lng), "items": found, "sun": int(sun(lat, lng)), "wind": int(wind(lat, lng))}

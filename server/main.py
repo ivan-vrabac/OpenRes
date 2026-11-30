@@ -5,8 +5,7 @@ import auth
 import re
 import json, datetime, os, zlib, sqlite3, hashlib, uuid, base64, math, struct, threading
 
-# owner 2026-11-12: no public API page; the app and the store reviewers do not need it
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI()
 # All deployment settings come from the environment; see deploy/.env.example.
 DB_PATH = os.environ.get("DB_PATH", "/data/game.db")
 LOG_FILE = os.environ.get("LOG_FILE", "/logs/requests.log")
@@ -514,7 +513,6 @@ def init_db():
             ("players",   "hq_moved_at", "TEXT"),
             ("players",   "name_changes", "INTEGER DEFAULT 0"),
             ("players",   "delete_at", "TEXT"),             # GDPR deletion scheduled for
-            ("fcm_tokens", "text", "INTEGER DEFAULT 0"),     # the app shows pushes that carry their text (Android, 2026-11-16)
         ]:
             try:
                 conn.execute(f"ALTER TABLE {col_def[0]} ADD COLUMN {col_def[1]} {col_def[2]}")
@@ -647,10 +645,6 @@ async def auth_session(request: Request):
     from systems import identity
     with get_db() as conn:
         row = conn.execute("SELECT hID FROM players WHERE lower(company_name)=?", (canon,)).fetchone()
-        # owner 2026-11-12: only the two store reviewer accounts sign in with a name and password; every other
-        # company signs in with Google, Apple or Game Center, and no password is set, changed or reset for them
-        if not row or row["hID"] not in auth.LEGACY_HIDS:
-            return json_resp({"error": "use_google", "message": "Sign in with Google, Apple or Game Center."})
         created = False
         if row and conn.execute("SELECT 1 FROM auth_identities WHERE hid=?", (row["hID"],)).fetchone():
             return json_resp({"error": "use_google", "key": "use_google", "message": "This company signs in with Google."})
@@ -745,8 +739,6 @@ async def auth_change_password(request: Request):
     if not hid:
         return Response(content=b'{"error": "unauthorized", "key": "unauthorized", "message": "Please sign in again."}',
                         status_code=401, media_type="application/json")
-    # owner 2026-11-12: nobody changes a password in the app; the reviewer accounts keep the passwords set by the owner
-    return json_resp({"error": "not_available", "message": "Passwords cannot be changed in the app."})
     ip_key, hid_key = f"ip:{_client_ip(request)}", f"pw:{hid}"
     if auth.limiter.blocked(ip_key, hid_key):
         return Response(content=json.dumps({"error": "rate_limited", "key": "rate_limited",
@@ -773,20 +765,12 @@ async def fcm_register(request: Request):
     hid = hid_from_sid(form.get("sid", ""))
     token = form.get("token", "").strip()
     platform = form.get("platform", "android")
-    # only real push tokens are kept (2026-11-15): app builds 0.7.5 and 0.7.6 also send temporary diagnostic lines
-    # here (platform "...-diag"); they are dropped, so they cannot fill the table or be pushed to
-    if platform not in ("android", "ios"):
-        return plain_resp("OK")
-    # text=1 (app 0.8.2 on Android): this app leaves showing a notification to Android when the push carries its
-    # text, and does not show the fetched copy again. Older apps do not say it and keep getting the plain wake-up.
-    text = 1 if form.get("text", "") == "1" and platform == "android" else 0
     if hid and token:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO fcm_tokens(hid, token, platform, updated_at, text) VALUES(?,?,?,?,?) "
-                "ON CONFLICT(hid, token) DO UPDATE SET updated_at=excluded.updated_at, platform=excluded.platform, "
-                "text=excluded.text",
-                (hid, token, platform, utcnow_iso(), text))
+                "INSERT INTO fcm_tokens(hid, token, platform, updated_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(hid, token) DO UPDATE SET updated_at=excluded.updated_at, platform=excluded.platform",
+                (hid, token, platform, utcnow_iso()))
             conn.commit()
     return plain_resp("OK")
 
@@ -1005,7 +989,7 @@ SYSTEM_HELPERS = _types.SimpleNamespace(
     get_db=get_db, hid_from_sid=hid_from_sid, read_form=read_form, zlib_resp=zlib_resp,
     make_sid=make_sid, create_company=create_company, check_password_login=check_password_login,
     remove_password=remove_password, norm_name=norm_name, add_proto=add_proto, check_travel=check_travel,
-    push=_push_to_player, ios_push_text=ios_push_text, android_push_text=android_push_text, new_id=new_id, record_daily_activity=record_daily_activity,
+    push=_push_to_player, new_id=new_id, record_daily_activity=record_daily_activity,
 )
 INSTALLED_SYSTEMS = systems.install_all(app, SYSTEM_HELPERS)
 with get_db() as _conn:

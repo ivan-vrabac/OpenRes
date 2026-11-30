@@ -35,9 +35,6 @@ def test_resource_ranking_raw_and_products():
         conn.execute("INSERT INTO co_hexes(hid, lat, lng, op, item, quality, built_at) VALUES(?,?,?,?,?,?,?)",
                      (b, 11.0, 10.0, "logging_camp", "wood", 50, "2026-01-01"))
         conn.execute("INSERT INTO co_plants(hid, key, level) VALUES(?,?,?)", (a, "sawmill", 3))
-        # owner 2026-11-15: a plant counts only when it runs and its inputs and electricity are in stock
-        conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?)", (a, "wood", 100000))
-        conn.execute("INSERT INTO co_stock(hid, item, qty) VALUES(?,?,?)", (a, "electricity", 10**7))
         conn.commit()
     rankings._cache.clear()
     r = call("/api/v1/rank/resource", a_sid, kind="raw", item="wood")

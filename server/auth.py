@@ -33,9 +33,6 @@ SESSION_TTL_S = int(os.environ.get("SESSION_TTL_DAYS", "90")) * 86400
 # first successful sign-in sets one (trust on first use). Otherwise an admin must set
 # it with `python admin.py set-password`.
 LEGACY_CLAIM = os.environ.get("AUTH_LEGACY_CLAIM", "0") == "1"
-# Only these accounts may still open with an unsigned session from an old app (the store reviewers,
-# owner 2026-11-12). Comma-separated hIDs in .env. Everyone else must sign in with a signed session.
-LEGACY_HIDS = {h.strip() for h in os.environ.get("LEGACY_LOGIN_HIDS", "").split(",") if h.strip()}
 MIN_PASSWORD_LEN = 6
 MAX_PASSWORD_LEN = 128
 
@@ -210,9 +207,11 @@ def _hid_from_sid(sid: str) -> str:
     if not secure():
         return hid
     iat, sig = data.get("iat"), data.get("sig")
-    if iat is None and sig is None and legacy_allowed() and hid in LEGACY_HIDS:
+    if iat is None and sig is None and legacy_allowed():
         # Unsigned session from an old client (mixed mode) — only for accounts that have
         # not set a password yet; a password-protected account needs a signed session.
+        if AUTH_MODE == "mixed" and _has_password(hid):
+            return ""
         return hid
     if not isinstance(iat, int) or not isinstance(sig, str):
         return ""

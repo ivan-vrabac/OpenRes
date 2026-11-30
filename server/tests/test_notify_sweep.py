@@ -5,7 +5,7 @@ import datetime
 import econ
 import gamedata as g
 import main
-from helpers import call, client, new_player
+from helpers import call, new_player
 
 
 def _inbox(hid):

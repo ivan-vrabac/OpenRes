@@ -96,25 +96,17 @@ def public_profile(conn, h, viewer_hid: str, target_hid: str) -> dict:
         out["ageDays"] = max(0, (econ.utcnow() - created).days)
     except (TypeError, ValueError):
         out["ageDays"] = None
-    # owner 2026-11-19: a solar or wind farm is not an "Electricity" hex: electricity hexes are listed by their operation
-    # ("Solar farm", "Wind farm"; `op` tells the app which picture), every other hex by its item
-    by_key: dict = {}
-    for op, item, n in conn.execute("SELECT op, item, COUNT(*) FROM co_hexes WHERE hid=? AND op!='campus' GROUP BY op, item",
-                                    (target_hid,)):
-        energy = item == g.ENERGY and op in g.OPERATIONS
-        key = op if energy else item
-        row = by_key.setdefault(key, {"item": item, "op": op, "count": 0,
-                                      "name": g.OPERATIONS[op][0] if energy else g.ITEM_NAMES.get(item, item)})
-        row["count"] += n
-    out["hexesByItem"] = sorted(by_key.values(), key=lambda r: (-r["count"], r["name"]))
+    out["hexesByItem"] = [{"item": r[0], "name": g.ITEM_NAMES.get(r[0], r[0]), "count": r[1]} for r in conn.execute(
+        "SELECT item, COUNT(*) FROM co_hexes WHERE hid=? AND op!='campus' GROUP BY item ORDER BY COUNT(*) DESC",
+        (target_hid,))]
     out["plants"] = [{"key": r[0], "name": g.FACTORIES[r[0]][0], "level": r[1]} for r in conn.execute(
         "SELECT key, level FROM co_plants WHERE hid=? ORDER BY level DESC, key", (target_hid,)) if r[0] in g.FACTORIES]
     try:                              # achievement stars (systems/achievements.py: "<key>_<tier>")
         from . import achievements as _ach
-        codes = {f"{k}_{i}" for k in _ach.DEFS for i in (1, 2, 3)} | {f"{k}_1" for k in (*_ach.HIDDEN, "beta")}
+        codes = {f"{k}_{i}" for k in _ach.DEFS for i in (1, 2, 3)}
         out["stars"] = sum(1 for r in conn.execute("SELECT code FROM achievements WHERE hid=?", (target_hid,))
                            if r[0] in codes)
-        out["maxStars"] = 3 * len(_ach.DEFS) + len(_ach.HIDDEN)
+        out["maxStars"] = 3 * len(_ach.DEFS)
     except Exception:
         pass
     if viewer_hid == target_hid:  # private extras only for yourself

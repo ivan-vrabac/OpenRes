@@ -11,7 +11,7 @@ Endpoints (all /api/v3/..., signed-in):
   campus/visit     lat lng         the weekly inspection (within 200 m of the Campus)
   survey       lat lng radius  order a survey anywhere; pays the tax, starts the wait
   survey/map   what            heatmap of the last survey: an item, "land", "sun" or "wind"
-  hex/info     lat lng         what could be built here (items and their quality)
+  hex/info     lat lng         what could be built here (land, items and their quality)
   hex/build    lat lng plat plng op item   build here (you stand at plat/plng)
   hex/renew    ids             renew leases (comma separated hex ids)
   hex/switch   id item         another product on the same hex (costs a lease renewal)
@@ -31,11 +31,8 @@ Endpoints (all /api/v3/..., signed-in):
 from __future__ import annotations
 
 import base64
-import collections
 import datetime
-import json
 import math
-import os
 import threading
 
 
@@ -56,7 +53,6 @@ MAP_HEXES = 5000
 MAP_DOTS = 50000
 
 # what each operation needs to be built: its land code (0 = any land) and quality source
-COLLECTED_HOOKS: list = []    # fn(conn, hid, state row, now) after a collection changed storage (notify.py)
 PRODUCTION_HOOKS: list = []   # fn(conn, hid, state row, hours, efficiency): the plants (production.py)
 OP_LAND = {op: world.LAND_CODES.get(land, 0) for op, (_n, land, _i, _u) in g.OPERATIONS.items()}
 
@@ -511,12 +507,8 @@ def supplies_view(conn, hid, campus_level, now) -> dict:
             "needs": needs}
 
 
-PLAYED_GUARD_S = 600     # played_at is written at most this often (it rides on the write collect() does anyway)
-
-
-def collect(conn, hid, played: bool = True):
-    """Add what the hexes made since the last collection; hand expired hexes back.
-    played: the player's own request (it sets played_at); the notification sweeper and other players' trades pass False."""
+def collect(conn, hid):
+    """Add what the hexes made since the last collection; hand expired hexes back."""
     row = state_row(conn, hid)
     now = utcnow()
     last = parse(row["last_collect"]) or now
@@ -555,44 +547,12 @@ def collect(conn, hid, played: bool = True):
         plant_from = last if not move else (max(last, moved_at) if moved_at else now)
         for hook in PRODUCTION_HOOKS:
             hook(conn, hid, row, max(0.0, (now - plant_from).total_seconds() / 3600), eff)
-        seen = parse(row["played_at"])
-        if played and (seen is None or (now - seen).total_seconds() >= PLAYED_GUARD_S):
-            conn.execute("UPDATE co_state SET last_collect=?, played_at=? WHERE hid=?", (iso(now), iso(now), hid))
-        else:
-            conn.execute("UPDATE co_state SET last_collect=? WHERE hid=?", (iso(now), hid))
+        conn.execute("UPDATE co_state SET last_collect=? WHERE hid=?", (iso(now), hid))
         row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
-        for hook in COLLECTED_HOOKS:         # storage notifications the moment they are true (owner 2026-11-16)
-            try:
-                hook(conn, hid, row, now)
-            except Exception:
-                pass
     # leases that ran out (their output was counted above, up to the end of the lease)
     if conn.execute("DELETE FROM co_hexes WHERE hid=? AND op!='campus' AND lease_until<?", (hid, iso(now))).rowcount:
         free_supervisors(conn, hid)
     return row
-
-
-READ_FRESH_S = 15      # an answer that only SHOWS things accepts what was collected at most this long ago
-
-
-def collect_read(conn, hid):
-    """collect() for the endpoints that only show (state, plants, supervisors, mines, streak, market book). Owner
-    2026-11-17 (load test: nearly every request was a write transaction on the one writer): when the company was
-    collected less than READ_FRESH_S ago (and no Campus move, expired lease or finished education waits) nothing is written, the answer
-    shows what is stored: what the company makes in 15 seconds is not worth a write. Everything that changes
-    something still calls collect() and is exact; the notification sweeper collects on its own schedule."""
-    row = state_row(conn, hid)
-    now = utcnow()
-    last = parse(row["last_collect"])
-    if (last is not None and 0 <= (now - last).total_seconds() < READ_FRESH_S
-            and not conn.execute("SELECT 1 FROM co_moves WHERE hid=?", (hid,)).fetchone()
-            and not conn.execute("SELECT 1 FROM co_hexes WHERE hid=? AND op!='campus' AND lease_until<? LIMIT 1",
-                                 (hid, iso(now))).fetchone()          # a lease that ran out is handed back at once
-            and not conn.execute("SELECT 1 FROM co_education WHERE hid=? AND finish_at<=? LIMIT 1",
-                                 (hid, iso(now))).fetchone()):        # so is a finished education
-        return row
-    with econ.tx(conn):
-        return collect(conn, hid)
 
 
 HEX_ROWS = ("SELECT h.id, h.op, h.item, h.quality, h.lease_until, s.edu FROM co_hexes h "
@@ -624,15 +584,11 @@ def hex_value_per_hour(op, item, quality) -> float:
 
 
 def income_per_hour(conn, hid, row) -> dict:
-    now = utcnow()
-    eff = output_factor(conn, hid, row, now)
+    eff = output_factor(conn, hid, row, utcnow())
     out: dict[str, float] = {}
-    # owner 2026-11-15: a hex whose lease ran out is not income any more (collect stops counting it at its end);
-    # a cancelled hex is deleted, so it is not in the table at all
     for op, item, edu, quality in conn.execute(        # summed in the database, like collect()
             "SELECT h.op, h.item, s.edu, SUM(h.quality) FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id = h.id "
-            "WHERE h.hid=? AND h.op!='campus' AND (h.lease_until IS NULL OR h.lease_until>=?) "
-            "GROUP BY h.op, h.item, s.edu", (hid, iso(now))):
+            "WHERE h.hid=? AND h.op!='campus' GROUP BY h.op, h.item, s.edu", (hid,)):
         boost = 1 + (g.EDUCATION[edu][1] if edu is not None else 0)
         out[item] = out.get(item, 0) + rate_per_hour(op, item, quality) * boost * eff
     return out
@@ -652,7 +608,7 @@ def options_at(lat: float, lng: float) -> dict:
                 q = here["items"].get(item, 0)
             if q > 0:
                 out.setdefault(op, {})[item] = q
-    return {"options": out}
+    return {"land": here["land"], "options": out}
 
 
 def tier_of(op: str, item: str) -> int:
@@ -735,18 +691,15 @@ def install(api) -> None:
     def active_today(conn, hid) -> None:
         """A day the company played (the leaderboards weigh value and Campus by it)."""
         rec = getattr(h, "record_daily_activity", None)
-        if rec and not conn.execute("SELECT 1 FROM player_activity WHERE hid=? AND day=?",
-                                    (hid, utcnow().strftime("%Y-%m-%d"))).fetchone():
-            with econ.tx(conn):                       # once a day; every other request only reads
-                rec(conn, hid)
+        if rec:
+            rec(conn, hid)
 
     @api.endpoint("/api/v3/me")
     def me(conn, hid, form):
         """Who is signed in (0.2.3; the 1.2.3 /api/game/player sent mines, HQ and warehouse too)."""
-        if conn.execute("SELECT 1 FROM co_state WHERE hid=?", (hid,)).fetchone() is None:
-            with econ.tx(conn):
-                state_row(conn, hid)                 # a new company gets its start credits here
-        active_today(conn, hid)
+        with econ.tx(conn):
+            active_today(conn, hid)
+            state_row(conn, hid)                     # a new company gets its start credits here
         p = conn.execute("SELECT company_name, credits, country_code FROM players WHERE hID=?", (hid,)).fetchone()
         if not p:
             raise econ.GameError("no_player", "Please sign in again.", key="please_sign_in_again")
@@ -756,8 +709,9 @@ def install(api) -> None:
 
     @api.endpoint("/api/v3/state")
     def state(conn, hid, form):
-        active_today(conn, hid)
-        row = collect_read(conn, hid)
+        with econ.tx(conn):
+            active_today(conn, hid)
+            row = collect(conn, hid)
         now = utcnow()
         lv = row["campus_level"]
         hexes = conn.execute("SELECT COUNT(*) FROM co_hexes WHERE hid=? AND op!='campus'", (hid,)).fetchone()[0]
@@ -861,7 +815,6 @@ def install(api) -> None:
                 raise econ.GameError("locked", f"Opens at Campus level {g.supply_level(need)}", key="opens_at_campus_level", params={"level": g.supply_level(need)})
             now = utcnow()
             fill = supply_fills(conn, hid, now).get(need, 0.0)
-            fill_before = fill
             value = g.supply_bar_value(lv)
             missing = (1 - fill) * value / g.PRICES[item]                    # units until the bar is full
             if missing < 0.5:
@@ -871,9 +824,7 @@ def install(api) -> None:
             fill = min(1.0, fill + used * g.PRICES[item] / value)
             conn.execute("INSERT INTO co_supplies(hid, need, fill, at) VALUES(?,?,?,?) ON CONFLICT(hid, need) "
                          "DO UPDATE SET fill=excluded.fill, at=excluded.at", (hid, need, fill, iso(now)))
-            # "gain": how many percent of the bar this filled (the achievement counts every 2 %)
-            econ.emit(conn, "staff_supplied", hid, {"need": need, "item": item, "qty": used,
-                                                    "gain": round((fill - fill_before) * 100, 3)}, public=False)
+            econ.emit(conn, "staff_supplied", hid, {"need": need, "item": item, "qty": used}, public=False)
             view = supplies_view(conn, hid, lv, now)
         return {"err": 0, "used": used, "supplies": view}
 
@@ -934,14 +885,6 @@ def install(api) -> None:
             log(conn, hid, "survey", lat=lat, lng=lng, radius=radius, cost=g.survey_tax(radius))
         return {"err": 0, "tax": g.survey_tax(radius), "next": iso(nxt)}
 
-    # A survey picture costs CPU (a 2 km land survey about 1 s, found by the load test 2026-11-18), and the same player
-    # asks for the same picture again and again (switching resources, reopening the map). So the finished answer is kept
-    # per process, newest used first, within a memory budget.
-    _survey_cache = collections.OrderedDict()
-    _survey_cache_bytes = [0]
-    SURVEY_CACHE_MAX_BYTES = int(os.environ.get("SURVEY_CACHE_MB", "16")) * 1_000_000
-    _survey_cache_lock = threading.Lock()
-
     @api.endpoint("/api/v3/survey/map")
     def survey_map(conn, hid, form):
         what = (form.get("what") or "land").strip()
@@ -955,19 +898,9 @@ def install(api) -> None:
         half_m = (n // 2 + 0.5) * step
         dlat = half_m / 111320.0
         dlng = half_m / (111320.0 * max(abs(math.cos(math.radians(clat))), 0.001))
-        out = {"err": 0, "what": what, "n": n, "step": step, "south": clat - dlat, "west": clng - dlng,
-               "north": clat + dlat, "east": clng + dlng, "lat": row["survey_lat"], "lng": row["survey_lng"],
-               "radius": row["survey_r"], "values": base64.b64encode(values.tobytes()).decode()}
-        size = len(out["values"])
-        if size <= SURVEY_CACHE_MAX_BYTES // 4:
-            with _survey_cache_lock:
-                if key not in _survey_cache:
-                    _survey_cache[key] = out
-                    _survey_cache_bytes[0] += size
-                while _survey_cache_bytes[0] > SURVEY_CACHE_MAX_BYTES and _survey_cache:
-                    _, old = _survey_cache.popitem(last=False)
-                    _survey_cache_bytes[0] -= len(old["values"])
-        return dict(out)
+        return {"err": 0, "what": what, "n": n, "step": step, "south": clat - dlat, "west": clng - dlng,
+                "north": clat + dlat, "east": clng + dlng, "lat": row["survey_lat"], "lng": row["survey_lng"],
+                "radius": row["survey_r"], "values": base64.b64encode(values.tobytes()).decode()}
 
     @api.endpoint("/api/v3/hex/info")
     def hex_info(conn, hid, form):
@@ -985,7 +918,7 @@ def install(api) -> None:
                                                 # without a supervisor (electricity in kWh)
                                                 "perHour": round(rate_per_hour(op, item, q) / (1000 if item == g.ENERGY else 1), 1),
                                                 "valuePerHour": round(hex_value_per_hour(op, item, q))}
-        return {"err": 0, "options": out}
+        return {"err": 0, "land": info["land"], "options": out}
 
     @api.endpoint("/api/v3/hex/build")
     def hex_build(conn, hid, form):
@@ -1082,20 +1015,6 @@ def install(api) -> None:
                 cost=lease_price(r["op"], item))
         return {"err": 0, "quality": q}
 
-    @api.endpoint("/api/v3/hex/owner")
-    def hex_owner(conn, hid, form):
-        """The company that owns a hex (owner 2026-11-15): asked only when a player taps another company's hex,
-        so the map itself does not carry names. A Campus is not a hex and is not answered here."""
-        try:
-            hex_id = int(form.get("id") or "")
-        except ValueError:
-            raise econ.GameError("bad_input", "No hex", key="no_hex")
-        row = conn.execute("SELECT h.hid, p.company_name FROM co_hexes h JOIN players p ON p.hID=h.hid "
-                           "WHERE h.id=? AND h.op!='campus'", (hex_id,)).fetchone()
-        if not row:
-            raise econ.GameError("not_found", "Hex not found", key="hex_not_found")
-        return {"err": 0, "name": row["company_name"], "own": row["hid"] == hid}
-
     @api.endpoint("/api/v3/hex/cancel")
     def hex_cancel(conn, hid, form):
         ids = [int(x) for x in (form.get("ids") or form.get("id") or "").split(",") if x.strip().isdigit()][:10_000]
@@ -1133,7 +1052,8 @@ def install(api) -> None:
     @api.endpoint("/api/v3/hex/detail")
     def hex_detail_ep(conn, hid, form):
         hex_id = int_arg(form, "id")
-        collect_read(conn, hid)
+        with econ.tx(conn):
+            collect(conn, hid)
         r = conn.execute("SELECT h.id, h.hid, h.lat, h.lng, h.op, h.item, h.quality, h.built_at, h.lease_until, "
                          "s.edu AS edu FROM co_hexes h LEFT JOIN co_supervisors s ON s.hex_id=h.id "
                          "WHERE h.id=? AND h.hid=? AND h.op!='campus'", (hex_id, hid)).fetchone()
@@ -1145,7 +1065,7 @@ def install(api) -> None:
     def hex_list(conn, hid, form):
         sort = (form.get("sort") or "lease").strip()
         offset = int_arg(form, "offset", default=0, lo=0)
-        limit = int_arg(form, "limit", default=100, lo=1, hi=10_000)     # the Mines tab loads all (the app asks for 10000)
+        limit = int_arg(form, "limit", default=100, lo=1, hi=g.MAX_HEXES)     # the Mines tab loads all
         order = {"lease": "h.lease_until", "item": "h.item, h.quality DESC", "quality": "h.quality DESC"}.get(sort)
         if order is None and sort != "value":
             raise econ.GameError("bad_input", "Unknown sort", key="unknown_sort")
@@ -1303,7 +1223,8 @@ def install_campus(api) -> None:
 
     @api.endpoint("/api/v3/supervisors")
     def supervisors(conn, hid, form):
-        row = collect_read(conn, hid)
+        with econ.tx(conn):
+            row = collect(conn, hid)
         sups = [{"id": r["id"], "edu": r["edu"], "hex": r["hex_id"]}
                 for r in conn.execute("SELECT id, edu, hex_id FROM co_supervisors WHERE hid=? ORDER BY id", (hid,))]
         queue = [{"sup": r["sup_id"], "to": r["to_step"], "finish": r["finish_at"]}
@@ -1517,7 +1438,8 @@ def install_streak(api) -> None:
 
     @api.endpoint("/api/v3/streak")
     def streak(conn, hid, form):
-        row = collect_read(conn, hid)
+        with econ.tx(conn):
+            row = collect(conn, hid)
         return {"err": 0, **streak_status(row),
                 "table": [{"from": d, "credits": g.streak_reward(d, row["campus_level"]),
                            "materials": g.streak_materials(d, row["campus_level"])}
@@ -1537,42 +1459,6 @@ def install_streak(api) -> None:
                          (s["day"], utcnow().date().isoformat(), s["day"], hid))
             log(conn, hid, "daily_reward", day=s["day"], credits=s["credits"] + s["bonus"])
         return {"err": 0, "day": s["day"], "credits": s["credits"], "bonus": s["bonus"], "materials": got}
-
-
-_catalog_cache: list = []
-
-
-def catalog_payload() -> dict:
-    """The catalog of names, items and rules (never changes while the server runs) with its version `v`: the app keeps
-    a copy on the phone and asks for it again only when `catalogV` in /api/v3/state differs (load test 2026-11-17: the
-    catalog was 12 % of all requests)."""
-    if not _catalog_cache:
-        import hashlib
-        data = _catalog_build()
-        v = hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:10]
-        _catalog_cache.append({**data, "v": v})
-    return _catalog_cache[0]
-
-
-def _catalog_build() -> dict:
-    return {"err": 0,
-            "tiles": {"url": g.TILE_URL, "attribution": g.TILE_ATTRIBUTION, "maxZoom": g.TILE_MAX_ZOOM},
-            "items": {k: {"name": n, "price": g.PRICES.get(k), "tradable": k not in g.UNTRADABLE}
-                      for k, n in g.ITEM_NAMES.items()},
-            "operations": {op: {"name": n, "land": land, "items": list(items)}
-                           for op, (n, land, items, _u) in g.OPERATIONS.items()},
-            "plants": {k: {"name": n, "unlock": u} for k, (n, u, _m, _r) in g.FACTORIES.items()},
-            "lands": {k: n for k, n in g.LANDS.items()},
-            # every product of a hex with its operation, tier and the Campus level that unlocks it
-            "raw": {item: {"op": op, "tier": tier, "unlock": g.TIER_UNLOCK[tier]}
-                    for op, (_n, _l, items, _u) in g.OPERATIONS.items()
-                    for item, (tier, _r) in items.items()},
-            "education": [{"id": k, "name": n, "boost": b, "hours": g.education_hours(k), "books": bk, "credits": c}
-                          for k, (n, b, _h, bk, c) in g.EDUCATION.items()],
-            "campusStages": [{"from": lv, "name": n} for lv, n in g.CAMPUS_STAGES], "campusMax": g.CAMPUS_MAX,
-            "leaseDays": g.LEASE_DAYS, "leaseCriticalDays": g.LEASE_CRITICAL_DAYS,
-            "surveyRadius": {"perLevel": g.SURVEY_RADIUS_STEP},
-            "surveyBase": {"radius": g.SURVEY_BASE_M, "tax": g.SURVEY_BASE_TAX, "exponent": g.SURVEY_EXPONENT}}
 
 
 def install_views(api) -> None:

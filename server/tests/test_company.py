@@ -148,10 +148,8 @@ def test_survey_tax_wait_and_map():
     r = call("/api/v3/survey", sid, lat=45.6, lng=16.2, radius=1000)
     assert r["err"] == 0 and r["tax"] == g.survey_tax(1000)
     assert call("/api/v3/survey", sid, lat=45.6, lng=16.2, radius=500)["err"] == 0          # no waiting
-    m = call("/api/v3/survey/map", sid, what="land", full=1)
+    m = call("/api/v3/survey/map", sid, what="land")
     vals = base64.b64decode(m["values"])
-    mg = call("/api/v3/survey/map", sid, what="land")                  # the app's bounds request: geometry only, no pixels
-    assert all(mg[k] == m[k] for k in ("n", "step", "south", "west", "north", "east")) and set(base64.b64decode(mg["values"])) == {0}
     assert m["step"] == 4 and m["n"] == 251 and len(vals) == 251 ** 2 and set(vals) <= {0, 1, 2, 3, 4}   # 4 m pixels; 0: outside
     assert call("/api/v3/survey/map", sid, what="nonsense")["code"] == "bad_input"
 
@@ -269,7 +267,7 @@ def test_campus_hexes_touch_edge_to_edge_and_survey_is_round():
     hid, sid = setup_hq("rnd", at=(45.05, 16.05))
     campus_level(hid, 5)
     call("/api/v3/survey", sid, lat=45.05, lng=16.05, radius=500)
-    m = call("/api/v3/survey/map", sid, what="land", full=1)
+    m = call("/api/v3/survey/map", sid, what="land")
     v = base64.b64decode(m["values"])
     n = m["n"]
     assert v[0] == 0 and v[n - 1] == 0 and v[n * n - 1] == 0 and v[(n // 2) * n + n // 2] != 0   # corners cut off
@@ -491,7 +489,7 @@ def test_a_company_can_build_on_the_sea():
     hid, sid = setup_hq("sea", at=sea)                       # the Campus too
     spot = (sea[0] + 0.002, sea[1])
     info = call("/api/v3/hex/info", sid, lat=spot[0], lng=spot[1])
-    assert "land" not in info and "wheat" in info["options"]["farm"]
+    assert info["land"] == "water" and "wheat" in info["options"]["farm"]
     assert call("/api/v3/hex/build", sid, lat=spot[0], lng=spot[1], plat=spot[0], plng=spot[1], op="farm", item="wheat")["err"] == 0
 
 
@@ -739,46 +737,3 @@ def test_a_campus_move_ends_on_the_server_without_its_owner():
     # someone else's map shows it at the new place, and no move any more; the owner has not been back
     m = call("/api/v3/map", watcher, south=to[0] - 0.01, west=to[1] - 0.01, north=to[0] + 0.01, east=to[1] + 0.01)
     assert m["moves"] == []
-
-
-def test_income_per_hour_leaves_out_expired_and_cancelled_hexes():
-    # owner 2026-11-15: a hex whose lease ran out, or that was cancelled, is not income any more
-    spot = find("wood", near=(45.44, 16.36))
-    hid, sid = setup_hq("inc", at=(spot[0] + 0.01, spot[1]))
-    r = call("/api/v3/hex/build", sid, lat=spot[0], lng=spot[1], plat=spot[0], plng=spot[1], op="logging_camp", item="wood")
-    with main.get_db() as conn:
-        row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
-        assert co.income_per_hour(conn, hid, row).get("wood", 0) > 0
-        # expired, but collect has not run yet (the moment the bug was visible)
-        conn.execute("UPDATE co_hexes SET lease_until=? WHERE id=?",
-                     ((datetime.datetime.utcnow() - datetime.timedelta(minutes=5)).isoformat(), r["id"]))
-        conn.commit()
-        assert co.income_per_hour(conn, hid, row).get("wood", 0) == 0
-    call("/api/v3/hex/cancel", sid, ids=str(r["id"]))
-    with main.get_db() as conn:
-        row = conn.execute("SELECT * FROM co_state WHERE hid=?", (hid,)).fetchone()
-        assert co.income_per_hour(conn, hid, row).get("wood", 0) == 0
-
-
-def test_hex_owner_names_the_company_on_tap():
-    # owner 2026-11-15: a tapped hex of another company shows its owner (the app asks only then)
-    spot = find("wood", near=(45.46, 16.37))
-    hid, sid = setup_hq("own1", at=(spot[0] + 0.01, spot[1]))
-    r = call("/api/v3/hex/build", sid, lat=spot[0], lng=spot[1], plat=spot[0], plng=spot[1], op="logging_camp", item="wood")
-    other, other_sid = setup_hq("own2", at=(spot[0] + 0.02, spot[1]))
-    mine = call("/api/v3/hex/owner", sid, id=r["id"])
-    assert mine["err"] == 0 and mine["own"] is True
-    theirs = call("/api/v3/hex/owner", other_sid, id=r["id"])
-    assert theirs["own"] is False and theirs["name"] and theirs["name"] != other_sid
-    assert call("/api/v3/hex/owner", sid, id=999999999)["code"] == "not_found"
-    assert call("/api/v3/hex/owner", sid, id="abc")["code"] == "bad_input"
-
-
-def test_the_catalog_has_a_version_that_state_repeats():
-    """The app keeps the catalog on the phone and asks again only when this version changes (load test 2026-11-17)."""
-    hid, sid, _ = new_player("cat")
-    cat = call("/api/v3/catalog", sid)
-    assert cat["err"] == 0 and len(cat["v"]) == 10 and "items" in cat
-    assert call("/api/v3/state", sid)["catalogV"] == cat["v"]
-    assert call("/api/v3/catalog", sid)["v"] == cat["v"]
-    assert "sid" not in __import__("systems.company", fromlist=["x"]).catalog_payload()      # never mutated by an answer

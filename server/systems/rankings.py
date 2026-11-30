@@ -225,9 +225,8 @@ def all_rows(conn, only=None):
         if out in g.UNTRADABLE:
             continue
         v = acc.setdefault(r["hid"], [0.0, 0])
-        v[0] += production.value_now(r["key"], r, stock)
-        if production.ready_recipes(r["key"], r, stock):
-            v[1] += r["level"]
+        v[0] += r["level"] * qty / hours * g.PRICES.get(out, 0)
+        v[1] += r["level"]
     return sorted(((round(v[0]), v[1], hid) for hid, v in acc.items()), reverse=True)
 
 

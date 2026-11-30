@@ -13,7 +13,7 @@ LNG = 15.97 + rng.uniform(-0.7, 0.7, 20_000)
 
 def test_same_point_same_answer():
     assert w.at(45.8131, 15.9775) == w.at(45.8131, 15.9775)
-    assert w.at(-33.86, 151.21)["items"]                         # works anywhere, also south/east
+    assert w.at(-33.86, 151.21)["land"] in w.LAND_CODES          # works anywhere, also south/east
 
 
 def test_land_shares():
@@ -44,7 +44,7 @@ def test_survey_picture_is_fast():
 def test_water_holds_everything_land_does():
     sea, lake, town = (43.5, 15.5), (45.65, 10.68), (45.81, 15.98)
     assert not w.is_land(*sea) and not w.is_land(*lake) and w.is_land(*town)
-    assert int(w.sun(*sea)) > 0 and int(w.wind(*sea)) > 0
+    assert w.at(*sea)["land"] == "water" and int(w.sun(*sea)) > 0 and int(w.wind(*sea)) > 0
     # crops, animals and fish farms: 50-100 anywhere (a gentle heatmap), sea and lakes too
     for it in ("wheat", "milk", "carp"):
         assert 50 <= int(w.quality(it, *town)) <= 100
