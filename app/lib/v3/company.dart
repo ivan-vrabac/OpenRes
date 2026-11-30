@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/game_api.dart';
+import '../l10n/server_text.dart';
+import '../l10n/app_global.dart';
 
 /// OpenRes 0.3: the company as the server sees it (/api/v3/state) plus the catalog of names.
 /// Screens read it through Provider and call [refresh] after anything that changes it.
@@ -25,10 +29,37 @@ class Company extends ChangeNotifier {
 
   Future<ApiResult> call(String path, [Map<String, Object?> params = const {}]) => GameApi.call(path, sid, params);
 
+  static const _catalogKey = 'catalog_copy';
+
+  /// The catalog (names, items, rules) is kept on the phone: the server sends its version `v` in the catalog and
+  /// `catalogV` in every state, and the app asks for the catalog again only when they differ (load test 2026-11-17:
+  /// the catalog was 12 % of all requests and never changes between server updates).
   Future<void> start() async {
-    final c = await call('/api/v3/catalog');
-    if (c.ok) catalog = c.data;
+    Map<String, dynamic>? copy;
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(_catalogKey);
+      if (saved != null) copy = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+    } catch (_) {}
+    if (copy == null) {
+      await _loadCatalog();                               // first start: the names before the first screen
+    } else {
+      catalog = copy;
+    }
     await refresh();
+    final want = state['catalogV'];
+    if (copy != null && (want is! String || catalog['v'] != want)) {
+      await _loadCatalog();                               // the server has a newer catalog (or an older server: as before)
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadCatalog() async {
+    final c = await call('/api/v3/catalog');
+    if (!c.ok) return;
+    catalog = c.data;
+    try {
+      (await SharedPreferences.getInstance()).setString(_catalogKey, jsonEncode(c.data));
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
@@ -64,9 +95,9 @@ class Company extends ChangeNotifier {
   Map<String, dynamic>? get survey => state['survey'] as Map<String, dynamic>?;
   int get surveyMaxRadius => (state['surveyMaxRadius'] as num?)?.toInt() ?? 100;
 
-  String itemName(String key) => (catalog['items']?[key]?['name'] as String?) ?? key;
-  String opName(String key) => (catalog['operations']?[key]?['name'] as String?) ?? key;
-  String plantName(String key) => (catalog['plants']?[key]?['name'] as String?) ?? key;
+  String itemName(String key) => ServerText.term('items', key, (catalog['items']?[key]?['name'] as String?) ?? key);
+  String opName(String key) => ServerText.term('operations', key, (catalog['operations']?[key]?['name'] as String?) ?? key);
+  String plantName(String key) => ServerText.term('plants', key, (catalog['plants']?[key]?['name'] as String?) ?? key);
 
   /// What a survey of this radius costs (same formula as the server).
   int surveyTax(double radius) {
@@ -85,13 +116,13 @@ final ValueNotifier<bool> campusMoveAsked = ValueNotifier<bool>(false);
 
 /// "45 days 3 h", "5 h 12 min", "3 min 20 s" (seconds only near the end).
 String fmtDuration(double days) {
-  if (days <= 0) return 'expired';
+  if (days <= 0) return tr.durExpired;
   final totalMin = (days * 24 * 60).floor();
   final d = totalMin ~/ (24 * 60), h = (totalMin % (24 * 60)) ~/ 60, m = totalMin % 60;
-  if (d > 0) return h > 0 ? '$d days $h h' : '$d days';
-  if (h > 0) return '$h h $m min';
+  if (d > 0) return h > 0 ? tr.durDaysHours('$d', '$h') : tr.durDays('$d');
+  if (h > 0) return tr.hMin('$h', '$m');
   final s = ((days * 86400) % 60).floor();
-  return m > 0 ? '$m min $s s' : '$s s';
+  return m > 0 ? tr.durMinSec('$m', '$s') : tr.durSec('$s');
 }
 
 /// Picture of an item or operation in app/assets/game.
@@ -101,4 +132,4 @@ String plantPicture(String key) => 'assets/game/plants/$key.png';
 /// The picture for a hex: its item, or for solar/wind farms the operation.
 String itemPictureOrEnergy(String op, String item) => item == 'electricity' ? operationPicture(op) : itemPicture(item);
 /// The Campus seen from above: exactly its 7-hex compound (75 m x 77.9 m), for the map.
-String campusPicture(int level) => 'assets/game/campus/campus_${level.clamp(1, 50).toString().padLeft(2, '0')}.png';
+String campusPicture(int level) => 'assets/game/campus/campus_${level.clamp(1, 50).toString().padLeft(2, '0')}.webp';   // owner 2026-11-13: WebP, about a tenth of the PNG size

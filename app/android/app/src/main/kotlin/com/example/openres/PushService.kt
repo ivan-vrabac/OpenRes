@@ -14,7 +14,7 @@ class PushService : FirebaseMessagingService() {
         // Google may lower a push to normal priority (then a sleeping phone holds it back): visible in logcat
         if (message.priority != message.originalPriority)
             Log.w("OpenResPush", "priority lowered: ${message.originalPriority} to ${message.priority}")
-        try { Poller.pollOnce(applicationContext, 0) } catch (e: Exception) { Log.w("OpenResPush", "check failed: $e") }
+        try { Poller.pollOnce(applicationContext, 0, fromPush = true) } catch (e: Exception) { Log.w("OpenResPush", "check failed: $e") }
     }
 
     override fun onNewToken(token: String) {

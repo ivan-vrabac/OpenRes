@@ -15,12 +15,14 @@ extension _MapActions on _MapTabState {
     if (!res.ok) {
       _scanInFlight = false;
       _update(() => _scanning = false);
-      _snack(res.message ?? 'Survey failed', error: true);
+      _snack(res.message ?? context.l10n.surveyFailed, error: true);
       return;
     }
     final old = Map<String, ui.Image>.from(_colorizedImages);
     _update(() => _colorizedImages = {});
-    for (final img in old.values) img.dispose();
+    for (final img in old.values) {
+      img.dispose();
+    }
     try {
       await _co.refresh();
       await _loadSurvey();
@@ -48,9 +50,9 @@ extension _MapActions on _MapTabState {
     if (!mounted) return;
     _update(() { _building = false; });
     if (!res.ok) {
-      _snack(res.message ?? 'Build failed', error: true);
+      _snack(res.message ?? context.l10n.buildFailed, error: true);
     } else {
-      _snack('${_co.itemName(r['item'] as String)} built!');
+      _snack(context.l10n.built(_co.itemName(r['item'] as String)));
       _world.addLocal({'lat': target.latitude, 'lng': target.longitude, 'type': 'mine', 'isMine': true,
           'op': r['op'], 'item': r['item'], 'wip': true});
       _co.refresh();
@@ -62,21 +64,19 @@ extension _MapActions on _MapTabState {
   /// The Campus goes on the ghost at the crosshair, like a hex.
   Future<void> _placeCampus() async {
     final me = _here, c = _mapCenter ?? _here;
-    if (me == null || c == null) { _snack('Waiting for your location…', error: true); return; }
+    if (me == null || c == null) { _snack(tr.waitingForLocation, error: true); return; }
     final moving = _movingCampus;
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(moving ? 'Move your Campus here?' : 'Place your Campus here?'),
+        title: Text(moving ? context.l10n.moveYourCampusHere : context.l10n.placeYourCampusHere),
         actionsAlignment: MainAxisAlignment.center,
         content: Text(moving
-            ? 'Your Campus moves to these 7 hexes. The move takes 24 hours. Plants pause until it is '
-                'finished, hexes keep producing, and you can cancel it at any time before then. The next '
-                'move is possible 30 days after this one is finished.'
-            : 'Your Campus takes these 7 hexes. You can move it once a month.'),
+            ? context.l10n.yourCampusMovesToThese72
+            : context.l10n.yourCampusTakesThese7Hexes),
         actions: [
-          TextButton(onPressed: () => popIfCurrent(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => popIfCurrent(ctx, true), child: Text(moving ? 'Move here' : 'Place it')),
+          TextButton(onPressed: () => popIfCurrent(ctx, false), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => popIfCurrent(ctx, true), child: Text(moving ? context.l10n.moveHere : context.l10n.placeIt)),
         ],
       ),
     );
@@ -85,8 +85,8 @@ extension _MapActions on _MapTabState {
     final r = await _co.call(moving ? '/api/v3/campus/move' : '/api/v3/campus/place',
         {'lat': at.latitude, 'lng': at.longitude, 'plat': me.latitude, 'plng': me.longitude});
     if (!mounted) return;
-    if (!r.ok) { _snack(r.message ?? 'Could not place it', error: true); return; }
-    _snack(moving ? 'Campus move started: 24 hours' : 'Campus placed. Welcome to OpenRes!');
+    if (!r.ok) { _snack(r.message ?? context.l10n.couldNotPlaceIt, error: true); return; }
+    _snack(moving ? context.l10n.campusMoveStarted24Hours : context.l10n.campusPlacedWelcomeToOpenres);
     _update(() => _movingCampus = false);
     await _co.refresh();
     _world.refresh();

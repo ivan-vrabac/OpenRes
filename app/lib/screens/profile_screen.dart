@@ -4,12 +4,16 @@ import 'package:provider/provider.dart';
 import '../models/player_provider.dart';
 import '../services/game_api.dart';
 import '../widgets/async_view.dart';
+import '../widgets/picture_cache.dart' show kFlagPicturePx;
 import '../widgets/report.dart';
 import 'achievements_screen.dart';
 import 'luxury_screen.dart' show fmtMass;
 import '../v3/company.dart';
 
 import '../app_colors.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
+import '../l10n/server_text.dart';
 /// Public profile of a player ([pid]), or your own statistics when [pid] is null.
 class ProfileScreen extends StatefulWidget {
   final String? pid;
@@ -100,7 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         SizedBox(width: 72, child: Column(mainAxisSize: MainAxisSize.min, children: [
           picture(it),
           const SizedBox(height: 4),
-          Text(it['name'] as String? ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+          Text(ServerText.term(it.containsKey('key') ? 'plants' : 'items', '${it['key'] ?? it['item']}', it['name'] as String? ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
               style: TextStyle(fontSize: 10, color: AppColors.t70)),
         ])),
     ]));
@@ -115,7 +119,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: () {
         final p = _p!;
         final isMe = p['isMe'] == true;
-        final ach = (p['achievements'] as List? ?? const []).cast<Map<String, dynamic>>();
         return RefreshIndicator(
           onRefresh: _load,
           child: ListView(padding: tabPadding(context, 12, underAppBar: !widget.embedded), children: [
@@ -125,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: Image.asset('assets/images_countryflags/${(p['country'] as String).toLowerCase()}.png',
-                          width: 52, height: 36, fit: BoxFit.cover,
+                          width: 52, height: 36, fit: BoxFit.cover, cacheWidth: kFlagPicturePx,
                           errorBuilder: (_, __, ___) => const Icon(Icons.flag_outlined, size: 36)),
                     )
                   : CircleAvatar(radius: 26, child: Text((p['name'] as String? ?? '?').characters.first.toUpperCase(),
@@ -133,31 +136,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(p['name'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                Text('Member since ${p['memberSince'] ?? '?'}',
+                Text(context.l10n.memberSince('${p['memberSince'] ?? '?'}'),
                     style: TextStyle(color: AppColors.t54, fontSize: 12)),
               ])),
               if (!isMe)
                 IconButton(
-                  tooltip: 'Report',
+                  tooltip: context.l10n.report,
                   icon: Icon(Icons.flag_outlined, color: AppColors.t38),
                   onPressed: () => reportPlayer(context, context.read<PlayerProvider>().sid, p['pid'] as String),
                 ),
             ]),
             const SizedBox(height: 12),
             Row(children: [
-              _stat('Campus', '${p['campusLevel'] ?? 0}', Icons.location_city),
-              _stat('Hexes', '${p['hexes'] ?? 0}', Icons.hexagon_outlined),
-              _stat('Age', p['ageDays'] == null ? '?' : '${p['ageDays']} d', Icons.cake_outlined),
+              _stat(context.l10n.campus, '${p['campusLevel'] ?? 0}', Icons.location_city),
+              _stat(context.l10n.hexes, '${p['hexes'] ?? 0}', Icons.hexagon_outlined),
+              _stat(tr.age, p['ageDays'] == null ? '?' : tr.daysShort('${p['ageDays']}'), Icons.cake_outlined),
             ]),
             Row(children: [
-              _stat('Value / h','${fmtQty(p['valuePerHour'] as num? ?? 0)}', Icons.trending_up),
-              _stat('Tantalum-180m', fmtMass(p['tantalumMg'] as num? ?? 0), null,
+              _stat(context.l10n.valueH,'ꞓ${fmtQty(p['valuePerHour'] as num? ?? 0)}', Icons.trending_up),
+              _stat(context.l10n.tantalum180m, fmtMass(p['tantalumMg'] as num? ?? 0), null,
                   mark: TaIcon(size: 16, color: Theme.of(context).colorScheme.primary)),
             ]),
             Row(children: [
-              _stat('Overall rank', '#${p['rankPoints']}', Icons.emoji_events_outlined),
-              _stat('Hexes rank', '#${p['rankHexes']}', Icons.leaderboard_outlined),
-              _stat('Tantalum rank', p['rankTantalum'] == null ? 'N/A' : '#${p['rankTantalum']}',
+              _stat(tr.overallRank, '#${p['rankPoints']}', Icons.emoji_events_outlined),
+              _stat(tr.hexesRank, '#${p['rankHexes']}', Icons.leaderboard_outlined),
+              _stat(context.l10n.tantalumRank, p['rankTantalum'] == null ? context.l10n.notAvailable : '#${p['rankTantalum']}',
                   Icons.workspace_premium_outlined),
             ]),
             // owner 2026-10-31: the Campus centred and bigger, hexes and plants as picture grids
@@ -166,29 +169,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Image.asset(campusPicture((p['campusLevel'] as num).toInt()), width: 150, height: 156,
                     fit: BoxFit.contain, cacheWidth: 300),
                 const SizedBox(height: 6),
-                Text('Campus ${p['campusLevel']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                Text('${p['campusStage']}', style: TextStyle(color: AppColors.t54, fontSize: 12)),
+                Text(context.l10n.campus2('${p['campusLevel']}'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                Text(stageLabel('${p['campusStage']}'), style: TextStyle(color: AppColors.t54, fontSize: 12)),
               ])),
-            _gridSection('Hexes', p['hexesByItem'], (it) => Stack(alignment: Alignment.bottomCenter, children: [
-              HexPicture(itemPicture(it['item'] as String), size: 60),
+            _gridSection(context.l10n.hexes, p['hexesByItem'], (it) => Stack(alignment: Alignment.bottomCenter, children: [
+              HexPicture(itemPictureOrEnergy((it['op'] ?? '') as String, it['item'] as String), size: 60),
               _countTag('×${it['count']}'),
             ])),
-            _gridSection('Plants', p['plants'], (it) => Stack(alignment: Alignment.bottomCenter, children: [
+            _gridSection(context.l10n.plants, p['plants'], (it) => Stack(alignment: Alignment.bottomCenter, children: [
               ClipRRect(borderRadius: BorderRadius.circular(12), child: GamePicture(plantPicture(it['key'] as String),
                   width: 60, height: 52, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Icon(Icons.factory_outlined, size: 40, color: AppColors.t38))),
-              _countTag('Lv ${it['level']}'),
+              _countTag(context.l10n.levelShort('${it['level']}')),
             ])),
             const SizedBox(height: 16),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.star, color: Colors.amber),
-                title: Text('Achievements: ${p['stars'] ?? ach.length} out of ${p['maxStars'] ?? 39}'),
+                title: Text(context.l10n.achievements),
                 trailing: FilledButton.tonal(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => AchievementsScreen(pid: isMe ? null : p['pid'] as String?,
                             name: isMe ? null : p['name'] as String?))),
-                    child: const Text('View')),
+                    child: Text(context.l10n.view)),
               ),
             ),
           ]),
@@ -197,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (widget.embedded) return body;
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 40, title: const Text('Company')),
+      appBar: AppBar(toolbarHeight: 40, title: Text(context.l10n.company)),
       body: body,
     );
   }

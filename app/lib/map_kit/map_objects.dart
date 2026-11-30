@@ -172,7 +172,8 @@ class _MapObjectsPainter extends CustomPainter {
       }
       final until = m.overlapUntil;
       if (until != null && until.isAfter(now)) {
-        final left = (until.difference(now).inMilliseconds / 30000.0).clamp(0.0, 1.0);
+        // the share window is 60 s on the server (SHARED_HEX_S in the module, owner 2026-11-29): the ring drains from the start
+        final left = (until.difference(now).inMilliseconds / 60000.0).clamp(0.0, 1.0);
         final r = ph * 0.35, sw = (ph * 0.07).clamp(1.5, 5.0);
         final o = Offset(sx, sy);
         canvas.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = sw..color = Colors.black38);

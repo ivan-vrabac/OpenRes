@@ -2,6 +2,7 @@ import '../widgets/glass.dart' show tabPadding;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:provider/provider.dart';
 
 import '../app_colors.dart';
@@ -11,10 +12,14 @@ import '../services/location_service.dart';
 import '../v3/company.dart';
 import '../widgets/async_view.dart' show GamePicture, fmtCredits;
 import '../widgets/cards.dart';
+import '../widgets/picture_cache.dart' show kCampusPicturePx;
 import '../widgets/popups.dart';
 import '../widgets/slide_confirm.dart';
 import '../widgets/top_banner.dart';
 import '../widgets/tutorial.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/server_text.dart';
+import '../l10n/app_global.dart';
 
 /// The Campus: its picture, level and stage, the weekly visit, the upgrade to the next level, the
 /// supervisors with their education, and moving it. Placing it happens on the map ("Place Campus here").
@@ -26,6 +31,60 @@ class CampusScreen extends StatefulWidget {
 
 /// The server sends UTC times without a zone.
 DateTime parseUtc(String s) => DateTime.parse(s.endsWith('Z') || s.contains('+') ? s : '${s}Z');
+
+/// Days left as days:hours:minutes (owner 2026-11-13), e.g. 3:04:20.
+/// Time left: dd:hh:mm while a day or more is left, then hh:mm:ss (owner 2026-11-13). tr.empty at 0.
+String _countdown(num seconds) {
+  if (seconds <= 0) return tr.empty;
+  final s = seconds.floor();
+  final d = s ~/ 86400, h = (s % 86400) ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return d >= 1 ? '${two(d)}:${two(h)}:${two(m)}' : '${two(h)}:${two(m)}:${two(sec)}';
+}
+
+/// A live countdown: ticks every second on the phone; it takes the server's number again whenever the
+/// server sends a new one, so the server is not asked every second.
+class _SupplyTimer extends StatefulWidget {
+  final num days;
+  final String? emptyAt;          // the moment the bar is empty (UTC, from the server): every screen agrees
+  final TextAlign? textAlign;
+  final TextStyle? style;
+  const _SupplyTimer({required this.days, this.emptyAt, this.textAlign, this.style});
+  @override
+  State<_SupplyTimer> createState() => _SupplyTimerState();
+}
+
+class _SupplyTimerState extends State<_SupplyTimer> {
+  late DateTime _got = DateTime.now();
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void didUpdateWidget(covariant _SupplyTimer old) {
+    super.didUpdateWidget(old);
+    if (old.days != widget.days) _got = DateTime.now();
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final end = widget.emptyAt == null ? null : DateTime.tryParse(widget.emptyAt!);
+    final left = end != null
+        ? end.difference(DateTime.now().toUtc()).inSeconds
+        : widget.days * 86400 - DateTime.now().difference(_got).inSeconds;
+    return Text(_countdown(left), textAlign: widget.textAlign, style: widget.style);
+  }
+}
 
 class _CampusScreenState extends State<CampusScreen> {
   Map<String, dynamic>? _sups;          // /api/v3/supervisors
@@ -114,7 +173,7 @@ class _CampusScreenState extends State<CampusScreen> {
     if (!mounted) return;
     setState(() { _busy = false; _acting = null; });
     if (!r.ok) {
-      _snack(r.message ?? 'Could not do that. Check your connection and try again.', error: true);
+      _snack(r.message ?? context.l10n.couldNotDoThatCheckYour, error: true);
       return;
     }
     if (done != null) _snack(done);
@@ -124,14 +183,15 @@ class _CampusScreenState extends State<CampusScreen> {
 
   Future<void> _upgrade() async {
     final lv = _co.campusLevel;
-    await _act('/api/v3/campus/upgrade', const {}, 'Campus level ${lv + 1}!');
+    await _act('/api/v3/campus/upgrade', const {}, tr.campusLevelReached('${lv + 1}'));
   }
 
   /// A good GPS position (up to 10 s), or null with a message.
   Future<({double lat, double lng})?> _here() async {
     final loc = LocationService.instance;
     if (!await loc.start()) {
-      _snack('This needs precise location', error: true);
+      if (!mounted) return null;
+      _snack(context.l10n.thisNeedsPreciseLocation, error: true);
       return null;
     }
     setState(() => _locating = true);
@@ -151,7 +211,7 @@ class _CampusScreenState extends State<CampusScreen> {
     if (!mounted) return null;
     setState(() => _locating = false);
     if (pos == null) {
-      _snack('Could not get your location', error: true);
+      _snack(context.l10n.couldNotGetYourLocation, error: true);
       return null;
     }
     return (lat: pos.latitude, lng: pos.longitude);
@@ -161,7 +221,7 @@ class _CampusScreenState extends State<CampusScreen> {
     final p = await _here();
     if (p == null) return;
     await _act('/api/v3/campus/visit', {'lat': p.lat, 'lng': p.lng},
-        'Visit done: your company works at full speed this week');
+        tr.visitDone);
   }
 
   /// Educate the next supervisor to `step` (one who has the step before, not queued, on a hex first).
@@ -178,7 +238,7 @@ class _CampusScreenState extends State<CampusScreen> {
   Widget build(BuildContext context) {
     final co = context.watch<Company>();
     return Scaffold(
-      appBar: ModalRoute.of(context)?.canPop == true ? AppBar(toolbarHeight: 36) : null,
+      appBar: ModalRoute.of(context)?.canPop == true ? AppBar(toolbarHeight: 44, title: Text(context.l10n.campus)) : null,
       body: RefreshIndicator(
         onRefresh: () async {
           await co.refresh();
@@ -189,7 +249,7 @@ class _CampusScreenState extends State<CampusScreen> {
         child: ValueListenableBuilder<GlobalKey?>(valueListenable: tutorialFocus, builder: (_, focus, __) => ListView(
             physics: focus == campusTrainKey || focus == campusQueueKey
                 ? const NeverScrollableScrollPhysics() : const AlwaysScrollableScrollPhysics(),
-            padding: tabPadding(context, 12, underAppBar: ModalRoute.of(context)?.canPop == true), cacheExtent: 5000, children: [
+            padding: tabPadding(context, 12, underAppBar: ModalRoute.of(context)?.canPop == true), scrollCacheExtent: const ScrollCacheExtent.pixels(5000), children: [
           if (!co.hasCampus)
             _noCampus()
           else ...[
@@ -198,24 +258,24 @@ class _CampusScreenState extends State<CampusScreen> {
             _visitCard(co),
             if (co.supplies.isNotEmpty) ...[
               const SizedBox(height: 18),
-              const SectionLabel('Staff supplies'),
+              Text(context.l10n.staffSupplies),
               _suppliesCard(co),
             ],
             const SizedBox(height: 18),
-            const SectionLabel('Next level'),
+            Text(context.l10n.nextLevel),
             _upgradeCard(co),
             const SizedBox(height: 18),
             Column(key: campusSupervisorsKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const SectionLabel('Supervisors'),
+              Text(context.l10n.supervisors),
               _supervisorsCard(co),
             ]),
             if (_sups?['allEducated'] == true) ...[
               const SizedBox(height: 18),
-              const SectionLabel('Research'),
+              Text(context.l10n.research),
               _darkMatterCard(),
             ],
             const SizedBox(height: 18),
-            const SectionLabel('Location'),
+            Text(context.l10n.location),
             _moveCard(co),
           ],
         ])),
@@ -226,12 +286,11 @@ class _CampusScreenState extends State<CampusScreen> {
   Widget _panel(Widget child, {Color? color}) => Panel(color: color, child: child);
 
   Widget _noCampus() => _panel(Column(children: [
-        Image.asset(campusPicture(1), height: 180, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        Image.asset(campusPicture(1), height: 180, fit: BoxFit.contain, filterQuality: FilterQuality.medium, cacheWidth: kCampusPicturePx),
         const SizedBox(height: 10),
-        const Text('No Campus yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        Text(context.l10n.noCampusYet, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         const SizedBox(height: 6),
-        Text('Your Campus is your company\'s home: 7 hexes that grow from a camp of tents into a corporate '
-            'campus. Open the map and place it like a hex, within 100 m of you.',
+        Text(context.l10n.yourCampusIsYourCompanyS2,
             textAlign: TextAlign.center, style: TextStyle(color: AppColors.t60, fontSize: 13)),
       ]));
 
@@ -249,34 +308,34 @@ class _CampusScreenState extends State<CampusScreen> {
           constraints: const BoxConstraints(maxWidth: 290),
           child: AspectRatio(
             aspectRatio: 75 / 77.94,
-            child: Image.asset(campusPicture(lv), fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+            child: Image.asset(campusPicture(lv), fit: BoxFit.contain, filterQuality: FilterQuality.medium, cacheWidth: kCampusPicturePx),
           ),
         )),
         Positioned(top: 0, right: 0, child: IconButton(
-          tooltip: 'All levels',
+          tooltip: context.l10n.allLevels,
           icon: Icon(Icons.info_outline, color: AppColors.t70),
           onPressed: () => showCampusLevels(context),
         )),
       ]),
       const SizedBox(height: 6),
-      Text(c['stage'] as String? ?? 'Campus', textAlign: TextAlign.center,
+      Text(stageLabel(c['stage'] as String? ?? context.l10n.campus), textAlign: TextAlign.center,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-      Text('Level $lv${lv >= 50 ? ' (highest)' : ''}', textAlign: TextAlign.center,
+      Text('${context.l10n.campusLevelShort('$lv')}${lv >= 50 ? context.l10n.highestLevel : ''}', textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600, fontSize: 13)),
       const SizedBox(height: 12),
       Row(children: [
-        StatTile('$eff %', 'Efficiency', color: eff >= 100 ? Colors.greenAccent : Colors.orangeAccent),
+        StatTile(context.l10n.text('$eff'), context.l10n.efficiency, color: eff >= 100 ? Colors.greenAccent : Colors.orangeAccent),
         // dark matter research: on top of everything made (owner 2026-11-07: it wasn't visible)
         if (co.research > 0) ...[
           const SizedBox(width: 8),
-          StatTile('+${(co.research * 100).round()} %', 'Research', color: Colors.lightBlueAccent),
+          StatTile('+${(co.research * 100).round()} %', context.l10n.research, color: Colors.lightBlueAccent),
         ],
         if (co.suppliesBonus > 0) ...[
           const SizedBox(width: 8),
-          StatTile('+${_pct(co.suppliesBonus)} %', 'Supplies', color: Colors.tealAccent),
+          StatTile('+${_pct(co.suppliesBonus)} %', context.l10n.supplies, color: Colors.tealAccent),
         ],
         const SizedBox(width: 8),
-        StatTile(assigned == null ? '$total' : '$assigned / $total', 'Appointed'),
+        StatTile(assigned == null ? '$total' : '$assigned / $total', context.l10n.appointed),
       ]),
     ]);
   }
@@ -298,10 +357,10 @@ class _CampusScreenState extends State<CampusScreen> {
           Icon(ok ? Icons.check_circle_outline : Icons.warning_amber_rounded, color: color),
           const SizedBox(width: 8),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Weekly visit', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(context.l10n.weeklyVisit, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(
-              !ok ? 'Visit to get back to 100 %'
-                  : dueIn != null && dueIn > 0 ? 'Next visit within ${fmtDuration(dueIn)}' : 'Due now',
+              !ok ? context.l10n.visitToGetBackTo100
+                  : dueIn != null && dueIn > 0 ? tr.nextVisitWithin(fmtDuration(dueIn)) : context.l10n.dueNow,
               style: TextStyle(fontSize: 12, color: ok ? AppColors.t60 : color),
             ),
           ])),
@@ -310,7 +369,7 @@ class _CampusScreenState extends State<CampusScreen> {
             icon: _locating
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.directions_walk, size: 16),
-            label: Text(_locating ? 'Finding you' : wait > 0 ? fmtDuration(wait / 86400) : 'Visit'),
+            label: Text(_locating ? context.l10n.findingYou : wait > 0 ? fmtDuration(wait / 86400) : context.l10n.visit),
           ),
         ]),
         if (dueIn != null) ...[
@@ -322,8 +381,7 @@ class _CampusScreenState extends State<CampusScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        Text('Come within 200 m once a week. Every missed week costs 10 % of everything your company '
-            'makes (never below 30 %).', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+        Text(context.l10n.comeWithin200MOnceA2, style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ]),
     );
   }
@@ -363,14 +421,14 @@ class _CampusScreenState extends State<CampusScreen> {
           const Icon(Icons.volunteer_activism_outlined, color: Colors.tealAccent),
           const SizedBox(width: 8),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('+${_pct(bonus)} % output', style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(anyOpen ? 'Up to +${_pct(max)} % with every need covered' : 'Opens at Campus level ${s['from']}',
+            Text(context.l10n.efficiency2(_pct(bonus)), style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(anyOpen ? context.l10n.upToWithEveryNeedCovered(_pct(max)) : context.l10n.opensAtCampusLevel('${s['from']}'),
                 style: TextStyle(fontSize: 12, color: AppColors.t60)),
           ])),
           OutlinedButton.icon(
             onPressed: anyOpen ? () => _suppliesSheet() : null,
             icon: const Icon(Icons.local_shipping_outlined, size: 16),
-            label: const Text('Supply'),
+            label: Text(context.l10n.supply),
           ),
         ]),
         // nothing open yet (owner 2026-11-10): just the line above, no bars for a new player
@@ -382,25 +440,23 @@ class _CampusScreenState extends State<CampusScreen> {
               Icon(_needIcons[n['key']] ?? Icons.inventory_2_outlined, size: 16,
                   color: n['open'] == true ? AppColors.t70 : AppColors.t38),
               const SizedBox(width: 6),
-              SizedBox(width: 118, child: Text(n['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+              SizedBox(width: 118, child: Text(ServerText.term('needs', n['key'] as String, n['name'] as String), maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: n['open'] == true ? null : AppColors.t38))),
               Expanded(child: _needBar(n)),
               SizedBox(width: 92, child: n['open'] == true
-                  ? Text('+${_pct(n['bonus'] as num)} % · ${((n['daysLeft'] as num).ceil())} d',
-                      textAlign: TextAlign.right, style: TextStyle(fontSize: 11, color: AppColors.t54))
+                  ? _SupplyTimer(days: n['daysLeft'] as num, emptyAt: n['emptyAt'] as String?,
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppColors.t54))
                   // the lock and the text each in their own fixed column, so the rows line up
                   : Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                       Icon(Icons.lock_outline, size: 12, color: AppColors.t38),
                       const SizedBox(width: 4),
-                      SizedBox(width: 60, child: Text('Campus ${n['from']}',
+                      SizedBox(width: 60, child: Text(context.l10n.campus2('${n['from']}'),
                           style: TextStyle(fontSize: 11, color: AppColors.t38))),
                     ])),
             ]),
           ),
         if (anyOpen) const SizedBox(height: 2),
-        if (anyOpen) Text('Staff who are looked after make more of everything: +${_pct(s['each'] as num)} % for each need you '
-            'keep supplied. A full bar lasts ${s['days']} days and the whole boost holds while it is at least half '
-            'full. A new need opens as your Campus grows.', style: TextStyle(fontSize: 11, color: AppColors.t38)),
+        if (anyOpen) Text(context.l10n.staffWhoAreLookedAfterMake(_pct(s['each'] as num), '${s['days']}'), style: TextStyle(fontSize: 11, color: AppColors.t38)),
       ]),
     );
   }
@@ -416,7 +472,6 @@ class _CampusScreenState extends State<CampusScreen> {
         final s = co.supplies;
         final needs = (s['needs'] as List? ?? const []).cast<Map<String, dynamic>>();
         final stock = co.stock;
-        final level = co.campusLevel;
         double have(String item) => ((stock[item] as num?) ?? 0).toDouble();
 
         Future<void> give(Map<String, dynamic> n, Map<String, dynamic> g, int qty) async {
@@ -424,9 +479,9 @@ class _CampusScreenState extends State<CampusScreen> {
           final r = await co.call('/api/v3/supplies/give', {'need': n['key'], 'item': g['item'], 'qty': qty});
           if (!mounted) return;
           if (!r.ok) {
-            _snack(r.message ?? 'Could not supply that. Try again.', error: true);
+            _snack(r.message ?? context.l10n.couldNotSupplyThatTryAgain, error: true);
           } else {
-            _snack('Supplied ${fmtNum((r.data['used'] as num).round())} ${(g['name'] as String).toLowerCase()}');
+            _snack(context.l10n.supplied(fmtNum((r.data['used'] as num).round()), (g['name'] as String).toLowerCase()));
             await co.refresh();
           }
           if (ctx.mounted) setSheet(() => giving = null);
@@ -436,7 +491,6 @@ class _CampusScreenState extends State<CampusScreen> {
           final item = g['item'] as String;
           final full = (g['full'] as num).toDouble();
           final missing = ((1 - (n['fill'] as num).toDouble()) * full).ceil();
-          final canMake = (g['from'] as num) <= level;
           final qty = have(item).floor() < missing ? have(item).floor() : missing;
           return Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -445,19 +499,19 @@ class _CampusScreenState extends State<CampusScreen> {
                   fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.t38))),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(g['name'] as String, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                Text('${fmtNum(have(item).floor())} in storage · ${fmtNum(full.round())} fill the bar'
-                    '${canMake ? '' : ' · made from Campus ${g['from']}'}',
-                    style: TextStyle(fontSize: 11, color: AppColors.t54)),
+                Text(ServerText.term('items', g['item'] as String, g['name'] as String), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                // owner 2026-11-13: only the number needed (storage and the Campus per good are not shown)
+                Text(tr.requiredAmount(fmtNum(full.round())), style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ])),
               const SizedBox(width: 8),
               FilledButton(
                 style: FilledButton.styleFrom(visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 12)),
-                onPressed: giving == null && qty >= 1 ? () => give(n, g, qty) : null,
+                // a need that is not open yet cannot be supplied
+                onPressed: giving == null && qty >= 1 && n['open'] == true ? () => give(n, g, qty) : null,
                 child: giving == '${n['key']}/$item'
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(qty >= 1 ? 'Supply ${fmtNum(qty)}' : missing < 1 ? 'Full' : 'Supply'),
+                    : Text(qty >= 1 ? context.l10n.supplyQty(fmtNum(qty)) : missing < 1 ? context.l10n.full : context.l10n.supply),
               ),
             ]),
           );
@@ -470,14 +524,14 @@ class _CampusScreenState extends State<CampusScreen> {
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Staff supplies', textAlign: TextAlign.center,
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              Text(context.l10n.staffSupplies, textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               const SizedBox(height: 4),
-              Text('+${_pct(co.suppliesBonus)} % output now, up to +${_pct((s['max'] as num?) ?? 0)} %',
+              // owner 2026-11-13: "+x % out of +y % Efficiency", the same wording everywhere
+              Text(context.l10n.outOfEfficiency(_pct(co.suppliesBonus), _pct((s['max'] as num?) ?? 0)),
                   textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.t60)),
               const SizedBox(height: 6),
-              Text('Goods come from Central Storage. Any of a need\'s goods fill its bar, by their value; what does '
-                  'not fit stays in storage.', textAlign: TextAlign.center,
+              Text(context.l10n.goodsComeFromCentralStorageAny2, textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, color: AppColors.t38)),
               for (final n in needs)
                 Container(
@@ -490,26 +544,31 @@ class _CampusScreenState extends State<CampusScreen> {
                       Icon(_needIcons[n['key']] ?? Icons.inventory_2_outlined, size: 18,
                           color: n['open'] == true ? Colors.tealAccent : AppColors.t38),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(n['name'] as String, style: TextStyle(fontWeight: FontWeight.bold,
+                      Expanded(child: Text(ServerText.term('needs', n['key'] as String, n['name'] as String), style: TextStyle(fontWeight: FontWeight.bold,
                           color: n['open'] == true ? null : AppColors.t38))),
-                      if (n['open'] == true)
-                        Text('+${_pct(n['bonus'] as num)} % · ${((n['fill'] as num) * 100).round()} % full · '
-                            '${(n['daysLeft'] as num).ceil()} d', style: TextStyle(fontSize: 11, color: AppColors.t54))
-                      else ...[
-                        Icon(Icons.lock_outline, size: 13, color: AppColors.t38),
-                        const SizedBox(width: 4),
-                        Text('Opens at Campus level ${n['from']}', style: TextStyle(fontSize: 11, color: AppColors.t38)),
-                      ],
+                      // owner 2026-11-13: one fixed-width column on the right, so the locks line up on every row
+                      SizedBox(width: 170, child: Align(alignment: Alignment.centerRight, child: n['open'] == true
+                          // owner 2026-11-13: an open need shows only its timer above the bar, no per-need bonus
+                          ? const SizedBox.shrink()
+                          : Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.lock_outline, size: 13, color: AppColors.t38),
+                              const SizedBox(width: 4),
+                              // a fixed-width text, so the locks sit in the same place on every row
+                              SizedBox(width: 140, child: Text(context.l10n.opensAtCampusLevel('${n['from']}'),
+                                  style: TextStyle(fontSize: 11, color: AppColors.t38))),
+                            ]))),
                     ]),
                     if (n['open'] == true) ...[
                       const SizedBox(height: 8),
+                      // the time the bar lasts, above the bar (days:hours:minutes)
+                      Center(child: _SupplyTimer(days: n['daysLeft'] as num, emptyAt: n['emptyAt'] as String?, style: TextStyle(fontSize: 11, color: AppColors.t54))),
+                      const SizedBox(height: 4),
                       _needBar(n, height: 7),
                       for (final g in (n['goods'] as List).cast<Map<String, dynamic>>()) goodsRow(n, g),
                     ] else
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Text('+${_pct((s['each'] as num?) ?? 0)} % more with '
-                            '${(n['goods'] as List).map((g) => ((g as Map)['name'] as String).toLowerCase()).join(', ')}',
+                        child: Text(context.l10n.moreWith(_pct((s['each'] as num?) ?? 0), (n['goods'] as List).map((g) => ((g as Map)['name'] as String).toLowerCase()).join(', ')),
                             style: TextStyle(fontSize: 11, color: AppColors.t38)),
                       ),
                   ]),
@@ -532,15 +591,14 @@ class _CampusScreenState extends State<CampusScreen> {
       Icon(Icons.local_shipping_outlined, color: moving != null ? Colors.orangeAccent : AppColors.accent),
       const SizedBox(width: 10),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Move your Campus', style: TextStyle(fontWeight: FontWeight.bold)),
+        Text(context.l10n.moveYourCampus, style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 2),
         Text(
           moving != null
-              ? 'Moved in ${fmtDuration(parseUtc(moving['finish'] as String).difference(now).inSeconds / 86400)}. '
-                  'Your plants pause until then.'
+              ? context.l10n.movedInYourPlantsPauseUntil(fmtDuration(parseUtc(moving['finish'] as String).difference(now).inSeconds / 86400))
               : next != null
-                  ? 'You can move again on ${next.substring(0, 10)}.'
-                  : 'Once a month, like placing a hex: within 100 m of you. Takes 24 hours.',
+                  ? context.l10n.youCanMoveAgainOn(next.substring(0, 10))
+                  : context.l10n.onceAMonthLikePlacingA,
           style: TextStyle(fontSize: 12, color: moving != null ? Colors.orangeAccent : AppColors.t54),
         ),
       ])),
@@ -548,10 +606,10 @@ class _CampusScreenState extends State<CampusScreen> {
       if (moving != null)
         OutlinedButton(
           onPressed: _busy ? null : () => _act('/api/v3/campus/move/cancel', const {}, 'Campus move cancelled'),
-          child: const Text('Cancel move'),
+          child: Text(context.l10n.cancelMove),
         )
       else if (next == null)
-        OutlinedButton(onPressed: _busy ? null : () => campusMoveAsked.value = true, child: const Text('Choose place')),
+        OutlinedButton(onPressed: _busy ? null : () => campusMoveAsked.value = true, child: Text(context.l10n.choosePlace)),
     ]));
   }
 
@@ -560,11 +618,11 @@ class _CampusScreenState extends State<CampusScreen> {
     final lv = co.campusLevel;
     final next = co.campus!['next'] as Map<String, dynamic>?;
     if (next == null) {
-      return _panel(const Row(children: [
-        Icon(Icons.star, color: Colors.amber, size: 20),
-        SizedBox(width: 8),
-        Expanded(child: Text('Your Campus is at the highest level',
-            style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold))),
+      return _panel(Row(children: [
+        const Icon(Icons.star, color: Colors.amber, size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(context.l10n.yourCampusHighest,
+            style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold))),
       ]));
     }
     final credits = (next['credits'] as num).toDouble();
@@ -576,8 +634,6 @@ class _CampusScreenState extends State<CampusScreen> {
     final ready = co.credits >= credits && storageLv >= needStorage &&
         mats.entries.every((e) => have(e.key) + 1e-9 >= (e.value as num));
     final unlocks = _unlocks(co, lv + 1);
-    final stages = ((co.catalog['campusStages'] as List?) ?? const []).cast<Map<String, dynamic>>();
-    final nextStage = stages.where((s) => (s['from'] as num).toInt() > lv).firstOrNull;
 
     Widget ring(Widget icon, String name, double got, double want, String text) {
       final done = got + 1e-9 >= want;
@@ -602,28 +658,27 @@ class _CampusScreenState extends State<CampusScreen> {
     }
 
     final tiles = <Widget>[
-      ring(Icon(Icons.toll, size: 28, color: AppColors.t70), 'Credits', co.credits.toDouble(), credits,
-          '${_whole(co.credits)} / ${_whole(credits, up: true)}'),
+      ring(Icon(Icons.toll, size: 28, color: AppColors.t70), context.l10n.credits, co.credits.toDouble(), credits,
+          'ꞓ${_whole(co.credits)} / ꞓ${_whole(credits, up: true)}'),
       for (final e in mats.entries)
         ring(GamePicture(itemPicture(e.key), width: 40, height: 40, fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.t38)),
             co.itemName(e.key), have(e.key), (e.value as num).toDouble(),
             '${_whole(have(e.key))} / ${_whole(e.value as num, up: true)}'),
-      ring(Icon(Icons.warehouse_outlined, size: 26, color: AppColors.t70), 'Storage', storageLv.toDouble(),
-          needStorage.toDouble(), 'Level $storageLv / $needStorage'),
+      ring(Icon(Icons.warehouse_outlined, size: 26, color: AppColors.t70), context.l10n.storage, storageLv.toDouble(),
+          needStorage.toDouble(), context.l10n.levelOfTotal('$storageLv', '$needStorage')),
     ];
 
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Level ${lv + 1}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-      if (nextStage != null)
-        Text('${nextStage['name']} at level ${nextStage['from']}', style: TextStyle(color: AppColors.t54, fontSize: 12)),
+      Text(context.l10n.level('${lv + 1}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+      // owner 2026-11-16: no "<stage> at level N" line here: what comes later stays a surprise
       if (unlocks.isNotEmpty) ...[
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Unlocks', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.accent)),
+            Text(context.l10n.unlocks, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.accent)),
             const SizedBox(height: 4),
             for (final (what, list) in unlocks)
               Padding(
@@ -645,7 +700,7 @@ class _CampusScreenState extends State<CampusScreen> {
       }),
       const SizedBox(height: 14),
       SlideToConfirm(
-        label: ready ? 'Slide to upgrade' : 'Not enough yet',
+        label: ready ? context.l10n.slideToUpgrade : context.l10n.notEnoughYet,
         sublabel: fmtCredits(credits),
         icon: Icons.upgrade,
         enabled: ready && !_busy,
@@ -661,12 +716,12 @@ class _CampusScreenState extends State<CampusScreen> {
     if (level <= 1) return const [];
     final plants = (co.catalog['plants'] as Map?)?.cast<String, dynamic>() ?? const {};
     final raw = (co.catalog['raw'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final made = [for (final e in plants.entries) if ((e.value['unlock'] as num?)?.toInt() == level) e.value['name'] as String];
+    final made = [for (final e in plants.entries) if ((e.value['unlock'] as num?)?.toInt() == level) ServerText.term('plants', e.key, e.value['name'] as String)];
     final res = [for (final e in raw.entries) if ((e.value['unlock'] as num?)?.toInt() == level) co.itemName(e.key)];
     return [
-      if (made.isNotEmpty) ('Production', made.join(', ')),
-      if (res.isNotEmpty) ('Resources', res.join(', ')),
-      if (const [10, 20, 30, 40, 50].contains(level)) ('Education', 'one more place in class'),
+      if (made.isNotEmpty) (tr.productionLabel, made.join(', ')),
+      if (res.isNotEmpty) (tr.resourcesLabel, res.join(', ')),
+      if (const [10, 20, 30, 40, 50].contains(level)) (tr.educationLabel, tr.onePlaceInClass),
     ];
   }
 
@@ -706,7 +761,7 @@ class _CampusScreenState extends State<CampusScreen> {
           Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: _stepColor(k), shape: BoxShape.circle)),
             const SizedBox(width: 5),
-            Text('${count(k)} ${steps[k]['name']}', style: TextStyle(fontSize: 12, color: AppColors.t70)),
+            Text('${count(k)} ${stepName(steps[k])}', style: TextStyle(fontSize: 12, color: AppColors.t70)),
           ]),
     ]);
 
@@ -724,7 +779,7 @@ class _CampusScreenState extends State<CampusScreen> {
           Row(children: [
             Icon(Icons.school, size: 18, color: _stepColor(to)),
             const SizedBox(width: 8),
-            Expanded(child: Text('Training for ${steps[to]['name']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(context.l10n.trainingFor(stepName(steps[to])), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
             Text(_left(left), style: TextStyle(fontSize: 12, color: AppColors.t70)),
           ]),
           const SizedBox(height: 6),
@@ -737,7 +792,7 @@ class _CampusScreenState extends State<CampusScreen> {
           ),
           if (queue.length > 1) ...[
             const SizedBox(height: 4),
-            Text('${queue.length - 1} more waiting', style: TextStyle(fontSize: 11, color: AppColors.t54)),
+            Text(context.l10n.moreWaiting('${queue.length - 1}'), style: TextStyle(fontSize: 11, color: AppColors.t54)),
           ],
         ]),
       );
@@ -747,25 +802,25 @@ class _CampusScreenState extends State<CampusScreen> {
     final shown = [for (var k = 1; k < steps.length; k++) if ([for (var j = 0; j < k; j++) count(j)].fold(0, (a, b) => a + b) > 0) k];
     Widget action;
     if (shown.isEmpty) {
-      action = Text('Everyone has the highest education.', textAlign: TextAlign.center,
+      action = Text(context.l10n.everyoneHasTheHighestEducation, textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: AppColors.t54));
     } else {
       final st = pick == null ? null : steps[pick];
       final needBooks = st == null ? 0.0 : (st['books'] as num).toDouble();
       final cost = st == null ? 0.0 : (st['credits'] as num).toDouble();
-      final why = st == null ? 'Everyone who can be trained is already in the queue'
-          : queue.length >= slots ? 'The queue is full: wait for a place'
-          : books < needBooks ? 'Needs ${fmtNum(needBooks)} books, you have ${fmtNum(books)}'
-          : co.credits < cost ? 'Needs ${fmtCredits(cost)}'
+      final why = st == null ? context.l10n.everyoneQueued
+          : queue.length >= slots ? context.l10n.theQueueIsFullWaitFor
+          : books < needBooks ? context.l10n.needsBooksYouHave(fmtNum(needBooks), fmtNum(books))
+          : co.credits < cost ? context.l10n.needsCredits(fmtCredits(cost))
           : null;
       action = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           for (final k in shown) ...[
             if (k != shown.first) const SizedBox(width: 6),
-            Expanded(child: _stepButton(steps[k]['name'] as String, _stepColor(k),
+            Expanded(child: _stepButton(stepName(steps[k]), _stepColor(k),
                 selected: k == pick, locked: ready(k) <= 0,
                 onTap: () => ready(k) <= 0
-                    ? AppNotify.show(context, 'You have no eligible supervisors for this training', isError: true)
+                    ? AppNotify.show(context, context.l10n.youHaveNoEligibleSupervisorsFor, isError: true)
                     : setState(() => _pick = k))),
           ],
         ]),
@@ -773,10 +828,10 @@ class _CampusScreenState extends State<CampusScreen> {
         FilledButton.icon(
           onPressed: why == null && !_busy ? () => _educate(pick!) : null,
           icon: const Icon(Icons.school_outlined, size: 18),
-          label: Text(st == null ? 'Train' : 'Train one for ${st['name']}'),
+          label: Text(st == null ? context.l10n.train : tr.trainOneFor(stepName(st))),
         ),
         const SizedBox(height: 6),
-        Text(why ?? '${_hours(st!['hours'] as num)} · ${fmtNum(needBooks)} books · ${fmtCredits(cost)} · +${((st['boost'] as num) * 100).round()} % on a hex',
+        Text(why ?? context.l10n.booksOnAHex(_hours(st!['hours'] as num), fmtNum(needBooks), fmtCredits(cost), '${((st['boost'] as num) * 100).round()}'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: why == null ? AppColors.t60 : Colors.orangeAccent)),
       ]);
@@ -786,7 +841,7 @@ class _CampusScreenState extends State<CampusScreen> {
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Text('$total', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1)),
         const SizedBox(width: 8),
-        Expanded(child: Text('supervisors / $onHexes appointed', style: TextStyle(fontSize: 13, color: AppColors.t60))),
+        Expanded(child: Text(context.l10n.supervisorsAppointed('$onHexes'), style: TextStyle(fontSize: 13, color: AppColors.t60))),
         // everyone at the top: nothing left to queue or explain
         if (shown.isNotEmpty || queue.isNotEmpty) ...[
         IconButton(
@@ -796,13 +851,13 @@ class _CampusScreenState extends State<CampusScreen> {
             label: Text('${queue.length}'),
             child: Icon(Icons.format_list_numbered, size: 20, color: AppColors.accent),
           ),
-          tooltip: 'Education queue',
+          tooltip: context.l10n.educationQueue,
           visualDensity: VisualDensity.compact,
           onPressed: () => _queueSheet(steps),
         ),
         IconButton(
           icon: Icon(Icons.info_outline, size: 20, color: AppColors.accent),
-          tooltip: 'How supervisors work',
+          tooltip: context.l10n.howSupervisorsWork,
           visualDensity: VisualDensity.compact,
           onPressed: () => _supervisorInfo(steps),
         ),
@@ -887,20 +942,20 @@ class _CampusScreenState extends State<CampusScreen> {
               Icon(training ? Icons.school : Icons.hourglass_top, size: 18, color: _stepColor(to)),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${steps[to]['name']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                Text(training ? (left.inSeconds > 0 ? 'In training · ${_left(left)}' : 'In training')
-                        : (left.inSeconds > 0 ? 'Waiting · ready in ${_left(left)}' : 'Waiting'),
+                Text(stepName(steps[to]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                Text(training ? (left.inSeconds > 0 ? context.l10n.inTraining2(_left(left)) : context.l10n.inTraining)
+                        : (left.inSeconds > 0 ? context.l10n.waitingReadyIn(_left(left)) : context.l10n.waiting),
                     style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ])),
               if (!training) ...[
                 IconButton(
-                  tooltip: 'Cancel, full refund',
+                  tooltip: context.l10n.cancelFullRefund,
                   icon: const Icon(Icons.close, size: 20, color: Colors.redAccent),
                   onPressed: () async {
+                    final l = context.l10n;
                     final r = await _co.call('/api/v3/education/cancel', {'sup': q['sup']});
                     if (!ctx.mounted) return;
-                    AppNotify.show(ctx, r.ok ? 'Cancelled: ${fmtNum(r.data['books'] as num)} books and '
-                        '${fmtCredits(r.data['credits'] as num)} back' : (r.message ?? 'Could not cancel. Try again.'),
+                    AppNotify.show(ctx, r.ok ? l.cancelledBooksAndBack(fmtNum(r.data['books'] as num), fmtCredits(r.data['credits'] as num)) : (r.message ?? l.couldNotCancel),
                         isError: !r.ok);
                     await _co.refresh();
                     await reload();
@@ -933,16 +988,15 @@ class _CampusScreenState extends State<CampusScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Education queue', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              Text(context.l10n.educationQueue, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               const SizedBox(height: 4),
-              Text('One trains in the training slot, the others wait in the queue; more queue places come with the Campus level. Drag to change the order; cancelling a waiting one '
-                  'gives back everything. The one in training can\'t be cancelled.',
+              Text(context.l10n.oneTrainsInTheTrainingSlot2,
                   textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const SizedBox(height: 14),
-              label('Training slot:'),
-              if (queue.isNotEmpty) row(queue.first, training: true) else place('Free: start a training on the Campus page', Icons.add_circle_outline),
+              label(context.l10n.trainingSlot),
+              if (queue.isNotEmpty) row(queue.first, training: true) else place(context.l10n.freeStartATrainingOnThe, Icons.add_circle_outline),
               const SizedBox(height: 6),
-              label('Queue:'),
+              label(context.l10n.queue),
               if (waiting.isNotEmpty)
                 ReorderableListView(
                   shrinkWrap: true,
@@ -962,10 +1016,10 @@ class _CampusScreenState extends State<CampusScreen> {
                     ),
                     child: child,
                   ),
-                  onReorder: (from, to) async {
+                  onReorderItem: (from, to) async {
                     final ids = [for (final q in waiting) q['sup']];
                     final moved = ids.removeAt(from);
-                    ids.insert(to > from ? to - 1 : to, moved);
+                    ids.insert(to, moved);
                     // show the new order and its times at once, the server's answer follows
                     final list = (_sups?['queue'] as List? ?? const []).cast<Map<String, dynamic>>();
                     if (list.length > 1) {
@@ -977,8 +1031,9 @@ class _CampusScreenState extends State<CampusScreen> {
                       }
                       setSheet(() => _sups!['queue'] = [list.first, ...rest]);
                     }
+                    final l = context.l10n;
                     final r = await _co.call('/api/v3/education/order', {'sups': ids.join(',')});
-                    if (!r.ok && ctx.mounted) AppNotify.show(ctx, r.message ?? 'Could not move it. Try again.', isError: true);
+                    if (!r.ok && ctx.mounted) AppNotify.show(ctx, r.message ?? l.couldNotMoveItTryAgain, isError: true);
                     await reload();
                   },
                   children: [
@@ -986,10 +1041,10 @@ class _CampusScreenState extends State<CampusScreen> {
                       row(waiting[i], training: false, key: ValueKey(waiting[i]['sup']), index: i),
                   ],
                 ),
-              for (var i = waiting.length; i < slots - 1; i++) place('Free place', Icons.add_circle_outline),
-              for (final l in locked) place('Unlocks at Campus level $l', Icons.lock_outline),
+              for (var i = waiting.length; i < slots - 1; i++) place(context.l10n.freePlace, Icons.add_circle_outline),
+              for (final l in locked) place(tr.unlocksAtCampusLevel('$l'), Icons.lock_outline),
               const SizedBox(height: 4),
-              Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Close'))),
+              Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.close))),
             ]),
           ),
         ));
@@ -1011,24 +1066,22 @@ class _CampusScreenState extends State<CampusScreen> {
       builder: (ctx) => SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Supervisors', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          Text(context.l10n.supervisors, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           const SizedBox(height: 8),
-          Text('A supervisor on a hex makes it produce more, and education makes them better. Every Campus level '
-              'brings 10 more. Education needs books and credits, and each step starts from the one before.',
+          Text(context.l10n.aSupervisorOnAHexMakes2,
               style: TextStyle(fontSize: 13, color: AppColors.t60)),
           const SizedBox(height: 12),
           for (var k = 0; k < steps.length; k++)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(children: [
-                Expanded(child: Text('${steps[k]['name']}  +${((steps[k]['boost'] as num) * 100).round()} %',
+                Expanded(child: Text('${stepName(steps[k])}  +${((steps[k]['boost'] as num) * 100).round()} %',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-                if (k > 0) Text('${_hours(steps[k]['hours'] as num)} · ${fmtNum(steps[k]['books'] as num)} books · '
-                    '${fmtCredits((steps[k]['credits'] as num).toDouble())}',
+                if (k > 0) Text(context.l10n.books(_hours(steps[k]['hours'] as num), fmtNum(steps[k]['books'] as num), fmtCredits((steps[k]['credits'] as num).toDouble())),
                     style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ]),
             ),
-          Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Close'))),
+          Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.close))),
         ]),
       )),
     );
@@ -1046,14 +1099,14 @@ class _CampusScreenState extends State<CampusScreen> {
       Row(children: [
         Icon(Icons.blur_on, size: 28, color: AppColors.accent),
         const SizedBox(width: 8),
-        const Expanded(child: Text('Dark matter', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-        Text('Level $level', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.bold, fontSize: 13)),
+        Expanded(child: Text(context.l10n.darkMatter, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+        Text(context.l10n.level('$level'), style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.bold, fontSize: 13)),
       ]),
       const SizedBox(height: 6),
-      Text('Put Tantalum-180m into research: every level adds 1 % to everything your company makes, for good.',
+      Text(context.l10n.putTantalum180mIntoResearchEvery,
           style: TextStyle(fontSize: 12, color: AppColors.t60)),
       const SizedBox(height: 10),
-      Text('Now +${(bonus * 100).round()} % · you have ${fmtMass(held)} of ${fmtMass(next)}',
+      Text(context.l10n.nowYouHaveOf('${(bonus * 100).round()}', fmtMass(held), fmtMass(next)),
           style: TextStyle(fontSize: 12, color: AppColors.t70)),
       const SizedBox(height: 4),
       ClipRRect(
@@ -1067,7 +1120,7 @@ class _CampusScreenState extends State<CampusScreen> {
       ),
       const SizedBox(height: 12),
       SlideToConfirm(
-        label: held >= next ? 'Slide to invest' : 'Not enough yet',
+        label: held >= next ? context.l10n.slideToInvest : context.l10n.notEnoughYet,
         sublabel: fmtMass(next),
         icon: Icons.science_outlined,
         enabled: held >= next && !_busy,
@@ -1080,17 +1133,12 @@ class _CampusScreenState extends State<CampusScreen> {
 
   /// No decimals in the upgrade rings (owner 2026-11-07): 11K / 30K. What you have rounds down and what is
   /// needed rounds up, so it never reads as enough while it isn't.
-  static String _whole(num v, {bool up = false}) {
-    const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
-    var x = v.toDouble(), i = 0;
-    while (x.abs() >= 1000 && i < units.length - 1) {
-      x /= 1000;
-      i++;
-    }
-    return '${up ? x.ceil() : x.floor()}${units[i]}';
-  }
+  /// owner 2026-11-16: the rings showed whole thousands only (10,100 needed read "11K"). Now the game's short
+  /// form with up to 2 decimals. What it takes ([up]) reads exactly like the price everywhere else (2.67M on the
+  /// button and in the ring); what you have is rounded down, so it never reads as more than you have.
+  static String _whole(num v, {bool up = false}) => fmtNum(v, dir: up ? 0 : -1);
 
-  static String _hours(num h) => h < 1 ? '${(h * 60).round()} min' : '${h % 1 == 0 ? h.toInt() : h} h';
+  static String _hours(num h) => h < 1 ? tr.durMin('${(h * 60).round()}') : tr.durHours('${h % 1 == 0 ? h.toInt() : h}');
 }
 
 /// Every Campus level: stage, supervisors, queue slots, survey radius, unlocks and what it costs.
@@ -1121,7 +1169,7 @@ Future<void> showCampusLevels(BuildContext context) async {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Expanded(child: Text('Campus levels', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+              Expanded(child: Text(context.l10n.campusLevels, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
               IconButton(
                 onPressed: page > 0 ? () => set(() => page--) : null,
                 icon: const Icon(Icons.chevron_left),
@@ -1151,7 +1199,7 @@ Future<void> showCampusLevels(BuildContext context) async {
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.lock_outline, size: 48, color: AppColors.t38),
                         const SizedBox(height: 10),
-                        Text('Reach Campus level ${page * per} to see what comes next',
+                        Text(context.l10n.reachCampusLevelToSeeWhat('${page * per}'),
                             textAlign: TextAlign.center, style: TextStyle(color: AppColors.t70)),
                       ]),
                     )),
@@ -1196,24 +1244,24 @@ Widget _levelCard(Company co, ColorScheme cs, Map<String, dynamic> l, int cur) {
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: Image.asset(campusPicture(lvl), width: 52, height: 54, fit: BoxFit.contain, cacheWidth: 104, gaplessPlayback: true),
+        child: Image.asset(campusPicture(lvl), width: 52, height: 54, fit: BoxFit.contain, cacheWidth: kCampusPicturePx, gaplessPlayback: true),
       ),
       const SizedBox(width: 10),
       Expanded(child: SingleChildScrollView(physics: const ClampingScrollPhysics(),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text('Level $lvl', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          Text(tr.level('$lvl'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(width: 6),
-          Expanded(child: Text(l['stage'] as String? ?? '', overflow: TextOverflow.ellipsis,
+          Expanded(child: Text(stageLabel(l['stage'] as String? ?? ''), overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: AppColors.t54))),
-          if (here) Text('You', style: TextStyle(fontSize: 11, color: cs.primary, fontWeight: FontWeight.bold))
+          if (here) Text(tr.you, style: TextStyle(fontSize: 11, color: cs.primary, fontWeight: FontWeight.bold))
           else if (done) Icon(Icons.check, size: 16, color: Colors.greenAccent.withValues(alpha: 0.8)),
         ]),
         const SizedBox(height: 4),
         Wrap(spacing: 4, runSpacing: 4, children: [
-          chip(Icons.groups_outlined, '${l['supervisors']} supervisors'),
-          chip(Icons.school_outlined, '$slots education slot${slots == 1 ? '' : 's'}'),
-          chip(Icons.satellite_alt, 'Surveys ${_dist(l['surveyRadius'] as num)}'),
+          chip(Icons.groups_outlined, tr.campusSupervisorsCount('${l['supervisors']}')),
+          chip(Icons.school_outlined, tr.educationSlots(slots)),
+          chip(Icons.satellite_alt, tr.surveysDist(_dist(l['surveyRadius'] as num))),
         ]),
         for (final (what, list) in unlocks)
           Padding(
@@ -1226,9 +1274,7 @@ Widget _levelCard(Company co, ColorScheme cs, Map<String, dynamic> l, int cur) {
           ),
         if (cost != null) ...[
           const SizedBox(height: 6),
-          Text('To reach it: ${fmtNum(cost['credits'] as num)}'
-              '${(cost['materials'] as Map).entries.map((e) => ', ${fmtNum(e.value as num)} ${co.itemName(e.key as String).toLowerCase()}').join()}'
-              ', Central Storage level ${cost['storage']}',
+          Text(tr.toReachItCentralStorageLevel(fmtNum(cost['credits'] as num), (cost['materials'] as Map).entries.map((e) => ', ${fmtNum(e.value as num)} ${co.itemName(e.key as String).toLowerCase()}').join(), '${cost['storage']}'),
               style: TextStyle(fontSize: 11, color: AppColors.t54)),
         ],
       ]))),

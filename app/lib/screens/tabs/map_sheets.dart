@@ -7,7 +7,7 @@ extension _MapSheets on _MapTabState {
 
   Future<void> _showBuildDialog(Map<String, dynamic> r) async {
     final pos = _here;
-    if (pos == null) { _snack('Waiting for your location…', error: true); return; }
+    if (pos == null) { _snack(tr.waitingForLocation, error: true); return; }
     final target = _snapBuildPos(_mapCenter ?? pos);
     final distToTarget = _distM(pos, target);
     final res = await _co.call('/api/v3/hex/info', {'lat': target.latitude, 'lng': target.longitude});
@@ -16,7 +16,7 @@ extension _MapSheets on _MapTabState {
     final here = ((res.data['options'] as Map)[op] as Map?)?[item] as Map?;
     final name = _co.itemName(item);
     if (here == null) {
-      _snack('No ${name.toLowerCase()} at this spot.', error: true);
+      _snack(context.l10n.noAtThisSpot(name.toLowerCase()), error: true);
       return;
     }
     final quality = (here['quality'] as num).toInt();
@@ -24,7 +24,7 @@ extension _MapSheets on _MapTabState {
     final unlocked = here['unlocked'] == true;
     final qColor = quality > 70 ? Colors.greenAccent : quality > 40 ? Colors.amber : Colors.orange;
     final inLocalRange = distToTarget <= 100;
-    final unit = item == 'electricity' ? ' kWh' : '';
+    final unit = item == 'electricity' ? ' ${tr.unitKwh}' : '';
     // the hex to build (owner 2026-10-31: the old text dialog looked like the original game): its
     // picture, quality bar, output and costs, and slide to build like the survey
     Widget tile(String label, String value, {Color? color}) => Expanded(
@@ -61,9 +61,9 @@ extension _MapSheets on _MapTabState {
             ]),
             const SizedBox(height: 14),
             Row(children: [
-              Text('Quality', style: TextStyle(fontSize: 12, color: AppColors.t54)),
+              Text(context.l10n.quality, style: TextStyle(fontSize: 12, color: AppColors.t54)),
               const Spacer(),
-              Text('$quality %', style: TextStyle(color: qColor, fontWeight: FontWeight.bold)),
+              Text(context.l10n.text('$quality'), style: TextStyle(color: qColor, fontWeight: FontWeight.bold)),
             ]),
             const SizedBox(height: 4),
             ClipRRect(
@@ -73,12 +73,12 @@ extension _MapSheets on _MapTabState {
             ),
             const SizedBox(height: 10),
             Row(children: [
-              tile('Makes / hour', '${fmtNum(here['perHour'] as num? ?? 0)}$unit'),
-              tile('Worth / hour', '${fmtNum(here['valuePerHour'] as num? ?? 0)}', color: Colors.greenAccent),
+              tile(context.l10n.makesHour, '${fmtNum(here['perHour'] as num? ?? 0)}$unit'),
+              tile(context.l10n.valueH, 'ꞓ${fmtNum(here['valuePerHour'] as num? ?? 0)}', color: Colors.greenAccent),
             ]),
             Row(children: [
-              tile('Build', '${fmtNum(cost)}', color: Colors.amber),
-              tile('Lease 90 days, renew', '${fmtNum(here['lease'] as num)}'),
+              tile(context.l10n.build, 'ꞓ${fmtNum(cost)}', color: Colors.amber),
+              tile(tr.leaseNinetyRenew, 'ꞓ${fmtNum(here['lease'] as num)}'),
             ]),
             if (tutorialFocus.value == _buildBtnKey) ...[
               const SizedBox(height: 10),
@@ -86,36 +86,36 @@ extension _MapSheets on _MapTabState {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.accent.withValues(alpha: 0.5))),
-                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Is it worth it?', style: TextStyle(fontWeight: FontWeight.bold)),
-                  SizedBox(height: 4),
-                  Text('$_worthText Then slide to build.', style: TextStyle(fontSize: 13, height: 1.3)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(context.l10n.isItWorthIt, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(context.l10n.thenSlideToBuild(_worthText), style: const TextStyle(fontSize: 13, height: 1.3)),
                 ]),
               ),
             ],
             if (quality < 30)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Quality is low. Check the survey: hotter colours are better.',
-                    textAlign: TextAlign.center, style: TextStyle(color: Colors.orange, fontSize: 12)),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(context.l10n.qualityIsLow,
+                    textAlign: TextAlign.center, style: const TextStyle(color: Colors.orange, fontSize: 12)),
               ),
             if (!inLocalRange)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('The hex is ${distToTarget.round()} m away: build within 100 m.', textAlign: TextAlign.center,
+                child: Text(context.l10n.theHexIsMAwayBuild('${distToTarget.round()}'), textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
               ),
             if (!unlocked)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('Unlocked at Campus level ${here['unlockLevel']}', textAlign: TextAlign.center,
+                child: Text(context.l10n.unlockedAtCampusLevel('${here['unlockLevel']}'), textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
               ),
             const SizedBox(height: 14),
             // half as wide, in the middle (owner 2026-11-01): a long swipe for every hex wears players out
             Center(child: FractionallySizedBox(widthFactor: 0.5, child: SlideToConfirm(
-              label: 'Build here',
-              sublabel: '${fmtNum(cost)}',
+              label: context.l10n.buildHere,
+              sublabel: 'ꞓ${fmtNum(cost)}',
               icon: Icons.construction,
               height: 60,
               radius: 14,
@@ -124,14 +124,14 @@ extension _MapSheets on _MapTabState {
                 popIfCurrent(ctx);
                 final freshPos = _here;
                 if (freshPos == null || !_inBuildRange(target)) {
-                  _snack('Building failed: the hex is out of range.', error: true);
+                  _snack(context.l10n.buildingFailedTheHexIsOut, error: true);
                   return;
                 }
                 _buildMine({'item': item, 'op': op}, buildAt: target, curPos: freshPos);
               },
             ))),
             const SizedBox(height: 4),
-            if (!forced) Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Cancel'))),
+            if (!forced) Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.cancel))),
           ]),
         ),
       )),
@@ -139,6 +139,20 @@ extension _MapSheets on _MapTabState {
   }
 
   /// The hexes sharing the spot under the tap; with more than one, a picker. True when it handled the tap.
+  /// Another company's hex: says whose it is (owner 2026-11-15, like a Campus). The server answers one hex at a time.
+  Future<void> _showHexOwner(Map<String, dynamic> m, {String? known}) async {
+    final item = _co.itemName(m['item'] as String? ?? '');
+    final op = _co.opName(m['op'] as String? ?? '');
+    String? owner = known;
+    final id = m['id'];
+    if (owner == null && id != null) {
+      final r = await _co.call('/api/v3/hex/owner', {'id': id});
+      if (r.ok) owner = r.get<String>('name');
+    }
+    if (!mounted) return;
+    _snack(owner == null ? context.l10n.itemOfAnotherCompany(item) : '$item · ${context.l10n.opOwnerLine(op, owner)}');
+  }
+
   Future<bool> _pickFromStack(LatLng tapped) async {
     Map<String, dynamic>? nearest;
     double bestD = 15;
@@ -153,6 +167,14 @@ extension _MapSheets on _MapTabState {
         _distM(LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
             LatLng((nearest!['lat'] as num).toDouble(), (nearest['lng'] as num).toDouble())) < 1).toList();
     if (stack.length < 2) return false;
+    // owner 2026-11-16: each card says the company's name, not "another company" (asked for the few hexes here)
+    final names = <Object?, String>{};
+    await Future.wait(stack.where((m) => m['isMine'] != true && m['id'] != null).take(12).map((m) async {
+      final r = await _co.call('/api/v3/hex/owner', {'id': m['id']});
+      final n = r.ok ? r.get<String>('name') : null;
+      if (n != null && n.isNotEmpty) names[m['id']] = n;
+    }));
+    if (!mounted) return true;
     // the hexes on one spot as cards with their hex pictures, like the build sheet (owner 2026-10-31)
     final picked = await showAppSheet<Map<String, dynamic>>(
       context: context,
@@ -160,10 +182,10 @@ extension _MapSheets on _MapTabState {
       builder: (ctx) => SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Hexes on this spot', textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          Text(context.l10n.hexesOnThisSpot, textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           const SizedBox(height: 4),
-          Text('Companies that build within 30 s of each other share a hex.', textAlign: TextAlign.center,
+          Text(context.l10n.companiesThatBuildWithin30S, textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppColors.t54)),
           const SizedBox(height: 12),
           ...stack.map((m) {
@@ -184,7 +206,7 @@ extension _MapSheets on _MapTabState {
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(_co.itemName(m['item'] as String? ?? ''),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                        Text('${_co.opName(m['op'] as String? ?? '')} · ${own ? 'yours' : 'another company'}',
+                        Text(context.l10n.opOwnerLine(_co.opName(m['op'] as String? ?? ''), own ? context.l10n.yours : (names[m['id']] ?? context.l10n.anotherCompany)),
                             style: TextStyle(fontSize: 12, color: own ? AppColors.accent : AppColors.t54)),
                       ])),
                       if (own) Icon(Icons.chevron_right, color: AppColors.t54),
@@ -194,7 +216,7 @@ extension _MapSheets on _MapTabState {
               ),
             );
           }),
-          Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: const Text('Close'))),
+          Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.close))),
         ]),
       )),
     );
@@ -202,7 +224,7 @@ extension _MapSheets on _MapTabState {
     if (picked['isMine'] == true && picked['id'] != null) {
       _openOwnHex((picked['id'] as num).toInt());
     } else {
-      _snack('${_co.itemName(picked['item'] as String? ?? '')} of another company');
+      _showHexOwner(picked, known: names[picked['id']]);     // owner 2026-11-15: the company's name, asked only now
     }
     return true;
   }

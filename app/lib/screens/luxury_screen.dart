@@ -8,8 +8,9 @@ import '../app_colors.dart';
 import '../models/player_provider.dart';
 import '../services/kept.dart';
 import '../v3/company.dart';
-import '../widgets/async_view.dart' show TaIcon;
+import '../widgets/async_view.dart' show TaIcon, kBigPicturePx;
 import '../widgets/cards.dart';
+import '../l10n/l10n_ext.dart';
 
 /// Luxury: Tantalum-180m, the rarest material in the game (only produced, never sold), what the
 /// company holds and has made, and the leaderboard of everything ever produced (/api/v3/luxury).
@@ -48,7 +49,7 @@ class _LuxuryScreenState extends State<LuxuryScreen> {
         _data = r.data;
         _error = null;
       } else {
-        _error = r.message ?? 'Could not load';
+        _error = r.message ?? context.l10n.couldNotLoad;
       }
     });
   }
@@ -58,40 +59,37 @@ class _LuxuryScreenState extends State<LuxuryScreen> {
     final canPop = ModalRoute.of(context)?.canPop == true;
     final d = _data;
     return Scaffold(
-      appBar: canPop ? AppBar(toolbarHeight: 36) : null,
+      appBar: canPop ? AppBar(toolbarHeight: 44, title: Text(context.l10n.tantalum)) : null,
       body: d == null
           ? Center(child: _error == null
               ? const CircularProgressIndicator()
               : Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(_error!, style: TextStyle(color: AppColors.t54)),
                   const SizedBox(height: 8),
-                  FilledButton(onPressed: _load, child: const Text('Try again')),
+                  FilledButton(onPressed: _load, child: Text(context.l10n.tryAgain)),
                 ]))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: tabPadding(context, 12, underAppBar: canPop), children: [
-                Center(child: Image.asset(itemPicture('ta180m'), height: 170, fit: BoxFit.contain,
+                Center(child: Image.asset(itemPicture('ta180m'), height: 170, fit: BoxFit.contain, cacheWidth: kBigPicturePx,
                     errorBuilder: (_, __, ___) => TaIcon(size: 100, color: AppColors.accent))),
                 const SizedBox(height: 8),
-                const Text('Tantalum-180m', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Text(context.l10n.tantalum180m, textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
-                Text('The rarest natural isotope we know: no one has ever seen it decay. Your isotope lab makes it '
-                    'from tantalum and supercomputers. It can\'t be sold, only made, and put into dark matter '
-                    'research on the Campus: every level adds 1 % to everything your company makes. Research opens '
-                    'once all 500 supervisors are educated to Master\'s (Campus level 50).',
+                Text(context.l10n.theRarestNaturalIsotopeWeKnow2,
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.t60)),
                 const SizedBox(height: 14),
                 Row(children: [
-                  StatTile(fmtMass(d['heldMg'] as num), 'You have', color: AppColors.accent),
+                  StatTile(fmtMass(d['heldMg'] as num), context.l10n.youHave, color: AppColors.accent),
                   const SizedBox(width: 8),
                   // owner 2026-11-07: two tiles; what was made in total is the leaderboard's number below
-                  StatTile(fmtMass(d['investedMg'] as num), 'In research'),
+                  StatTile(fmtMass(d['investedMg'] as num), context.l10n.inResearch),
                 ]),
                 const SizedBox(height: 18),
-                const SectionLabel('Most ever made'),
+                Text(context.l10n.mostEverMade),
                 if ((d['top'] as List).isEmpty)
-                  Panel(child: Text('No one has made any yet. Be the first.',
+                  Panel(child: Text(context.l10n.noOneHasMadeAnyYet,
                       textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)))
                 else
                   RowGroup([
@@ -109,7 +107,7 @@ class _LuxuryScreenState extends State<LuxuryScreen> {
                       ),
                   ]),
                 const SizedBox(height: 8),
-                Text('The one company that made the most. The Tantalum leaderboard ranks what companies put into research.',
+                Text(context.l10n.theOneCompanyThatMadeThe,
                     style: TextStyle(fontSize: 11, color: AppColors.t38)),
               ]),
             ),

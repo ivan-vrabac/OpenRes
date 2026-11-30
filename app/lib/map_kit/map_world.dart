@@ -1,11 +1,11 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 import 'package:latlong2/latlong.dart';
 
 import '../services/game_api.dart';
+import '../widgets/hex_tiles.dart';
 import 'smoke.dart';
 
 /// Below this zoom the hexes are clouds.
@@ -93,7 +93,9 @@ class MapWorld extends ChangeNotifier {
     var m = crowded ? 0.5 : 1.0;
     if (detail) {
       final area = h * w;
-      while (m > 0 && area * (1 + 2 * m) * (1 + 2 * m) > _maxDetailArea) m -= 0.25;
+      while (m > 0 && area * (1 + 2 * m) * (1 + 2 * m) > _maxDetailArea) {
+        m -= 0.25;
+      }
       if (m < 0) m = 0;
     }
     return LatLngBounds(
@@ -303,6 +305,7 @@ class MapWorld extends ChangeNotifier {
 
   void _rebuild() {
     scene = MapScene.of(hexes, campuses, moves, _picture);
+    HexTiles.scenes.value++;
     notifyListeners();
   }
 }

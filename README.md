@@ -11,8 +11,9 @@ Campus from a camp of tents into a corporate campus, and trade on a player marke
 
 Made by **Ivan Vrabac** ([COPYRIGHT.md](COPYRIGHT.md)).
 
-- **`app/`**: Flutter client (Android)
-- **`server/`**: FastAPI + SQLite game server
+- **`app/`**: Flutter client (Android and iPhone), current version 1.0.3
+- **`core/`**: the server the live game runs on: a SpacetimeDB module (Rust, wasm) and a Rust gateway (since 2026-11-20)
+- **`server/`**: the original FastAPI + SQLite game server (simple to self-host; no longer what the live game runs on)
 - **`deploy/`**: Docker Compose template and reverse-proxy example
 - **`tools/`**: art generators, asset and repository checks
 
@@ -49,8 +50,8 @@ For a phone on your LAN, set `BIND_ADDRESS=0.0.0.0` in `deploy/.env`, then copy
 - [docs/FIREBASE.md](docs/FIREBASE.md): optional push notifications
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)
 
-Players sign in with Google when the build has a `GOOGLE_CLIENT_ID`; otherwise with a
-company name and password.
+Players sign in with Google (Android) or Apple and Game Center (iPhone). A company name and
+password sign-in exists only for the store reviewer accounts.
 
 ## Tests
 

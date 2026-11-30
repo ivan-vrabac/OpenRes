@@ -1,11 +1,9 @@
 import '../services/play_update.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/tab_config.dart';
 import '../models/player_provider.dart';
-import '../services/game_api.dart';
 import '../services/chat_bridge.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
@@ -40,7 +38,9 @@ import '../services/screen_mode.dart';
 import '../services/play_games.dart';
 import '../v3/company.dart';
 import '../v3/streak.dart';
-class _TabMeta {
+import '../l10n/l10n_ext.dart';
+import '../l10n/language_sheet.dart';
+class TabMeta {
   final String label;
   final IconData icon;
   final Widget Function() build;
@@ -49,39 +49,41 @@ class _TabMeta {
   final bool needsScaffold;
   /// A drawn icon instead of [icon] (the Tantalum-180m mark).
   final Widget Function(Color? color, double size)? draw;
-  const _TabMeta({required this.label, required this.icon, required this.build, this.needsScaffold = false,
+  const TabMeta({required this.label, required this.icon, required this.build, this.needsScaffold = false,
       this.draw});
 
   Widget iconWidget({Color? color, double size = 24}) =>
       draw != null ? draw!(color, size) : Icon(icon, color: color, size: size);
 }
 
-final Map<GameTabId, _TabMeta> tabMeta = {
-  GameTabId.map: _TabMeta(label: 'Map', icon: Icons.map_outlined,
+final Map<GameTabId, TabMeta> tabMeta = {
+  GameTabId.map: TabMeta(label: 'Map', icon: Icons.map_outlined,
       build: () => const MapTab(), needsScaffold: true),
-  GameTabId.mines: _TabMeta(label: 'Hexes', icon: Icons.hexagon_outlined,
+  GameTabId.mines: TabMeta(label: 'Hexes', icon: Icons.hexagon_outlined,
       build: () => const HexesTab(), needsScaffold: true),
-  GameTabId.warehouse: _TabMeta(label: 'Storage', icon: Icons.inventory_2_outlined,
+  GameTabId.warehouse: TabMeta(label: 'Storage', icon: Icons.inventory_2_outlined,
       build: () => const WarehouseTab(), needsScaffold: true),
-  GameTabId.factories: _TabMeta(label: 'Production', icon: Icons.factory_outlined,
+  GameTabId.factories: TabMeta(label: 'Production', icon: Icons.factory_outlined,
       build: () => const FactoryScreen()),
-  GameTabId.market: _TabMeta(label: 'Market', icon: Icons.storefront_outlined,
+  GameTabId.market: TabMeta(label: 'Market', icon: Icons.storefront_outlined,
       build: () => const MarketScreen(), needsScaffold: true),
-  GameTabId.leaderboard: _TabMeta(label: 'Leaderboard', icon: Icons.leaderboard_outlined,
-      build: () => const LeaderboardScreen(embedded: true)),
-  GameTabId.specialBuildings: _TabMeta(label: 'Campus', icon: Icons.location_city_outlined,
+  GameTabId.leaderboard: TabMeta(label: 'Leaderboard', icon: Icons.leaderboard_outlined,
+      build: () => const LeaderboardScreen(embedded: true), needsScaffold: true),
+  GameTabId.specialBuildings: TabMeta(label: 'Campus', icon: Icons.location_city_outlined,
       build: () => const CampusScreen()),
-  GameTabId.luxury: _TabMeta(label: 'Tantalum', icon: Icons.science_outlined,
+  GameTabId.luxury: TabMeta(label: 'Tantalum', icon: Icons.science_outlined,
       draw: (c, s) => TaIcon(color: c, size: s),
       build: () => const LuxuryScreen()),
-  GameTabId.quests: _TabMeta(label: 'Rewards', icon: Icons.redeem,
+  GameTabId.quests: TabMeta(label: 'Rewards', icon: Icons.redeem,
       build: () => const QuestsScreen(), needsScaffold: true),
-  GameTabId.stats: _TabMeta(label: 'Company', icon: Icons.bar_chart_outlined,       // owner 2026-11-03: one name
+  GameTabId.stats: TabMeta(label: 'Company', icon: Icons.bar_chart_outlined,       // owner 2026-11-03: one name
       build: () => const ProfileScreen(embedded: true), needsScaffold: true),
 };
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  /// openMore: opens the More tab (after a language change, where the player was)
+  const GameScreen({super.key, this.openMore = false});
+  final bool openMore;
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
@@ -122,6 +124,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     });
     TabConfig.load().then((cfg) {
       if (mounted) setState(() { _config = cfg; _configLoaded = true; });
+      if (mounted && widget.openMore) _goToTab(_totalTabs - 1);
       if (mounted) _syncGps();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -176,9 +179,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   int get _totalTabs => _config.bottomTabs.length + 1; // +1 for More
 
-  List<GameTabId> get _overflowIds => GameTabId.values
-      .where((t) => tabMeta.containsKey(t) && !_config.bottomTabs.contains(t))
-      .toList();
+  // owner 2026-11-13: Company, Leaderboard, Tantalum first, then the rest in their usual order
+  List<GameTabId> get _overflowIds {
+    const first = [GameTabId.stats, GameTabId.leaderboard, GameTabId.luxury];
+    final rest = GameTabId.values
+        .where((t) => tabMeta.containsKey(t) && !_config.bottomTabs.contains(t) && !first.contains(t));
+    return [...first.where((t) => tabMeta.containsKey(t) && !_config.bottomTabs.contains(t)), ...rest];
+  }
 
   Widget _tabBody(int i) {
     final isMore = i == _totalTabs - 1;
@@ -355,7 +362,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     final meta = tabMeta[GameTabId.stats]!;
     Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
-      appBar: AppBar(title: Text(meta.label), toolbarHeight: 44),
+      appBar: AppBar(title: Text(tabLabel(context, GameTabId.stats)), toolbarHeight: 44),
       body: meta.build(),
     )));
   }
@@ -402,11 +409,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final under = UiLook.underStatusBar.value;
     // see-through on every tab: the other pages bring their own background under it, so the colour
     // slides in with the page instead of switching at once (owner 2026-10-31)
-    final clear = UiLook.clearTabs.value;
+    // only on the map (owner 2026-11-11): on the other pages the bar keeps its colour, so nothing overlaps it
+    final onMap = _currentIndex < _config.bottomTabs.length && _config.bottomTabs[_currentIndex] == GameTabId.map;
+    final clear = UiLook.clearTabs.value && onMap;
+    // which tab is on screen, for pages that refresh only while they are looked at (Production, 2026-11-16)
+    shownGameTab = _currentIndex < _config.bottomTabs.length ? _config.bottomTabs[_currentIndex] : null;
     final statusTop = MediaQuery.of(context).padding.top;      // 0 when the status bar is hidden
     return Scaffold(
       // a see-through tab bar lets the map run under it (the pages make room themselves, _tabBody)
-      extendBody: UiLook.clearTabs.value,
+      extendBody: UiLook.clearTabs.value,   // constant per setting: toggling it per tab made the page jump
       body: SafeArea(
         bottom: false,
         top: !under,                    // the map behind the status bar; the pages keep below it (_tabBody)
@@ -434,7 +445,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: Material(
         color: clear ? Colors.transparent : cs.surface,
-        elevation: clear ? 0 : 3,
+        elevation: 0,   // no shadow: it appeared and vanished with each tab switch (owner 2026-11-11)
         child: SafeArea(
           child: Padding(
             // full screen: Android's swipe-up gesture starts at the very edge; keep the tabs off it
@@ -455,7 +466,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 final isSelected = i == _currentIndex;
                 final id         = isMore ? null : _config.bottomTabs[i];
                 final meta       = isMore ? null : tabMeta[id]!;
-                final label      = isMore ? 'More' : tabMeta[id]!.label;
+                final label      = isMore ? context.l10n.more : tabLabel(context, id!);
 
                 final iconColor = isSelected ? cs.primary : cs.onSurfaceVariant;
                 Widget iconWidget = meta == null ? Icon(Icons.menu, size: 22, color: iconColor)
@@ -528,29 +539,11 @@ class _MoreTab extends StatefulWidget {
 }
 
 class _MoreTabState extends State<_MoreTab> {
-  int? _rank;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadRank();
-  }
-
-  Future<void> _loadRank() async {
-    final sid = context.read<PlayerProvider>().sid;
-    if (sid.isEmpty) return;
-    // the overall leaderboard (company value x activity); the server says where you are
-    final r = await GameApi.call('/api/v1/rank/players', sid);
-    if (!mounted || !r.ok) return;
-    setState(() => _rank = (r.data['myRank'] as num?)?.toInt());
-  }
-
   @override
   Widget build(BuildContext context) {
     final player = context.watch<PlayerProvider>().player;
 
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-    final campus = context.watch<Company>().campusLevel;
 
     return ListView(
       padding: tabPadding(context, 12),
@@ -563,43 +556,36 @@ class _MoreTabState extends State<_MoreTab> {
                   borderRadius: BorderRadius.circular(6),
                   child: Image.asset(
                     'assets/images_countryflags/${player.country}.png',
-                    width: 60, height: 40, fit: BoxFit.cover,
+                    width: 60, height: 40, fit: BoxFit.cover, cacheWidth: kFlagPicturePx,
                     errorBuilder: (_, __, ___) => _fallbackAvatar(player),
                   ),
                 )
               else
                 _fallbackAvatar(player),
               const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(player.name, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 2),
-                Text([if (_rank != null) 'Rank #$_rank', if (campus > 0) 'Campus $campus'].join(' · '),
-                    style: TextStyle(color: AppColors.t60, fontSize: 12)),
-              ])),
+              // owner 2026-11-13: no name, rank or Campus line here; Achievements fills the row next to the flag
+              Expanded(child: OutlinedButton.icon(
+                icon: const Icon(Icons.star_outline, size: 16),
+                label: Text(context.l10n.achievements),
+                onPressed: () => open(const AchievementsScreen()),
+              )),
             ]),
-            const SizedBox(height: 12),
-            SizedBox(width: double.infinity, child: OutlinedButton.icon(
-              icon: const Icon(Icons.star_outline, size: 16),
-              label: const Text('Achievements'),
-              onPressed: () => open(const AchievementsScreen()),
-            )),
           ])),
           const SizedBox(height: 16),
         ],
 
         if (widget.overflowIds.isNotEmpty) ...[
-          const SectionLabel('Game'),
+          Text(context.l10n.game),
           RowGroup([
             for (final id in widget.overflowIds)
               NavRow(
                 icon: tabMeta[id]!.iconWidget(color: AppColors.accent),
-                title: tabMeta[id]!.label,
+                title: tabLabel(context, id),
                 onTap: () {
                   final meta = tabMeta[id]!;
                   final content = meta.build();
                   open(meta.needsScaffold
-                      ? Scaffold(appBar: AppBar(title: Text(meta.label), toolbarHeight: 44), body: content)
+                      ? Scaffold(appBar: AppBar(title: Text(tabLabel(context, id)), toolbarHeight: 44), body: content)
                       : content);
                 },
               ),
@@ -607,16 +593,16 @@ class _MoreTabState extends State<_MoreTab> {
           const SizedBox(height: 16),
         ],
 
-        const SectionLabel('System'),
+        Text(context.l10n.system),
         RowGroup([
-          NavRow(icon: Icon(Icons.settings, color: AppColors.accent), title: 'Settings', onTap: widget.onOpenSettings),
+          NavRow(icon: Icon(Icons.settings, color: AppColors.accent), title: context.l10n.settings, onTap: widget.onOpenSettings),
         ]),
         const SizedBox(height: 16),
-        const SectionLabel('Account'),
+        Text(context.l10n.account),
         RowGroup([
           NavRow(
             icon: const Icon(Icons.logout, color: Colors.redAccent),
-            title: 'Log out',
+            title: context.l10n.logOut,
             titleColor: Colors.redAccent,
             arrow: false,
             onTap: () async {
@@ -627,14 +613,16 @@ class _MoreTabState extends State<_MoreTab> {
             },
           ),
           // owner 2026-10-25: credits and the legal texts right under Log out
-          NavRow(icon: Icon(Icons.photo_library_outlined, color: AppColors.t54), title: 'Image credits',
+          NavRow(icon: Icon(Icons.photo_library_outlined, color: AppColors.t54), title: context.l10n.imageCredits,
               onTap: () => open(const CreditsScreen())),
-          NavRow(icon: Icon(Icons.gavel_outlined, color: AppColors.t54), title: 'Terms of use',
+          NavRow(icon: Icon(Icons.gavel_outlined, color: AppColors.t54), title: context.l10n.termsOfUse,
               onTap: () => Legal.show(context, privacy: false)),
-          NavRow(icon: Icon(Icons.privacy_tip_outlined, color: AppColors.t54), title: 'Privacy policy',
+          NavRow(icon: Icon(Icons.privacy_tip_outlined, color: AppColors.t54), title: context.l10n.privacyPolicy,
               onTap: () => Legal.show(context, privacy: true)),
-          NavRow(icon: Icon(Icons.history, color: AppColors.t54), title: 'Activity log',
+          NavRow(icon: Icon(Icons.history, color: AppColors.t54), title: context.l10n.activityLog,
               onTap: () => open(const LogScreen())),
+          NavRow(icon: Icon(Icons.translate, color: AppColors.t54), title: context.l10n.language,
+              onTap: () => showLanguageSheet(context)),
         ]),
       ],
     );
@@ -649,3 +637,21 @@ class _MoreTabState extends State<_MoreTab> {
   );
 }
 
+
+/// The name of a tab, in the app's language (the table above keeps the English for reference).
+String tabLabel(BuildContext c, GameTabId id) {
+  final l = c.l10n;
+  return switch (id) {
+    GameTabId.map => l.tabMap,
+    GameTabId.mines => l.tabHexes,
+    GameTabId.warehouse => l.tabStorage,
+    GameTabId.factories => l.tabProduction,
+    GameTabId.market => l.tabMarket,
+    GameTabId.leaderboard => l.tabLeaderboard,
+    GameTabId.specialBuildings => l.tabCampus,
+    GameTabId.luxury => l.tabTantalum,
+    GameTabId.quests => l.tabRewards,
+    GameTabId.stats => l.tabCompany,
+    _ => id.name,
+  };
+}

@@ -12,6 +12,8 @@ import '../../widgets/tutorial.dart' show tutorialFocus, tutorialStorageKey;
 
 import '../../app_colors.dart';
 import '../../widgets/popups.dart';
+import '../../l10n/l10n_ext.dart';
+import '../../l10n/app_global.dart';
 
 /// Central Storage (was the Warehouse in 1.2.3): everything the company has, in ONE total for all
 /// items (owner 2026-10-31; electricity counts per kWh, Tantalum-180m is kept apart). Each item's bar
@@ -41,7 +43,7 @@ class _WarehouseTabState extends State<WarehouseTab> {
 
   /// Stored units -> what the player sees (electricity is stored in Wh, shown in kWh).
   static double _shown(String item, num q) => item == 'electricity' ? q / 1000 : q.toDouble();
-  static String _unit(String item) => item == 'electricity' ? ' kWh' : '';
+  static String _unit(String item) => item == 'electricity' ? ' ${tr.unitKwh}' : '';
 
   double _price(Company co, String item) => ((co.catalog['items']?[item]?['price']) as num?)?.toDouble() ?? 0;
   bool _tradable(Company co, String item) => co.catalog['items']?[item]?['tradable'] == true;
@@ -71,14 +73,14 @@ class _WarehouseTabState extends State<WarehouseTab> {
       builder: (ctx) => SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Central Storage level ${lv + 1}', textAlign: TextAlign.center,
+          Text(context.l10n.centralStorageLevel('${lv + 1}'), textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
           const SizedBox(height: 6),
-          Text('Room for ${fmtNum(cap)} units in all. Electricity counts per kWh.', textAlign: TextAlign.center,
+          Text(context.l10n.roomForUnitsInAllElectricity(fmtNum(cap)), textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: AppColors.t60)),
           const SizedBox(height: 16),
           SlideToConfirm(
-            label: can ? 'Slide to upgrade' : 'Not enough credits',
+            label: can ? context.l10n.slideToUpgrade : context.l10n.notEnoughCredits,
             sublabel: fmtCredits(cost),
             icon: Icons.upgrade,
             enabled: can,
@@ -86,7 +88,7 @@ class _WarehouseTabState extends State<WarehouseTab> {
             onConfirm: () => popIfCurrent(ctx, true),
           ),
           const SizedBox(height: 4),
-          Center(child: TextButton(onPressed: () => popIfCurrent(ctx, false), child: const Text('Cancel'))),
+          Center(child: TextButton(onPressed: () => popIfCurrent(ctx, false), child: Text(context.l10n.cancel))),
         ]),
       )),
     );
@@ -96,10 +98,10 @@ class _WarehouseTabState extends State<WarehouseTab> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      AppNotify.show(context, r.message ?? 'Upgrade failed', isError: true);
+      AppNotify.show(context, r.message ?? context.l10n.upgradeFailed, isError: true);
       return;
     }
-    AppNotify.show(context, 'Central Storage level ${r.data['level']}');
+    AppNotify.show(context, context.l10n.centralStorageLevel('${r.data['level']}'));
     await co.refresh();
   }
 
@@ -147,8 +149,8 @@ class _WarehouseTabState extends State<WarehouseTab> {
           Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Central Storage', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                Text('Level $lv', style: TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w600)),
+                Text(context.l10n.centralStorage, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(context.l10n.level('$lv'), style: TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w600)),
               ])),
               OutlinedButton.icon(
                 icon: const Icon(Icons.upgrade, size: 16),
@@ -164,27 +166,27 @@ class _WarehouseTabState extends State<WarehouseTab> {
             ),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: Text('${fmtNum(used)} of ${fmtNum(cap)} units (${(usedShare * 100).toStringAsFixed(0)} %)',
+              Expanded(child: Text(context.l10n.ofUnits(fmtNum(used), fmtNum(cap), (usedShare * 100).toStringAsFixed(0)),
                   style: const TextStyle(fontSize: 12))),
-              Text('Worth ${fmtCredits(value)}', style: TextStyle(fontSize: 12, color: AppColors.t60)),
+              Text(context.l10n.worth(fmtCredits(value)), style: TextStyle(fontSize: 12, color: AppColors.t60)),
             ]),
             if (full)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Storage is full: hexes and plants stop adding to it',
-                    style: TextStyle(fontSize: 12, color: Colors.orangeAccent)),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(tr.storageIsFullHexesAndPlants,
+                    style: const TextStyle(fontSize: 12, color: Colors.orangeAccent)),
               ),
           ])),
           const SizedBox(height: 16),
           if (entries.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
-              child: Text('Central Storage is empty.\nBuild hexes on the map to produce raw materials.',
+              child: Text(context.l10n.centralStorageIsEmptyBuildHexes,
                   textAlign: TextAlign.center, style: TextStyle(color: AppColors.t54)),
             ),
           for (final g in groups.entries)
             if (g.value.isNotEmpty) ...[
-              SectionLabel(g.key),
+              SectionLabel(groupLabel(g.key)),
               for (final e in g.value) _itemCard(co, e, cap, key: identical(e, firstSale) ? tutorialStorageKey : null),
               const SizedBox(height: 12),
             ],
@@ -199,24 +201,25 @@ class _WarehouseTabState extends State<WarehouseTab> {
     final apart = e.key == 'ta180m';
     return Padding(
       key: key,
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: tradable && !_busy ? () => _sell(co, e.key, e.value) : null,
           child: Padding(
             padding: const EdgeInsets.all(10),
-            child: Row(children: [
+            child: SizedBox(height: 44, child: Row(children: [
               _ItemIcon(item: e.key, name: co.itemName(e.key)),
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // owner 2026-11-16: name and amount sit in the middle of the row's height (like the Market rows)
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(co.itemName(e.key), maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 5),
                 if (apart)
-                  Text('Not for sale: for dark matter research', style: TextStyle(fontSize: 11, color: AppColors.t38))
+                  Text(context.l10n.notForSaleForDarkMatter, style: TextStyle(fontSize: 11, color: AppColors.t38))
                 else
                   ClipRRect(
                     borderRadius: BorderRadius.circular(2),
@@ -227,13 +230,13 @@ class _WarehouseTabState extends State<WarehouseTab> {
                   ),
               ])),
               const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(e.key == 'ta180m' ? fmtMass(shown) : '${fmtNum(shown)}${_unit(e.key)}',
                     style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber, fontSize: 14)),
                 if (tradable)
                   Text(fmtCredits(_worth(co, e)), style: TextStyle(fontSize: 11, color: AppColors.t54)),
               ]),
-            ]),
+            ])),
           ),
         ),
       ),
@@ -248,12 +251,12 @@ class _ItemIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 40, height: 40,
+        width: 44, height: 44,
         child: item == 'electricity'
             ? const Icon(Icons.bolt, size: 34, color: Colors.amberAccent)
             : ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: GamePicture(itemPicture(item), width: 40, height: 40, fit: BoxFit.cover,
+                child: GamePicture(itemPicture(item), width: 44, height: 44, fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => CircleAvatar(
                       radius: 20,
                       backgroundColor: AppColors.accent.withValues(alpha: 0.3),

@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "OpenRes se hraje na skutečné mapě kolem vás: poloha určuje váš Campus a hexy do 100 m od místa, kde stojíte, a kontroluje se při stavbě nebo návštěvě.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes používá vaši polohu k zobrazení hexů a Campusu vaší firmy na mapě a ke kontrole, že jste opravdu na svých místech. S nikým se nesdílí.";
+"NSLocationAlwaysUsageDescription" = "OpenRes používá vaši polohu k zobrazení hexů a Campusu vaší firmy na mapě a ke kontrole, že jste opravdu na svých místech. S nikým se nesdílí.";

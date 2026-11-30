@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "O OpenRes é jogado no mapa real ao seu redor: sua localização posiciona seu Campus e seus hexágonos a até 100 m de onde você está e é verificada quando você constrói ou visita.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "O OpenRes usa sua localização para mostrar no mapa os hexágonos e o Campus da sua empresa e para verificar se você realmente está nos seus lugares. Ela não é compartilhada com ninguém.";
+"NSLocationAlwaysUsageDescription" = "O OpenRes usa sua localização para mostrar no mapa os hexágonos e o Campus da sua empresa e para verificar se você realmente está nos seus lugares. Ela não é compartilhada com ninguém.";

@@ -1,15 +1,18 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import '../branding.dart';
+import '../l10n/app_global.dart';
 
 /// The phone's notification channel (game alerts come from the server: systems/notify.py, fetched by
 /// the background worker; the 1.2.3 mine and warehouse alerts the phone scheduled itself are gone).
 class NotificationService {
-  static const _androidChannel = AndroidNotificationChannel(
-    'openres_game',
+  // A new channel id: Android keeps the importance of a channel that already exists on the phone.
+  static const _channelId = 'openres_alerts';
+  static final _androidChannel = AndroidNotificationChannel(
+    _channelId,
     Branding.appName,
-    description: 'Game alerts',
-    importance: Importance.defaultImportance,
+    description: tr.gameAlerts,
+    importance: Importance.high,
   );
 
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -27,6 +30,16 @@ class NotificationService {
     final androidImpl = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidImpl?.createNotificationChannel(_androidChannel);
+  }
+
+  /// Shows one game alert now (iPhone: fetched from the inbox when a push arrives; owner 2026-11-12).
+  static Future<void> showNow(int id, String title, String body) async {
+    try {
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(_channelId, 'OpenRes',
+              importance: Importance.high, priority: Priority.high, icon: 'ic_notification'),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true)));
+    } catch (_) {}
   }
 
   static Future<bool> requestPermission() async {

@@ -16,7 +16,7 @@ void main() {
 
   test('a Campus picture exists for every level 1-50', () {
     for (var lvl = 1; lvl <= 50; lvl++) {
-      final p = 'assets/game/campus/campus_${lvl.toString().padLeft(2, '0')}.png';
+      final p = 'assets/game/campus/campus_${lvl.toString().padLeft(2, '0')}.webp';
       expect(File(p).existsSync(), isTrue, reason: p);
     }
   });

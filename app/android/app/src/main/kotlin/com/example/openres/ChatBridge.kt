@@ -83,8 +83,8 @@ class ChatBridge(private val activity: Activity, messenger: BinaryMessenger) {
 object Poller {
     const val EXTRA_TAG = "notif_tag"
     private const val CH_MESSAGES = "openres_messages"
-    // Game alerts use a high-importance channel: an existing channel keeps the importance it was created with,
-    // so the old openres_game channel (default) showed only a status-bar icon, no pop-up.
+    // Game alerts use the high-importance channel the Flutter side creates (openres_alerts): an existing channel
+    // keeps the importance it was created with, so the old openres_game channel (default) gave icons only.
     private const val CH_GAME = "openres_alerts"
     const val CH_CONNECTION = "openres_connection"
 
@@ -123,7 +123,9 @@ object Poller {
                 c.readTimeout = 15_000
                 c.doOutput = true
                 c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                val body = "sid=${URLEncoder.encode(sid, "UTF-8")}&token=${URLEncoder.encode(token, "UTF-8")}"
+                // text=1 (2026-11-16): this app leaves showing to Android when a push carries its text
+                val body = "sid=${URLEncoder.encode(sid, "UTF-8")}&token=${URLEncoder.encode(token, "UTF-8")}" +
+                    "&platform=android&text=1"
                 c.outputStream.use { it.write(body.toByteArray()) }
                 c.responseCode
             } finally {
@@ -184,7 +186,7 @@ object Poller {
      * One request; with [waitSec] the server holds it until a notification arrives.
      * Returns false when signed out (stop trying).
      */
-    fun pollOnce(ctx: Context, waitSec: Int): Boolean {
+    fun pollOnce(ctx: Context, waitSec: Int, fromPush: Boolean = false): Boolean {
         val p = prefs(ctx)
         val base = p.getString("base", null) ?: return false
         val sid = p.getString("sid", null) ?: return false
@@ -204,7 +206,7 @@ object Poller {
                 if (j.optString("code") == "auth") { p.edit().remove("sid").apply(); return false }
                 return true
             }
-            show(ctx, j)
+            show(ctx, j, fromPush)
             return true
         } finally {
             c.disconnect()
@@ -212,12 +214,18 @@ object Poller {
     }
 
     @Synchronized
-    private fun show(ctx: Context, j: JSONObject) {
+    private fun show(ctx: Context, j: JSONObject, fromPush: Boolean) {
         val p = prefs(ctx)
         val stored = p.getLong("after", -1)
         val items = j.optJSONArray("items")
         val next = j.optLong("next", stored)
-        if (stored >= 0 && items != null) {
+        // owner 2026-11-16: the server now puts the notification's text into the push, and Android shows it by
+        // itself, also while the app is closed. Only with the game open does Android leave a push to the app
+        // (PushService, fromPush): only then is the fetched copy shown here. Every other check (opening the game,
+        // coming back to it, the alarms) only notes where the inbox is: showing those again gave every
+        // notification twice once the game was opened.
+        val shownByAndroid = j.optBoolean("androidText", false) && !(fromPush && foreground)
+        if (stored >= 0 && items != null && !shownByAndroid) {
             channels(ctx)
             for (k in 0 until items.length()) {
                 val it = items.getJSONObject(k)

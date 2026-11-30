@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -74,7 +73,7 @@ class UiImageProvider extends ImageProvider<UiImageProvider> {
       SynchronousFuture(this);
 
   @override
-  ImageStreamCompleter loadImage(UiImageProvider key, ImageDecoderCallback _) =>
+  ImageStreamCompleter loadImage(UiImageProvider key, ImageDecoderCallback decode) =>
       OneFrameImageStreamCompleter(
         SynchronousFuture(ImageInfo(image: key.image.clone())),
       );

@@ -85,7 +85,7 @@ void main() {
   });
 
   test('a hex keeps snapping as before', () {
-    final hexes = [SnapHex(here)];
+    final hexes = [const SnapHex(here)];
     final at = snapBuildPos(offset(here, 5, 0), hexes);
     expect(metres(at, here), closeTo(25.98, 0.05));
   });

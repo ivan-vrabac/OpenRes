@@ -4,7 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_colors.dart';
 import '../services/game_api.dart';
+import '../services/seen.dart';
 import '../widgets/popups.dart';
+import '../l10n/l10n_ext.dart';
+import '../l10n/app_global.dart';
+import '../l10n/language_sheet.dart';
+import '../l10n/app_language.dart';
+import '../l10n/server_text.dart';
 
 /// Terms of use and privacy policy (owner 2026-10-25). The texts come from the server
 /// (server/legal/*.md) so they can change without an app update. When their version is new to
@@ -18,6 +24,27 @@ class Legal {
     final r = await GameApi.call('/api/v1/legal', '');
     if (r.ok) _doc = r.data;
     return _doc;
+  }
+
+  /// The translated text for the app's language (assets/legal/<kind>_<code>.md), or null: English then.
+  static Future<String?> translated(String kind) async {
+    final code = ServerText.code;
+    if (code == 'en') return null;
+    try {
+      return await rootBundle.loadString('assets/legal/${kind}_$code.md');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The placeholder values the server sent with the legal text (version, operator, contact).
+  static Map<String, String> valuesOf(Map<String, dynamic> doc) {
+    final v = (doc['values'] as Map?) ?? const {};
+    return {
+      'version': '${doc['version'] ?? ''}',
+      'operator': '${v['operator'] ?? ''}',
+      'contact': '${v['contact'] ?? ''}',
+    };
   }
 
   static Future<String?> accepted() async => (await SharedPreferences.getInstance()).getString('legal_accepted');
@@ -50,10 +77,11 @@ class Legal {
     final doc = await load();
     if (!context.mounted) return;
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
-          appBar: AppBar(toolbarHeight: 36, title: Text(privacy ? 'Privacy policy' : 'Terms of use')),
+          appBar: AppBar(toolbarHeight: 36, title: Text(privacy ? context.l10n.privacyPolicy : context.l10n.termsOfUse),
+              actions: [IconButton(icon: const Icon(Icons.language), onPressed: () => showLegalLanguageDialog(context))]),
           body: doc == null
-              ? Center(child: Text('Could not reach the server.', style: TextStyle(color: AppColors.t54)))
-              : LegalText(doc[privacy ? 'privacy' : 'terms'] as String),
+              ? Center(child: Text(context.l10n.couldNotReachTheServer, style: TextStyle(color: AppColors.t54)))
+              : LegalPane(kind: privacy ? 'privacy' : 'terms', english: doc[privacy ? 'privacy' : 'terms'] as String, values: Legal.valuesOf(doc)),
         )));
   }
 }
@@ -72,28 +100,81 @@ class _AcceptScreen extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
-            title: Text(update ? 'Updated terms' : 'Before you play', style: const TextStyle(fontSize: 17)),
-            bottom: const TabBar(tabs: [Tab(text: 'Terms of use'), Tab(text: 'Privacy policy')]),
+            title: Text(update ? context.l10n.updatedTerms : context.l10n.beforeYouPlay, style: const TextStyle(fontSize: 17)),
+            // the language can be changed here too, before the player agrees (owner 2026-11-14)
+            actions: [IconButton(icon: const Icon(Icons.language), onPressed: () => showLegalLanguageDialog(context))],
+            bottom: TabBar(tabs: [Tab(text: context.l10n.termsOfUse), Tab(text: context.l10n.privacyPolicy)]),
           ),
-          body: TabBarView(children: [LegalText(doc['terms'] as String), LegalText(doc['privacy'] as String)]),
+          body: TabBarView(children: [
+            LegalPane(kind: 'terms', english: doc['terms'] as String, values: Legal.valuesOf(doc)),
+            LegalPane(kind: 'privacy', english: doc['privacy'] as String, values: Legal.valuesOf(doc)),
+          ]),
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('By tapping "I agree" you accept the Terms of use and the Privacy policy.',
+                Text(context.l10n.byTappingIAgreeYouAccept,
                     textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(child: OutlinedButton(
-                      onPressed: () => popIfCurrent(context, false), child: const Text("I don't agree"))),
+                      onPressed: () => popIfCurrent(context, false), child: Text(tr.iDontAgree))),
                   const SizedBox(width: 12),
                   Expanded(child: FilledButton(
-                      onPressed: () => popIfCurrent(context, true), child: const Text('I agree'))),
+                      onPressed: () => popIfCurrent(context, true), child: Text(context.l10n.iAgree))),
                 ]),
               ]),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One legal text: the app's language when a translation exists, else English. The English text is the
+/// binding one (owner 2026-11-14), so the player can always switch to it and the notice says so.
+class LegalPane extends StatefulWidget {
+  final String kind;
+  final String english;
+  final Map<String, String> values;     // {version, operator, contact}: the translations' placeholders
+  const LegalPane({super.key, required this.kind, required this.english, required this.values});
+
+  @override
+  State<LegalPane> createState() => _LegalPaneState();
+}
+
+String _fill(String text, Map<String, String> v) => text
+    .replaceAll('{version}', v['version'] ?? '')
+    .replaceAll('{operator}', v['operator'] ?? '')
+    .replaceAll('{contact}', v['contact'] ?? '');
+
+class _LegalPaneState extends State<LegalPane> {
+  @override
+  void initState() {
+    super.initState();
+    Seen.report(widget.kind);              // 'terms' or 'privacy': the hidden achievement
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // the text is fetched again whenever the language changes (owner 2026-11-14)
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: appLocale,
+      builder: (_, __, ___) => FutureBuilder<String?>(
+        key: ValueKey(ServerText.code),
+        future: Legal.translated(widget.kind),
+        builder: (context, snap) {
+          final tr = snap.data == null ? null : _fill(snap.data!, widget.values);
+          return Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(context.l10n.legalEnglishNotice,
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AppColors.t54)),
+            ),
+            Expanded(child: LegalText(tr ?? widget.english)),
+          ]);
+        },
       ),
     );
   }
@@ -124,7 +205,7 @@ class LegalText extends StatelessWidget {
       if (b.startsWith('# ')) {
         blocks.add(Padding(padding: const EdgeInsets.only(bottom: 6),
             child: Text(b.substring(2), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))));
-      } else if (b.startsWith('## WARNING')) {
+      } else if (b.startsWith(context.l10n.warning)) {
         // the real-world safety warning at the top of the terms (owner 2026-11-07): it must stand out
         blocks.add(Padding(padding: const EdgeInsets.only(top: 6, bottom: 6),
             child: Row(children: [

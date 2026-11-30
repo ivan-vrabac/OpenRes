@@ -6,6 +6,7 @@ import 'async_view.dart' show fmtQty;
 import '../constants.dart' show kAskColor, kBidColor;
 import '../models/player_provider.dart';
 import '../services/game_api.dart';
+import '../l10n/l10n_ext.dart';
 
 /// Market price history of one item (server: /api/v1/market/prices): the system's buying price
 /// (bottom line), its selling price (top line) and the daily average player price in between.
@@ -47,13 +48,13 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
     final traded = _rows.map((r) => (r['traded'] as num? ?? 0) > 0).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: Text('Price history', style: TextStyle(color: AppColors.t54, fontSize: 12))),
+        Expanded(child: Text(context.l10n.priceHistory, style: TextStyle(color: AppColors.t54, fontSize: 12))),
         SegmentedButton<int>(
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: const [
-            ButtonSegment(value: 7, label: Text('7 d')),
-            ButtonSegment(value: 30, label: Text('30 d')),
-            ButtonSegment(value: 365, label: Text('365 d')),
+          segments: [
+            ButtonSegment(value: 7, label: Text(context.l10n.t7D)),
+            ButtonSegment(value: 30, label: Text(context.l10n.t30D)),
+            ButtonSegment(value: 365, label: Text(context.l10n.t365D)),
           ],
           selected: {_days},
           onSelectionChanged: (s) {
@@ -69,16 +70,16 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
         child: _loading
             ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
             : _rows.isEmpty || sell.every((x) => x == null)
-                ? Center(child: Text('No price data', style: TextStyle(color: AppColors.t54)))
+                ? Center(child: Text(context.l10n.noPriceData, style: TextStyle(color: AppColors.t54)))
                 : CustomPaint(painter: _LinesPainter(sell, buy, avg, traded)),
       ),
       const SizedBox(height: 4),
       Wrap(spacing: 12, children: [
         // colours follow Settings › Numbers (ASK/BID colours)
-        _legend(kBidColor, 'System buys at (BID)'),
+        _legend(kBidColor, context.l10n.systemBuysAtBid),
         // no ASK line or legend when the system doesn't sell the item (sell-only special items)
-        if (_rows.any((r) => r['systemBuy'] != null)) _legend(kAskColor, 'System sells at (ASK)'),
-        _legend(Colors.amberAccent, 'Players paid (daily average, dashed)'),
+        if (_rows.any((r) => r['systemBuy'] != null)) _legend(kAskColor, context.l10n.systemSellsAtAsk),
+        _legend(Colors.amberAccent, context.l10n.playersPaidDailyAverageDashed),
       ]),
     ]);
   }

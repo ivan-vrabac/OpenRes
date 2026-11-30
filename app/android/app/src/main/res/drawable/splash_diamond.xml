@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The diamond alone for Android's own launch screen (Android 12+), drawn smaller so it is about the size of the
+     game's loading screen logo (owner 2026-11-15: no blue circle behind the diamond). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/ic_launcher_foreground"
+    android:inset="13.6%" />

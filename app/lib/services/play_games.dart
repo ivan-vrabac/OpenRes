@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 
 import '../branding.dart';
 import 'game_api.dart';
+import 'game_center.dart';
 
 /// Play Games sign-in: without a tap for a player who is signed in to Play Games. It ends in the same
 /// Google ID token as the Sign in with Google button, so the company is the same either way.
@@ -14,28 +16,45 @@ class PlayGames {
 
   static Timer? _timer;
   static var _sent = const <String>{};
+  static var _sentCenter = const <String>{};      // Game Center ids handed over (iPhone)
 
   /// While the game is open: the server records stars only when asked, so a balance reached and spent
   /// again still counts, and what is earned goes on to Play Games.
   static void start(String sid) {
     stop();
-    _sync(sid);
-    _timer = Timer.periodic(const Duration(minutes: 10), (_) => _sync(sid));
+    // the first look 15 to 45 seconds after the game opens, not at the same moment as everything else the game asks
+    // when it opens: with many players opening the game together (server restart) that was a burst (load test 2026-11-17)
+    _timer = Timer(Duration(seconds: 15 + math.Random().nextInt(30)), () {
+      _sync(sid);
+      _timer = Timer.periodic(const Duration(minutes: 10), (_) => _sync(sid));
+    });
   }
 
   static void stop() {
     _timer?.cancel();
     _timer = null;
     _sent = const {};
+    _sentCenter = const {};
   }
 
   static Future<void> _sync(String sid) async {
     try {
-      final r = await GameApi.call('/api/v1/achievements', sid, {});
+      final r = await GameApi.call('/api/v1/achievements', sid, {'ach': 2});
       final earned = ((r.ok ? r.data['earned'] : null) as List?)?.cast<String>().toSet() ?? const <String>{};
-      if (!enabled || earned.isEmpty || earned.difference(_sent).isEmpty) return;
-      await _ch.invokeMethod<int>('unlock', {'names': earned.toList()});
-      _sent = earned;
+      if (enabled && earned.isNotEmpty && earned.difference(_sent).isNotEmpty) {
+        await _ch.invokeMethod<int>('unlock', {'names': earned.toList()});
+        _sent = earned;
+      }
+      if (GameCenter.enabled && r.ok) {
+        // iPhone: the same stars by id (`<key>_<tier>`, the server's own codes), the tiers are reached in order
+        final ids = <String>{
+          for (final a in r.list('achievements'))
+            for (var i = 1; i <= ((a['stars'] as num?)?.toInt() ?? 0); i++) '${a['key']}_$i',
+        };
+        if (ids.isNotEmpty && ids.difference(_sentCenter).isNotEmpty && await GameCenter.report(ids.toList()) > 0) {
+          _sentCenter = ids;
+        }
+      }
     } catch (_) {}                     // Play Games is a bonus: the game's own stars are already saved
   }
 

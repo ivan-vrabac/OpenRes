@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "W OpenRes gra się na prawdziwej mapie wokół Ciebie: Twoja lokalizacja umieszcza Twój Campus i heksy w promieniu 100 m od miejsca, w którym stoisz, i jest sprawdzana, gdy budujesz lub odwiedzasz.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "OpenRes używa Twojej lokalizacji, aby pokazać na mapie heksy i Campus Twojej firmy oraz sprawdzić, czy naprawdę jesteś na swoich miejscach. Nie jest udostępniana nikomu.";
+"NSLocationAlwaysUsageDescription" = "OpenRes używa Twojej lokalizacji, aby pokazać na mapie heksy i Campus Twojej firmy oraz sprawdzić, czy naprawdę jesteś na swoich miejscach. Nie jest udostępniana nikomu.";
