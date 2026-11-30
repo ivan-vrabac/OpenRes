@@ -10,7 +10,9 @@ Thanks for helping! A few ground rules:
 3. **No secrets or data**: no databases, logs, keystores, `.env` files or credentials.
    Run `python tools/check_repo.py` before pushing.
 4. **Tests**: `python -m pytest -q` in `server/`, `flutter test` in `app/`, and
-   `python tools/assets.py validate` must pass.
+   `python tools/assets.py validate` must pass. Changes in `core/` must build:
+   `cargo build --release --locked` in `core/gateway`, and for the module
+   `cargo build --release --target wasm32-unknown-unknown --locked` in `core/module`.
 5. **Style**: follow the surrounding code. `flutter analyze` must report no errors.
 6. **License**: by contributing you agree your code is released under the project's CC BY-NC 4.0 license.
 

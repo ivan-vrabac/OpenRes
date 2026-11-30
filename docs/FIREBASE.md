@@ -21,3 +21,10 @@ notification from its inbox. It is optional.
 
 Register an Android app with your `APP_ID` in the same Firebase project and put its
 `google-services.json` in `app/android/app/` (gitignored). The build uses it when it is there.
+
+### iPhone
+
+In the Firebase project add an iOS app with your bundle ID, put its `GoogleService-Info.plist` in
+`app/ios/Runner/` (gitignored), and upload an Apple Push Notification key (`.p8`, from your Apple
+developer account) under Project settings → Cloud Messaging. The same key can also serve Sign in with Apple.
+Never commit the `.p8` file or the plist.
