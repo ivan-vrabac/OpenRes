@@ -70,7 +70,7 @@ pub fn company_value(g: &Game, p: &Players, stock_value: f64) -> f64 {
 
 /// a running plant's value added per hour at full rate: outputs less inputs and electricity, at prices. Raw inputs are
 /// already counted at the hexes, so only the margin is added here (no double counting). Does not depend on stock right now.
-fn plant_margin(g: &Game, p: &CoPlants) -> f64 {
+pub(crate) fn plant_margin(g: &Game, p: &CoPlants) -> f64 {
     if p.running == 0 {
         return 0.0;
     }

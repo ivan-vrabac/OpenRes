@@ -178,10 +178,15 @@ pub fn plants_json(g: &Game, co: &Co, now: i64) -> Value {
             }
             _ => 0.0,
         };
+        // the same value-added figure the leaderboard uses: at full rate, whatever the stock is right now
+        let margin = match p {
+            Some(p) if p.running != 0 => round(crate::rank::plant_margin(g, p), 0),
+            _ => 0.0,
+        };
         out.push(json!({"key": key, "name": f.name, "unlock": f.unlock, "unlocked": lv_campus >= f.unlock, "level": lv,
                         "recipe": p.map(|p| p.recipe).unwrap_or(0), "mix": mix, "running": p.map(|p| p.running != 0).unwrap_or(false),
                         "nextCost": f.upgrade_cost.get(&lv).copied().unwrap_or(0.0), "recipes": recipes,
-                        "valuePerHour": value, "live": Value::Object(live)}));
+                        "valuePerHour": value, "marginPerHour": margin, "live": Value::Object(live)}));
         kwh_total += kwh_target(g, key, p);
     }
     json!({"err": 0, "plants": out, "kwhUsePerHour": round(kwh_total, 2)})
