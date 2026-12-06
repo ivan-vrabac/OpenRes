@@ -45,3 +45,12 @@ Status: DEV ONLY (identity, notifications and moderation are in the core too: no
 
 ## Never
 * publish port 3000 of stdb; run two gateways with RELAY=1; delete a database; build production with DEV=1.
+
+## Recovery from a logical export (new, 2026-12-06, drilled the same day)
+Used when the core volume is lost or corrupt and there is no usable daily tar. The exports (private\backup_export.py, about 1 MB, every 10 minutes, 14 dailies in production\backups\export, later also encrypted on Drive) hold every table of all 41 databases.
+1. New core: `docker run -d --name openres_core ... fee387a5241c --root-dir /stdb start` (the same image as before), new volume. The core creates a NEW owner identity: `POST /v1/identity`, save the token to private\prod_stdb_token.txt (the old one is useless).
+2. Publish the RESTORE module (spike-stdb\results\restore\openres_module_restore.wasm, build: feature `restore`, see context.txt) to openres-s0..s15, w0..w15, m0..m7 and openres-identity (names must be exactly these).
+3. `python -I private\restore_import.py <export.tar.gz> --url http://127.0.0.1:3100 --token-file private\prod_stdb_token.txt --i-know-this-is-production`. It clears each table, advances the id counters, loads the rows and compares every table row by row (about 15 s).
+4. Publish the production module (results\prod\openres_module_prodNN.wasm) over the same databases in place (the restore reducers disappear, the data stays), then `set_internal_key` on all 41 (key = tools\internal_key.py with the production SESSION_SECRET).
+5. Start the gateway (RELAY=1 on one instance only). Check /api/v1/health and a company: route/me must equal the live answer.
+Drill: `bash tools/restore_drill.sh` does steps 1 to 4 on a scratch core (port 3199, own docker network) and was run on 2026-12-06: 41,655 rows identical, 73 of 73 companies answered identically to live, gateway healthy. Not part of the drill: the Drive download and decryption.
