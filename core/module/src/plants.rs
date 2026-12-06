@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 const STOCKED_SECONDS: f64 = 15.0;
 
-fn untradable(item: &str) -> bool {
+pub(crate) fn untradable(item: &str) -> bool {
     item == "ta180m"
 }
 
