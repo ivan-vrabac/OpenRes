@@ -28,6 +28,8 @@ mod modinfo;
 mod prune;
 mod account;
 mod mwrites;
+#[cfg(feature = "restore")]
+mod restore;
 
 use game::*;
 use serde_json::{json, Value};

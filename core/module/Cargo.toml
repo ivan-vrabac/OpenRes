@@ -11,6 +11,8 @@ crate-type = ["cdylib"]
 dev = []
 # testclock: a request may set its own clock (now=): tests only, never in a production build
 testclock = []
+# restore: one restore_<table> reducer per table for rebuilding a fresh core from a logical export (backup_export.py in the private folder); never in a production build
+restore = []
 
 [dependencies]
 spacetimedb = { version = "2.*", features = ["unstable"] }
