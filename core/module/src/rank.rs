@@ -4,7 +4,7 @@ use crate::economy::*;
 use crate::ach::*;
 use crate::game::*;
 use crate::outbox::*;
-use crate::plants::{ready_recipes, value_now};
+use crate::plants::{ready_recipes, untradable};
 use crate::tables::*;
 use serde_json::{json, Value};
 use spacetimedb::{Local, Table};
@@ -68,6 +68,26 @@ pub fn company_value(g: &Game, p: &Players, stock_value: f64) -> f64 {
     (((p.credits.max(0)) as f64 + stock_value + p.xp) - start).max(0.0).max(0.0)
 }
 
+/// a running plant's value added per hour at full rate: outputs less inputs and electricity, at prices. Raw inputs are
+/// already counted at the hexes, so only the margin is added here (no double counting). Does not depend on stock right now.
+fn plant_margin(g: &Game, p: &CoPlants) -> f64 {
+    if p.running == 0 {
+        return 0.0;
+    }
+    let mix = mix_of(g, &p.key, p);
+    let mut total = 0.0;
+    for &i in &mix {
+        let (inputs, (out, qty), hours, kwh) = batch(g, &p.key, i);
+        if untradable(&out) {
+            continue;
+        }
+        let cost: f64 = inputs.iter().map(|(it, q)| q * unit_price(g, it)).sum::<f64>() + kwh * unit_price(g, &g.energy);
+        let margin = (qty * unit_price(g, &out) - cost).max(0.0);
+        total += p.level as f64 * margin / hours / mix.len() as f64;
+    }
+    total
+}
+
 fn all_value_of(g: &Game, hexes: &[&CoHexes], plants: &[&CoPlants], stock: &HashMap<String, f64>, now_iso: &str) -> (f64, i64) {
     let mut v = 0.0;
     let mut n = 0i64;
@@ -88,8 +108,8 @@ fn all_value_of(g: &Game, hexes: &[&CoHexes], plants: &[&CoPlants], stock: &Hash
         n += c;
     }
     for p in plants {
-        v += value_now(g, &p.key, p, stock, None);
-        if !ready_recipes(g, &p.key, p, stock).is_empty() {
+        v += plant_margin(g, p);
+        if p.running != 0 {
             n += p.level;
         }
     }
@@ -139,8 +159,9 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
             let by: HashMap<String, &Players> = players.iter().map(|p| (p.hid.clone(), p)).collect();
             let mut acc: HashMap<String, (f64, i64)> = HashMap::new();
             let mut sums: HashMap<(String, String), (i64, i64)> = HashMap::new();
+            let now_iso = iso(now);
             crate::hexstore::each(db, |h| {
-                if h.item.as_deref() == Some(item) {
+                if h.item.as_deref() == Some(item) && h.lease_until.as_deref().map(|l| l >= now_iso.as_str()).unwrap_or(true) {
                     let e = sums.entry((h.hid.clone(), h.op.clone())).or_default();
                     e.0 += h.quality;
                     e.1 += 1;
@@ -163,7 +184,7 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
                 let mix = mix_of(g, &p.key, &p);
                 for i in ready_recipes(g, &p.key, &p, stock) {
                     let (_inputs, (out, qty), hours, _kwh) = batch(g, &p.key, i);
-                    if out != item {
+                    if out != item || untradable(&out) {
                         continue;
                     }
                     let e = acc.entry(p.hid.clone()).or_default();
