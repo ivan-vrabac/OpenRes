@@ -112,11 +112,18 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget build(BuildContext context) {
     final co = context.watch<Company>();
     final raw = (co.catalog['raw'] as Map?) ?? const {};
+    // match and sort on the name shown in the list (translated), English kept as a fallback for search
+    String shownName(Map<String, dynamic> e) {
+      final en = e['name'] as String? ?? '';
+      return ServerText.term('items', (e['id'] ?? e['item'] ?? '').toString(), en);
+    }
     final shown = _items.where((e) =>
-        _filter.isEmpty || (e['name'] as String? ?? '').toLowerCase().contains(_filter)).toList();
+        _filter.isEmpty ||
+        shownName(e).toLowerCase().contains(_filter) ||
+        (e['name'] as String? ?? '').toLowerCase().contains(_filter)).toList();
     switch (_sort) {
       case _Sort.name:
-        shown.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+        shown.sort((a, b) => shownName(a).toLowerCase().compareTo(shownName(b).toLowerCase()));
       case _Sort.tax:
         shown.sort((a, b) => (a['taxRate'] as num).compareTo(b['taxRate'] as num));
       case _Sort.price:

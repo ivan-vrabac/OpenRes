@@ -684,7 +684,9 @@ class _EnergyCard extends StatelessWidget {
     // so nothing is made (audit 2026-11-15)
     final made = _storageFull(co) ? 0.0 : fromHexes + fromPlants;
     // owner 2026-11-13: the Plants row: what all plants make per hour, and the kWh used and made
-    final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['valuePerHour'] as num?) ?? 0));
+    // owner 2026-12-06: Value/h is the value the plants add at full rate (the leaderboard figure: outputs less inputs and
+    // electricity); one number only
+    final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['marginPerHour'] as num?) ?? (p['valuePerHour'] as num?) ?? 0));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: _plantStat(context.l10n.valueH, 'ꞓ${fmtNum(plantsValue.round())}')),
