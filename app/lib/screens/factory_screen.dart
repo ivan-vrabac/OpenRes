@@ -685,13 +685,11 @@ class _EnergyCard extends StatelessWidget {
     final made = _storageFull(co) ? 0.0 : fromHexes + fromPlants;
     // owner 2026-11-13: the Plants row: what all plants make per hour, and the kWh used and made
     // owner 2026-12-06: Value/h is the value the plants add at full rate (the leaderboard figure: outputs less inputs and
-    // electricity); the small figure under it is what is made right now (live, drops when an input runs dry)
-    final liveValue = plants.fold<num>(0, (a, p) => a + ((p['valuePerHour'] as num?) ?? 0));
+    // electricity); one number only
     final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['marginPerHour'] as num?) ?? (p['valuePerHour'] as num?) ?? 0));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: _plantStat(context.l10n.valueH, 'ꞓ${fmtNum(plantsValue.round())}',
-              sub: (liveValue - plantsValue).abs() > plantsValue * 0.01 ? 'ꞓ${fmtNum(liveValue.round())}' : null)),
+          Expanded(child: _plantStat(context.l10n.valueH, 'ꞓ${fmtNum(plantsValue.round())}')),
           Expanded(child: _plantStat(context.l10n.kwhUsingH, fmtNum(used), warn: used > made)),
           Expanded(child: _plantStat(context.l10n.kwhMakingH, fmtNum(made))),
         ]),
@@ -815,14 +813,12 @@ class _NewPlantCard extends StatelessWidget {
 /// One figure of the Plants row (label small above the value).
 // owner 2026-11-13: the same tile as the Hexes figures: value on top, label under it
 // a warning colour when the plants use more kWh than they make
-Widget _plantStat(String label, String value, {bool warn = false, String? sub}) => Container(
+Widget _plantStat(String label, String value, {bool warn = false}) => Container(
       height: 60,
       margin: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(color: warn ? Colors.redAccent.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         FittedBox(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-        if (sub != null) FittedBox(child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.bolt, size: 11, color: AppColors.t54), Text(sub, style: TextStyle(fontSize: 10, color: AppColors.t54))])),
         const SizedBox(height: 2),
         Text(label, style: TextStyle(fontSize: 10, color: AppColors.t54)),
       ]),
