@@ -36,18 +36,18 @@ Status: DEV ONLY (identity, notifications and moderation are in the core too: no
 ## Rollback
 * `python tools/export_to_sqlite.py <copy of the Python db> <stdb url> <token>` writes the core's data back into the file (game data AND identity: accounts made after the switch, links, bans, reports); start the Python server on it (without NEWCORE_URL) and point Caddy back. Verify with tools/check_export.py.
 
-## Backups (live since 2026-11-20; script P:\OpenRes\privateackup.ps1, Task Scheduler "OpenRes Backup", every 10 minutes)
-* Every run: rsync of the volume `openres_core_data` into `productionackups\core\mirror` (about 1.8 GB, only changes are copied) and the same mirror to Google Drive `openres-core-backups` (rclone remote "eDemokracija GDrive"). No per-run history: the commit logs are large preallocated files, so each old version was a whole file (it grew 1 GB an hour).
-* Daily at 04:00 or the first run after: a COLD consistent copy (openres_core stops about 15 s): `daily\core_<date>.tar.gz` (about 400 MB), kept 7 days here and on Drive (the privacy policy promises at most 30 days).
-* Power loss: the databases recover from their commit log prefix; the containers restart with Docker. The hot mirror may differ between databases by seconds (market steps heal through the sweepers); the daily cold copy has no skew. A restore from the mirror loses at most 10 minutes.
-* Restore: `docker stop openres_gateway openres_core`; empty the volume (`docker run --rm -v openres_core_data:/d alpine sh -c "rm -rf /d/*"`); extract a daily (`tar xzf core_<date>.tar.gz -C /d`, with the openres-backup-tools image) or copy the mirror in; `docker start openres_core openres_gateway`. Drill done 2026-11-20 with a daily tar: a second instance answered the same credits for real accounts.
+## Backups (export since 2026-12-06; script P:\OpenRes\private\backup.ps1, Task Scheduler "OpenRes Backup", every 10 minutes)
+* Every run: `private\backup_export.py` writes a compact logical export of all 41 databases (about 1 MB, 10 s) into `production\backups\export\current` after a health check (all databases, tables as before, core table counts not below the last good export, hashes), the first verified export from 04:00 is kept as `export\daily` (14 days), failed ones go to `export\quarantine`. The same files go to Google Drive `openres-core-backups\export\current|daily` (rclone remote "eDemokracija GDrive"); the upload is checked by hash before anything old is deleted. A lock file keeps two runs apart (in the exporter and in backup.ps1). At most 10 minutes of play are lost if the PC dies.
+* Daily, first run at or after 04:00: the recovery kit (`private\recovery\make_kit.ps1`, encrypted with the public key, Drive `kit\` and `RESTORE\`). The raw mirror of the volume (4.7 GB) and the cold daily tar (930 MB, core stopped 15 s) were dropped on 2026-12-06: the state is small (about 1.2 MB compressed) and the commit log is only history.
+* Power loss: the databases recover from their commit log prefix; the containers restart with Docker. An export is taken while the game runs, so the databases may differ by seconds (market steps heal through the sweepers).
+* Restore: the section "Recovery from a logical export" below (the older tar and mirror restore no longer applies: neither exists any more).
 * The owner identity (needed to publish module updates) lives inside the volume, so a restore keeps it; `private\prod_stdb_token.txt` is only a copy.
 
 ## Never
 * publish port 3000 of stdb; run two gateways with RELAY=1; delete a database; build production with DEV=1.
 
 ## Recovery from a logical export (new, 2026-12-06, drilled the same day)
-Used when the core volume is lost or corrupt and there is no usable daily tar. The exports (private\backup_export.py, about 1 MB, every 10 minutes, 14 dailies in production\backups\export, later also encrypted on Drive) hold every table of all 41 databases.
+Used when the core volume is lost or corrupt (the only restore path now: there is no mirror and no cold tar any more). The exports (private\backup_export.py, about 1 MB, every 10 minutes, 14 dailies in production\backups\export and on Drive) hold every table of all 41 databases.
 1. New core: `docker run -d --name openres_core ... fee387a5241c --root-dir /stdb start` (the same image as before), new volume. The core creates a NEW owner identity: `POST /v1/identity`, save the token to private\prod_stdb_token.txt (the old one is useless).
 2. Publish the RESTORE module (spike-stdb\results\restore\openres_module_restore.wasm, build: feature `restore`, see context.txt) to openres-s0..s15, w0..w15, m0..m7 and openres-identity (names must be exactly these).
 3. `python -I private\restore_import.py <export.tar.gz> --url http://127.0.0.1:3100 --token-file private\prod_stdb_token.txt --i-know-this-is-production`. It clears each table, advances the id counters, loads the rows and compares every table row by row (about 15 s).
