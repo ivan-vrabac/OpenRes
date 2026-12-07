@@ -59,17 +59,21 @@ Você deve ter pelo menos 16 anos ou permissão de um pai, mãe ou responsável 
 
 Créditos, matérias-primas, produtos, hexágonos, seu Campus, fábricas, Tantalum-180m e todos os demais itens são apenas parte do jogo. Não têm valor no mundo real, não são sua propriedade, não podem ser trocados por dinheiro e podem ser modificados, reequilibrados ou removidos por nós a qualquer momento.
 
-## 6. Compra do jogo
+## 6. Jogo grátis e jogo completo
 
-OpenRes é vendido pelo Google Play no Android e pela App Store no iPhone. O Google ou a Apple processa a compra e o pagamento, e nunca vemos seus dados de pagamento.
+O OpenRes pode ser baixado e jogado de graça. O jogo grátis tem limites: 100 hexágonos por nível do campus, no máximo 500 hexágonos, e níveis do campus até o 5. Uma compra única no aplicativo, o jogo completo, remove esses limites: até 5.000 hexágonos e todos os 50 níveis do campus. Se você comprou o OpenRes quando ele era um aplicativo pago, o jogo completo já é seu.
 
-Você compra a permissão de instalar e jogar descrita na seção 1. Não compra itens, resultados ou progresso no jogo, um conjunto fixo de recursos nem a promessa de que o jogo ou seu mundo funcionará por qualquer período.
+As compras são feitas pelo Google Play no Android e pela App Store no iPhone. O Google ou a Apple processam a compra e o pagamento, e nunca vemos seus dados de pagamento.
 
-O jogo é conteúdo digital disponibilizado assim que você o baixa. Quando a lei permitir, ao comprar, baixar ou abrir o jogo, você solicita o fornecimento imediato e aceita perder seu direito de arrependimento a partir desse momento.
+O que você compra é a permissão para jogar o jogo descrito na seção 1 com os limites do jogo completo. Você não compra nenhum item, resultado ou progresso do jogo, um conjunto fixo de recursos nem a promessa de que o jogo ou um mundo continuará funcionando por algum período.
+
+O jogo completo é um conteúdo digital fornecido assim que a loja confirma a compra. Onde a lei permitir, ao comprá-lo você pede o fornecimento imediato e aceita que perde o direito de arrependimento a partir desse momento.
 
 Nossa política é não oferecer reembolsos onde a lei permitir. Não concedemos reembolsos ou compensações por conta própria, especialmente se você parar de jogar, excluir a conta, for suspenso ou banido por descumprir estes termos ou se o jogo, equilíbrio ou mundo for modificado ou reiniciado.
 
 Quando não for possível excluir um reembolso, aplicam-se somente as regras de reembolso da loja em que você comprou o jogo (Google Play ou Apple App Store) que sejam pertinentes à sua compra, dentro dos prazos definidos por essa loja; o reembolso é feito por meio dela. Recusamos solicitações que cheguem até nós depois que o prazo de reembolso da própria loja tiver terminado.
+
+Se uma compra do jogo completo for reembolsada, cancelada ou contestada no banco, o jogo completo termina para essa empresa. Uma empresa que então tenha mais hexágonos ou um nível do campus mais alto do que o jogo grátis permite é suspensa, porque usa limites que não foram pagos. Podemos encerrar a suspensão, por exemplo quando o jogo completo é comprado novamente.
 
 Isso não limita direitos obrigatórios do consumidor que não possam ser excluídos por lei.
 

@@ -59,17 +59,21 @@ En az 16 yaşında olmalı veya ebeveyn ya da vasinizin iznine sahip olmalısın
 
 Krediler, ham maddeler, ürünler, altıgenler, Campus'unuz, fabrikalar, Tantalum-180m ve diğer tüm oyun öğeleri yalnızca oyunun parçasıdır. Gerçek dünyada değerleri yoktur, mülkiyetinizde değildir, paraya çevrilemez ve tarafımızdan istendiği zaman değiştirilebilir, yeniden dengelenebilir veya kaldırılabilir.
 
-## 6. Oyunun satın alınması
+## 6. Ücretsiz oyun ve tam oyun
 
-OpenRes, Android’de Google Play üzerinden ve iPhone’da App Store üzerinden satılır. Satın alma ve ödeme işlemlerini Google veya Apple yürütür; ödeme bilgilerinizi hiçbir zaman görmeyiz.
+OpenRes ücretsiz olarak indirilip oynanabilir. Ücretsiz oyunun sınırları vardır: kampüs seviyesi başına 100 altıgen, en fazla 500 altıgen ve 5'e kadar kampüs seviyeleri. Tek seferlik bir uygulama içi satın alma olan tam oyun bu sınırları kaldırır: 5.000 altıgene kadar ve 50 kampüs seviyesinin tamamı. OpenRes'i ücretli bir uygulamayken satın aldıysanız tam oyun zaten sizindir.
 
-Satın aldığınız şey, 1. bölümde açıklanan oyunu yükleme ve oynama iznidir. Oyun içi öğeler, sonuçlar veya ilerleme, sabit bir özellik seti ya da oyunun veya dünyasının belirli bir süre çalışacağına dair söz satın almazsınız.
+Satın almalar Android'de Google Play, iPhone'da App Store üzerinden yapılır. Satın almayı ve ödemeyi Google veya Apple yürütür ve ödeme bilgilerinizi asla görmeyiz.
 
-Oyun, indirdiğiniz anda sağlanan dijital içeriktir. Yasaların izin verdiği yerlerde oyunu satın alarak, indirerek veya açarak derhâl sağlanmasını talep eder ve o andan itibaren cayma hakkınızı kaybettiğinizi kabul edersiniz.
+Satın aldığınız şey, 1. bölümde anlatılan oyunu tam oyunun sınırlarıyla oynama iznidir. Herhangi bir oyun içi öğe, sonuç veya ilerleme, sabit bir özellik seti ya da oyunun veya bir dünyanın belirli bir süre çalışmaya devam edeceği sözü satın almazsınız.
+
+Tam oyun, mağaza satın almayı onayladığı anda sağlanan dijital içeriktir. Yasanın izin verdiği yerlerde, satın alarak hemen sağlanmasını istemiş olursunuz ve o andan itibaren cayma hakkınızı kaybettiğinizi kabul edersiniz.
 
 Yasaların izin verdiği ölçüde politikamız para iadesi yapılmamasıdır. Özellikle oynamayı bırakmanız, hesabınızı silmeniz, koşulları ihlal nedeniyle askıya alınmanız veya yasaklanmanız ya da oyunun, dengesinin veya dünyasının değiştirilmesi veya sıfırlanması durumunda kendi adımıza iade veya tazminat sağlamayız.
 
 Para iadesinin hariç tutulamadığı durumlarda, yalnızca oyunu satın aldığınız mağazanın (Google Play veya Apple App Store) satın alımınıza uygulanan iade kuralları, o mağazanın belirlediği süreler içinde geçerlidir; iade o mağaza üzerinden yapılır. Mağazanın kendi iade süresi sona erdikten sonra bize ulaşan talepleri reddederiz.
+
+Tam oyun satın alımı iade edilir, iptal edilir veya banka üzerinden geri alınırsa, o şirket için tam oyun sona erer. O sırada ücretsiz oyunun izin verdiğinden daha fazla altıgene veya daha yüksek bir kampüs seviyesine sahip olan şirket, ücreti ödenmemiş sınırları kullandığı için askıya alınır. Askıyı kaldırabiliriz, örneğin tam oyun yeniden satın alındığında.
 
 Bu hüküm, zorunlu tüketici mevzuatının sağladığı ve kaldırılamayan hakları sınırlamaz.
 

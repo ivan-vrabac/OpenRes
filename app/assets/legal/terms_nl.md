@@ -59,17 +59,21 @@ U moet minstens 16 jaar zijn of toestemming van een ouder of voogd hebben.
 
 Credits, grondstoffen, producten, zeshoeken, uw Campus, fabrieken, Tantalum-180m en alle andere spelvoorwerpen maken uitsluitend deel uit van het spel. Ze hebben geen werkelijke waarde, zijn niet uw eigendom, kunnen niet voor geld worden ingewisseld en mogen door ons op ieder moment worden gewijzigd, opnieuw gebalanceerd of verwijderd.
 
-## 6. Het spel kopen
+## 6. Gratis game en volledige game
 
-OpenRes wordt op Android verkocht via Google Play en op iPhone via de App Store. Google of Apple verwerkt de aankoop en betaling; wij zien uw betaalgegevens nooit.
+OpenRes kan gratis worden gedownload en gespeeld. De gratis game heeft grenzen: 100 hexen per campusniveau, hooguit 500 hexen, en campusniveaus tot 5. Een eenmalige in-app-aankoop, de volledige game, heft deze grenzen op: tot 5.000 hexen en alle 50 campusniveaus. Heb je OpenRes gekocht toen het een betaalde app was, dan is de volledige game al van jou.
 
-Wat u koopt, is toestemming om het in artikel 1 beschreven spel te installeren en te spelen. U koopt geen spelvoorwerpen, resultaten of voortgang, vast functiepakket of toezegging dat het spel of de wereld gedurende een bepaalde tijd blijft bestaan.
+Aankopen gaan via Google Play op Android en via de App Store op iPhone. Google of Apple regelt de aankoop en de betaling, en wij zien je betaalgegevens nooit.
 
-Het spel is digitale inhoud die onmiddellijk bij het downloaden wordt geleverd. Waar de wet dit toestaat, vraagt u door het spel te kopen, downloaden of openen om onmiddellijke levering en aanvaardt u dat u vanaf dat moment uw herroepingsrecht verliest.
+Wat je koopt is de toestemming om de game uit hoofdstuk 1 te spelen met de grenzen van de volledige game. Je koopt geen voorwerpen, resultaten of voortgang in de game, geen vaste set functies en geen belofte dat de game of een wereld een bepaalde tijd blijft draaien.
+
+De volledige game is digitale inhoud die wordt geleverd zodra de winkel de aankoop bevestigt. Waar de wet dat toestaat, vraag je met de aankoop om directe levering en aanvaard je dat je vanaf dat moment je herroepingsrecht verliest.
 
 Ons beleid is geen terugbetalingen, voor zover wettelijk toegestaan. Wij bieden zelf geen terugbetaling of vergoeding, met name niet als u stopt met spelen, uw account verwijdert, wordt geschorst of verbannen wegens schending van deze voorwaarden of als het spel, de balans of de wereld wordt veranderd of gereset.
 
 Wanneer een terugbetaling niet kan worden uitgesloten, gelden uitsluitend de terugbetalingsregels van de winkel waar u het spel hebt gekocht (Google Play of Apple App Store) die op uw aankoop van toepassing zijn, binnen de door die winkel vastgestelde termijnen; de terugbetaling verloopt via die winkel. We weigeren verzoeken die ons bereiken nadat de eigen terugbetalingstermijn van die winkel is verstreken.
+
+Als een aankoop van de volledige game wordt terugbetaald, geannuleerd of via de bank teruggeboekt, eindigt de volledige game voor dat bedrijf. Een bedrijf dat dan meer hexen of een hoger campusniveau heeft dan de gratis game toestaat, wordt geschorst, omdat het grenzen gebruikt die niet zijn betaald. We kunnen de schorsing opheffen, bijvoorbeeld wanneer de volledige game opnieuw wordt gekocht.
 
 Dit beperkt geen dwingende consumentenrechten die wettelijk niet mogen worden uitgesloten.
 

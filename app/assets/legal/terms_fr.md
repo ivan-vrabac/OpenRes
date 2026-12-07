@@ -59,17 +59,21 @@ Vous devez avoir au moins 16 ans ou l'autorisation d'un parent ou tuteur.
 
 Les crédits, matières premières, produits, hexagones, votre Campus, usines, Tantalum-180m et tous les autres objets du jeu n'existent que dans le jeu. Ils n'ont aucune valeur réelle, ne sont pas votre propriété, ne sont pas échangeables contre de l'argent et peuvent être modifiés, rééquilibrés ou supprimés à tout moment par nos soins.
 
-## 6. Achat du jeu
+## 6. Jeu gratuit et jeu complet
 
-OpenRes est vendu sur Google Play pour Android et sur l’App Store pour iPhone. Google ou Apple gère l’achat et le paiement, et nous ne voyons jamais vos données de paiement.
+OpenRes peut être téléchargé et joué gratuitement. Le jeu gratuit a des limites : 100 hexagones par niveau du campus, 500 hexagones au maximum, et des niveaux du campus jusqu'à 5. Un achat intégré unique, le jeu complet, supprime ces limites : jusqu'à 5 000 hexagones et les 50 niveaux du campus. Si vous avez acheté OpenRes quand c'était une application payante, le jeu complet vous appartient déjà.
 
-Vous achetez l'autorisation d'installer et de jouer décrite à la section 1. Vous n'achetez aucun objet, résultat ou progression dans le jeu, ensemble fixe de fonctionnalités, ni la promesse que le jeu ou son monde restera disponible pendant une durée donnée.
+Les achats se font via Google Play sur Android et via l'App Store sur iPhone. Google ou Apple gère l'achat et le paiement, et nous ne voyons jamais vos données de paiement.
 
-Le jeu est un contenu numérique fourni dès son téléchargement. Lorsque la loi le permet, en achetant, téléchargeant ou ouvrant le jeu, vous demandez sa fourniture immédiate et acceptez de perdre votre droit de rétractation à compter de ce moment.
+Ce que vous achetez, c'est l'autorisation de jouer au jeu décrit à la section 1 avec les limites du jeu complet. Vous n'achetez aucun objet, résultat ou progression du jeu, ni un ensemble fixe de fonctionnalités, ni la promesse que le jeu ou un monde continue de fonctionner pendant une durée donnée.
+
+Le jeu complet est un contenu numérique fourni dès que la boutique confirme l'achat. Lorsque la loi le permet, en l'achetant, vous demandez sa fourniture immédiate et vous acceptez de perdre votre droit de rétractation à partir de ce moment.
 
 Notre politique est de ne procéder à aucun remboursement dans la mesure permise par la loi. Nous n'offrons nous-mêmes ni remboursement ni indemnité, notamment si vous cessez de jouer, supprimez votre compte, êtes suspendu ou banni pour non-respect des présentes conditions, ou si le jeu, son équilibre ou son univers est modifié ou réinitialisé.
 
 Lorsqu’un remboursement ne peut pas être exclu, seules s’appliquent les règles de remboursement du magasin où vous avez acheté le jeu (Google Play ou l’Apple App Store) applicables à votre achat, dans les délais fixés par ce magasin ; le remboursement est effectué par ce magasin. Nous refusons les demandes qui nous parviennent après l’expiration de la période de remboursement propre à ce magasin.
+
+Si un achat du jeu complet est remboursé, annulé ou contesté auprès de la banque, le jeu complet prend fin pour cette entreprise. Une entreprise qui a alors plus d'hexagones ou un niveau du campus plus élevé que ce que permet le jeu gratuit est suspendue, car elle utilise des limites qui n'ont pas été payées. Nous pouvons lever la suspension, par exemple lorsque le jeu complet est racheté.
 
 Cela ne limite pas les droits impératifs des consommateurs que la loi interdit d'exclure.
 

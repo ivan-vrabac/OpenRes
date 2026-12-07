@@ -59,17 +59,21 @@ Musisz mieć co najmniej 16 lat albo zgodę rodzica lub opiekuna.
 
 Kredyty, surowce, produkty, heksy, Campus, fabryki, Tantalum-180m i wszystkie inne przedmioty istnieją tylko w grze. Nie mają rzeczywistej wartości, nie stanowią Twojej własności, nie można ich wymienić na pieniądze i mogą być przez nas w dowolnym czasie zmieniane, ponownie balansowane lub usuwane.
 
-## 6. Zakup gry
+## 6. Darmowa gra i pełna gra
 
-OpenRes jest sprzedawany przez Google Play na Androidzie oraz przez App Store na iPhonie. Google lub Apple obsługuje zakup i płatność, a my nigdy nie widzimy Twoich danych płatniczych.
+OpenRes można pobrać i grać w niego za darmo. Darmowa gra ma ograniczenia: 100 heksów na poziom kampusu, najwyżej 500 heksów i poziomy kampusu do 5. Jednorazowy zakup w aplikacji, pełna gra, znosi te ograniczenia: do 5000 heksów i wszystkie 50 poziomów kampusu. Jeśli kupiłeś OpenRes, gdy był płatną aplikacją, pełna gra jest już twoja.
 
-Kupujesz zezwolenie na instalowanie i używanie gry opisane w punkcie 1. Nie kupujesz przedmiotów, wyników ani postępów, stałego zestawu funkcji ani obietnicy, że gra lub jej świat będzie działać przez określony czas.
+Zakupy odbywają się przez Google Play na Androidzie i przez App Store na iPhonie. Zakup i płatność obsługuje Google lub Apple, a my nigdy nie widzimy twoich danych płatniczych.
 
-Gra jest treścią cyfrową dostarczaną od razu po pobraniu. Tam, gdzie prawo na to pozwala, kupując, pobierając lub otwierając grę, żądasz natychmiastowego dostarczenia i akceptujesz utratę prawa odstąpienia od umowy od tego momentu.
+Kupujesz pozwolenie na granie w grę opisaną w punkcie 1 z limitami pełnej gry. Nie kupujesz żadnego przedmiotu, wyniku ani postępu w grze, stałego zestawu funkcji ani obietnicy, że gra lub świat będą działać przez określony czas.
+
+Pełna gra jest treścią cyfrową dostarczaną, gdy tylko sklep potwierdzi zakup. Tam, gdzie prawo na to pozwala, kupując ją, żądasz natychmiastowego dostarczenia i przyjmujesz do wiadomości, że od tej chwili tracisz prawo do odstąpienia od umowy.
 
 Nasza polityka to brak zwrotów pieniędzy w zakresie dozwolonym przez prawo. Nie zapewniamy własnych zwrotów ani odszkodowań, w szczególności jeśli przestaniesz grać, usuniesz konto, zostaniesz zawieszony lub zbanowany za naruszenie warunków albo gra, jej balans lub świat zostaną zmienione lub zresetowane.
 
 Jeśli nie można wyłączyć prawa do zwrotu, zastosowanie mają wyłącznie zasady zwrotów sklepu, w którym kupiono grę (Google Play lub Apple App Store), właściwe dla danego zakupu i obowiązujące w terminach określonych przez ten sklep; zwrot jest realizowany za pośrednictwem tego sklepu. Odrzucamy wnioski, które dotrą do nas po upływie własnego terminu zwrotu obowiązującego w danym sklepie.
+
+Jeśli zakup pełnej gry zostanie zwrócony, anulowany lub cofnięty przez bank, pełna gra dla tej firmy się kończy. Firma, która ma wtedy więcej heksów lub wyższy poziom kampusu, niż pozwala darmowa gra, zostaje zawieszona, ponieważ korzysta z limitów, za które nie zapłacono. Możemy znieść zawieszenie, na przykład gdy pełna gra zostanie kupiona ponownie.
 
 Nie ogranicza to praw konsumenta wynikających z bezwzględnie obowiązujących przepisów.
 
