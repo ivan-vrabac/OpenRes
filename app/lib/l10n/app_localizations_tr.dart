@@ -545,6 +545,42 @@ class AppLocalizationsTr extends AppLocalizations {
   String get full => 'Dolu';
 
   @override
+  String get fullGame => 'Tam oyun';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$free yerine $full altıgene kadar tutun ve kampüsünüzü 5. seviyenin ötesine, 50. seviyeye kadar büyütün.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$price karşılığında aç';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Şu anda ödeyemiyor musunuz? Bize yazın; uygunsanız size mağaza için ücretsiz bir kod gönderebiliriz.';
+
+  @override
+  String get fullGamePending =>
+      'Ödeme henüz tamamlanmadı. Tamamlanır tamamlanmaz oyun açılır.';
+
+  @override
+  String get fullGameRestore => 'Satın alımı geri yükle';
+
+  @override
+  String get fullGameSupport =>
+      'Oyunun geliştirilmesi ve bakımı para gerektirir. Oyunu destekleyin ve tam oyunu açın: bu tek satın alma bizi ayakta tutar. Teşekkürler!';
+
+  @override
+  String get fullGameThanks =>
+      'Tam oyuna sahipsiniz. OpenRes’i desteklediğiniz için teşekkürler!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Mağaza şu anda kullanılamıyor. Daha sonra tekrar deneyin.';
+
+  @override
   String get fullScreen => 'Tam ekran';
 
   @override
@@ -1357,7 +1393,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Yüzde, çalışan tesislerinin ihtiyaç duyduğu elektriğin şu anda ne kadarının üretildiğini gösterir: %0 elektrik yok, %100 tam yeterli, %100 üstü gerekenden fazla. %50 kadar kırmızı, %75 kadar turuncu, üstü yeşil.';
+      'Yüzde, çalışan tesislerinin ihtiyaç duyduğu elektriğin şu anda ne kadarının üretildiğini gösterir: %0 elektrik yok, %100 tam yeterli, %100 üstü gerekenden fazla.';
 
   @override
   String get priceHistory => 'Fiyat geçmişi';
@@ -1384,6 +1420,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Tam oyunu satın al';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1495,6 +1534,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'Kaynaklar';
+
+  @override
+  String get restorePurchases => 'Satın Alımları Geri Yükle';
 
   @override
   String get retry => 'Tekrar dene';
@@ -1954,6 +1996,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Kampüs seviye $p1\'te açılır';
   }
+
+  @override
+  String get unlockFullGame => 'Tam oyunu aç';
 
   @override
   String get unlocks => 'Kilidi açar';

@@ -551,6 +551,41 @@ class AppLocalizationsSr extends AppLocalizations {
   String get full => 'Пуно';
 
   @override
+  String get fullGame => 'Пуна игра';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Држи до $full хексова уместо $free и развијај Кампус даље од нивоа 5 све до нивоа 50.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Откључај за $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Не можеш сада да платиш? Пиши нам и, ако испуњаваш услове, можемо да ти пошаљемо бесплатан код за продавницу.';
+
+  @override
+  String get fullGamePending =>
+      'Плаћање још није завршено. Игра се откључава чим буде.';
+
+  @override
+  String get fullGameRestore => 'Врати куповину';
+
+  @override
+  String get fullGameSupport =>
+      'Развој и одржавање игре коштају. Подржи игру и откључај пуну игру: ова једна куповина нас одржава. Хвала!';
+
+  @override
+  String get fullGameThanks => 'Имаш пуну игру. Хвала што подржаваш OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Продавница тренутно није доступна. Покушај поново касније.';
+
+  @override
   String get fullScreen => 'Цео екран';
 
   @override
@@ -1363,7 +1398,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба. Црвено до 50 %, наранџасто до 75 %, зелено изнад.';
+      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба.';
 
   @override
   String get priceHistory => 'Историја цена';
@@ -1391,6 +1426,9 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Купи пуну игру';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1503,6 +1541,9 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'Ресурси';
+
+  @override
+  String get restorePurchases => 'Врати куповине';
 
   @override
   String get retry => 'Покушај поново';
@@ -1963,6 +2004,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Откључава се на разини Кампуса $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Откључај пуну игру';
 
   @override
   String get unlocks => 'Откључава';
@@ -3606,6 +3650,41 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String get full => 'Пуно';
 
   @override
+  String get fullGame => 'Пуна игра';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Држи до $full хексова уместо $free и развијај Кампус даље од нивоа 5 све до нивоа 50.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Откључај за $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Не можеш сада да платиш? Пиши нам и, ако испуњаваш услове, можемо да ти пошаљемо бесплатан код за продавницу.';
+
+  @override
+  String get fullGamePending =>
+      'Плаћање још није завршено. Игра се откључава чим буде.';
+
+  @override
+  String get fullGameRestore => 'Врати куповину';
+
+  @override
+  String get fullGameSupport =>
+      'Развој и одржавање игре коштају. Подржи игру и откључај пуну игру: ова једна куповина нас одржава. Хвала!';
+
+  @override
+  String get fullGameThanks => 'Имаш пуну игру. Хвала што подржаваш OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Продавница тренутно није доступна. Покушај поново касније.';
+
+  @override
   String get fullScreen => 'Цео екран';
 
   @override
@@ -4418,7 +4497,7 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get powerSupplyInfo =>
-      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба. Црвено до 50 %, наранџасто до 75 %, зелено изнад.';
+      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба.';
 
   @override
   String get priceHistory => 'Историја цена';
@@ -4446,6 +4525,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Купи пуну игру';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -4558,6 +4640,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get resourcesLabel => 'Ресурси';
+
+  @override
+  String get restorePurchases => 'Врати куповине';
 
   @override
   String get retry => 'Покушај поново';
@@ -5018,6 +5103,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String unlockedAtCampusLevel(Object p1) {
     return 'Откључава се на разини Кампуса $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Откључај пуну игру';
 
   @override
   String get unlocks => 'Откључава';

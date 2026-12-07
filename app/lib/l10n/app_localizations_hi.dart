@@ -548,6 +548,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String get full => 'भरा हुआ';
 
   @override
+  String get fullGame => 'पूरा गेम';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$free की जगह $full हेक्स तक रखें और अपने कैंपस को स्तर 5 से आगे स्तर 50 तक बढ़ाएँ।';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$price में अनलॉक करें';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'अभी भुगतान नहीं कर सकते? हमें लिखें, और अगर आप पात्र हैं तो हम आपको स्टोर का मुफ़्त कोड भेज सकते हैं।';
+
+  @override
+  String get fullGamePending =>
+      'भुगतान अभी पूरा नहीं हुआ है। पूरा होते ही गेम अनलॉक हो जाएगा।';
+
+  @override
+  String get fullGameRestore => 'खरीद बहाल करें';
+
+  @override
+  String get fullGameSupport =>
+      'गेम बनाने और चलाने में पैसे लगते हैं। गेम का साथ दें और पूरा गेम अनलॉक करें: यह एक खरीद हमें चलाए रखती है। धन्यवाद!';
+
+  @override
+  String get fullGameThanks =>
+      'आपके पास पूरा गेम है। OpenRes का साथ देने के लिए धन्यवाद!';
+
+  @override
+  String get fullGameUnavailable =>
+      'स्टोर अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।';
+
+  @override
   String get fullScreen => 'पूरी स्क्रीन';
 
   @override
@@ -1360,7 +1396,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'प्रतिशत दिखाता है कि आपके चालू संयंत्रों को जितनी बिजली चाहिए, उसका कितना हिस्सा अभी बन रहा है: 0 % कोई बिजली नहीं, 100 % ठीक पर्याप्त, 100 % से ऊपर ज़रूरत से ज़्यादा। 50 % तक लाल, 75 % तक नारंगी, उससे ऊपर हरा।';
+      'प्रतिशत दिखाता है कि आपके चालू संयंत्रों को जितनी बिजली चाहिए, उसका कितना हिस्सा अभी बन रहा है: 0 % कोई बिजली नहीं, 100 % ठीक पर्याप्त, 100 % से ऊपर ज़रूरत से ज़्यादा।';
 
   @override
   String get priceHistory => 'मूल्य इतिहास';
@@ -1387,6 +1423,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'पूरा गेम खरीदें';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1497,6 +1536,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'संसाधन';
+
+  @override
+  String get restorePurchases => 'खरीद बहाल करें';
 
   @override
   String get retry => 'फिर प्रयास करें';
@@ -1955,6 +1997,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'कैंपस स्तर $p1 पर खुलता है';
   }
+
+  @override
+  String get unlockFullGame => 'पूरा गेम अनलॉक करें';
 
   @override
   String get unlocks => 'अनलॉक करता है';

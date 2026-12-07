@@ -552,6 +552,41 @@ class AppLocalizationsHr extends AppLocalizations {
   String get full => 'Puno';
 
   @override
+  String get fullGame => 'Puna igra';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Drži do $full heksova umjesto $free i razvijaj Campus dalje od razine 5 sve do razine 50.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Otključaj za $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Ne možeš sada platiti? Piši nam i, ako ispunjavaš uvjete, možemo ti poslati besplatan kod za trgovinu.';
+
+  @override
+  String get fullGamePending =>
+      'Plaćanje još nije završeno. Igra se otključava čim bude.';
+
+  @override
+  String get fullGameRestore => 'Vrati kupnju';
+
+  @override
+  String get fullGameSupport =>
+      'Razvoj i održavanje igre koštaju. Podrži igru i otključaj punu igru: ova jedna kupnja nas održava. Hvala!';
+
+  @override
+  String get fullGameThanks => 'Imaš punu igru. Hvala što podržavaš OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Trgovina trenutno nije dostupna. Pokušaj ponovno kasnije.';
+
+  @override
   String get fullScreen => 'Cijeli zaslon';
 
   @override
@@ -1364,7 +1399,7 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Postotak pokazuje koliko struje koju trebaju tvoja postrojenja u radu se trenutno proizvodi: 0 % nema struje, 100 % točno dovoljno, više od 100 % više nego što treba. Crveno do 50 %, narančasto do 75 %, zeleno iznad.';
+      'Postotak pokazuje koliko struje koju trebaju tvoja postrojenja u radu se trenutno proizvodi: 0 % nema struje, 100 % točno dovoljno, više od 100 % više nego što treba.';
 
   @override
   String get priceHistory => 'Povijest cijena';
@@ -1391,6 +1426,9 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Kupi punu igru';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1503,6 +1541,9 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'Resursi';
+
+  @override
+  String get restorePurchases => 'Vrati kupnje';
 
   @override
   String get retry => 'Pokušaj ponovno';
@@ -1963,6 +2004,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Otključava se na razini Kampusa $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Otključaj punu igru';
 
   @override
   String get unlocks => 'Otključava';

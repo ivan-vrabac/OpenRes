@@ -552,6 +552,42 @@ class AppLocalizationsFr extends AppLocalizations {
   String get full => 'Plein';
 
   @override
+  String get fullGame => 'Jeu complet';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Gardez jusqu\'à $full hexagones au lieu de $free et développez votre campus au-delà du niveau 5 jusqu\'au niveau 50.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Débloquer pour $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Vous ne pouvez pas payer maintenant ? Écrivez-nous et, si vous y avez droit, nous pourrons vous envoyer un code gratuit pour la boutique.';
+
+  @override
+  String get fullGamePending =>
+      'Le paiement n\'est pas encore terminé. Le jeu se débloque dès qu\'il l\'est.';
+
+  @override
+  String get fullGameRestore => 'Restaurer l\'achat';
+
+  @override
+  String get fullGameSupport =>
+      'Le développement et l\'entretien du jeu coûtent de l\'argent. Soutenez le jeu et débloquez le jeu complet : cet unique achat nous fait vivre. Merci !';
+
+  @override
+  String get fullGameThanks =>
+      'Vous avez le jeu complet. Merci de soutenir OpenRes !';
+
+  @override
+  String get fullGameUnavailable =>
+      'La boutique n\'est pas disponible pour le moment. Réessayez plus tard.';
+
+  @override
   String get fullScreen => 'Plein écran';
 
   @override
@@ -1368,7 +1404,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Le pourcentage indique quelle part de l\'électricité dont vos usines en marche ont besoin est produite en ce moment : 0 % aucune énergie, 100 % juste assez, plus de 100 % plus que nécessaire. Rouge jusqu\'à 50 %, orange jusqu\'à 75 %, vert au-delà.';
+      'Le pourcentage indique quelle part de l\'électricité dont vos usines en marche ont besoin est produite en ce moment : 0 % aucune énergie, 100 % juste assez, plus de 100 % plus que nécessaire.';
 
   @override
   String get priceHistory => 'Historique des prix';
@@ -1395,6 +1431,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Acheter le jeu complet';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1507,6 +1546,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'Ressources';
+
+  @override
+  String get restorePurchases => 'Restaurer les achats';
 
   @override
   String get retry => 'Réessayer';
@@ -1970,6 +2012,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Débloqué au niveau de Campus $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Débloquer le jeu complet';
 
   @override
   String get unlocks => 'Débloque';

@@ -85,7 +85,10 @@ class _HexesTabState extends State<HexesTab> {
         Row(children: [
           Expanded(child: _stat(context.l10n.grossProfitH, 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
           const SizedBox(width: 8),
-          Expanded(child: _stat(context.l10n.hexesLeased, fmtFull(all.length), Icons.hexagon_outlined)),
+          Expanded(child: _stat(context.l10n.hexesLeased,
+              // a free player sees the limit (owner 2026-12-07: honest, the unlock is the next step)
+              co.state['unlocked'] == false ? '${fmtFull(all.length)} / ${fmtFull((co.state['maxHexes'] as num?) ?? 500)}' : fmtFull(all.length),
+              Icons.hexagon_outlined)),
         ]),
         if (due.isNotEmpty) ...[
           const SizedBox(height: 12),
