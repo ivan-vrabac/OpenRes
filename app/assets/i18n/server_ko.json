@@ -24,6 +24,7 @@
     "delivery_quest_not_found": "배송 퀘스트를 찾을 수 없습니다",
     "disabled": "이 기능은 활성화되지 않았습니다.",
     "every_supervisor_is_already_working_on_a_hex": "모든 감독관이 이미 육각형 구역에서 일하고 있습니다",
+    "free_campus_limit": "무료 게임은 캠퍼스 레벨 {level}까지입니다. 정식 게임을 해제하면 {max}레벨 전체를 이용할 수 있습니다.",
     "free_hex_limit": "무료 게임은 헥스 {max}개까지입니다. 정식 게임을 해제하면 최대 {full}개까지 보유할 수 있습니다.",
     "google_sign_in_failed_please_try_again": "Google 로그인에 실패했습니다. 다시 시도하세요.",
     "google_sign_in_is_not_set_up_on_this_server": "이 서버에는 Google 로그인이 설정되지 않았습니다",

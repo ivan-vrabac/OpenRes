@@ -552,7 +552,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return '$free की जगह $full हेक्स तक रखें।';
+    return '$free की जगह $full हेक्स तक रखें और अपने कैंपस को स्तर 5 से आगे स्तर 50 तक बढ़ाएँ।';
   }
 
   @override
@@ -1423,6 +1423,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'पूरा गेम खरीदें';
 
   @override
   String get putTantalum180mIntoResearchEvery =>

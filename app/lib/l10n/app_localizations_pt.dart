@@ -557,7 +557,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return 'Tenha até $full hexágonos em vez de $free.';
+    return 'Tenha até $full hexágonos em vez de $free e faça o campus crescer além do nível 5 até ao nível 50.';
   }
 
   @override
@@ -1430,6 +1430,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Comprar jogo completo';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -3657,7 +3660,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return 'Tenha até $full hexágonos em vez de $free.';
+    return 'Tenha até $full hexágonos em vez de $free e faça o campus crescer além do nível 5 até o nível 50.';
   }
 
   @override
@@ -4530,6 +4533,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Comprar jogo completo';
 
   @override
   String get putTantalum180mIntoResearchEvery =>

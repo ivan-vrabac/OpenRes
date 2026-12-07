@@ -175,6 +175,7 @@ class _CampusScreenState extends State<CampusScreen> {
     setState(() { _busy = false; _acting = null; });
     if (!r.ok) {
       _snack(r.message ?? context.l10n.couldNotDoThatCheckYour, error: true);
+      if (r.code == 'free_campus_limit') showFullGameSheet(context);
       return;
     }
     if (done != null) _snack(done);
@@ -184,6 +185,11 @@ class _CampusScreenState extends State<CampusScreen> {
 
   Future<void> _upgrade() async {
     final lv = _co.campusLevel;
+    // the free game stops at Campus level 5 (owner 2026-12-07): the unlock sheet instead of the upgrade
+    if (_co.state['unlocked'] == false && lv >= 5) {
+      showFullGameSheet(context);
+      return;
+    }
     await _act('/api/v3/campus/upgrade', const {}, tr.campusLevelReached('${lv + 1}'));
   }
 
@@ -702,15 +708,32 @@ class _CampusScreenState extends State<CampusScreen> {
         ]);
       }),
       const SizedBox(height: 14),
-      SlideToConfirm(
-        label: ready ? context.l10n.slideToUpgrade : context.l10n.notEnoughYet,
-        sublabel: fmtCredits(credits),
-        icon: Icons.upgrade,
-        enabled: ready && !_busy,
-        busy: _acting == '/api/v3/campus/upgrade',
-        radius: 14,
-        onConfirm: _upgrade,
-      ),
+      // owner 2026-12-07: the free game stops at Campus level 5: the upgrade is grayed out and leads to the full game
+      if (_co.state['unlocked'] == false && _co.campusLevel >= 5)
+        SizedBox(
+          height: 56,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.t54,
+              backgroundColor: Colors.white.withValues(alpha: 0.04),
+              side: const BorderSide(color: Colors.white24),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: () => showFullGameSheet(context),
+            icon: const Icon(Icons.lock_outline),
+            label: Text(context.l10n.purchaseFullGame, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        )
+      else
+        SlideToConfirm(
+          label: ready ? context.l10n.slideToUpgrade : context.l10n.notEnoughYet,
+          sublabel: fmtCredits(credits),
+          icon: Icons.upgrade,
+          enabled: ready && !_busy,
+          busy: _acting == '/api/v3/campus/upgrade',
+          radius: 14,
+          onConfirm: _upgrade,
+        ),
     ]));
   }
 

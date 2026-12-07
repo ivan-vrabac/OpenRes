@@ -555,7 +555,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return 'Tieni fino a $full esagoni invece di $free.';
+    return 'Tieni fino a $full esagoni invece di $free e fai crescere il campus oltre il livello 5 fino al livello 50.';
   }
 
   @override
@@ -1430,6 +1430,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Acquista il gioco completo';
 
   @override
   String get putTantalum180mIntoResearchEvery =>

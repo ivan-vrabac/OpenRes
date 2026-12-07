@@ -538,7 +538,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return '$free개 대신 최대 $full개의 헥스를 보유하세요.';
+    return '$free개 대신 최대 $full개의 헥스를 보유하고, 캠퍼스를 레벨 5 이후 레벨 50까지 키우세요.';
   }
 
   @override
@@ -1394,6 +1394,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => '정식 게임 구매';
 
   @override
   String get putTantalum180mIntoResearchEvery =>

@@ -552,7 +552,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return 'Držte až $full hexů místo $free.';
+    return 'Držte až $full hexů místo $free a rozvíjejte kampus za úroveň 5 až na úroveň 50.';
   }
 
   @override
@@ -1423,6 +1423,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Koupit plnou hru';
 
   @override
   String get putTantalum180mIntoResearchEvery =>

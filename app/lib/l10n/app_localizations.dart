@@ -1052,7 +1052,7 @@ abstract class AppLocalizations {
   /// No description provided for @fullGameBenefit.
   ///
   /// In en, this message translates to:
-  /// **'Hold up to {full} hexes instead of {free}.'**
+  /// **'Hold up to {full} hexes instead of {free}, and grow your Campus past level 5 up to level 50.'**
   String fullGameBenefit(Object free, Object full);
 
   /// No description provided for @fullGameBuy.
@@ -2482,6 +2482,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Google'**
   String get providerGoogle;
+
+  /// No description provided for @purchaseFullGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase full game'**
+  String get purchaseFullGame;
 
   /// No description provided for @putTantalum180mIntoResearchEvery.
   ///

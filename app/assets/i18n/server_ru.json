@@ -24,6 +24,7 @@
     "delivery_quest_not_found": "Задание на доставку не найдено",
     "disabled": "Эта функция отключена.",
     "every_supervisor_is_already_working_on_a_hex": "Все руководители уже работают на гексах",
+    "free_campus_limit": "Бесплатная игра доступна до уровня кампуса {level}. Откройте полную версию для всех {max} уровней.",
     "free_hex_limit": "Бесплатная игра позволяет держать {max} гексов. Откройте полную версию, чтобы держать до {full}.",
     "google_sign_in_failed_please_try_again": "Не удалось войти через Google. Попробуй снова.",
     "google_sign_in_is_not_set_up_on_this_server": "Вход через Google не настроен на этом сервере",

@@ -555,7 +555,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return 'Држи до $full хексова уместо $free.';
+    return 'Држи до $full хексова уместо $free и развијај Кампус даље од нивоа 5 све до нивоа 50.';
   }
 
   @override
@@ -1426,6 +1426,9 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Купи пуну игру';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -3651,7 +3654,7 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return 'Држи до $full хексова уместо $free.';
+    return 'Држи до $full хексова уместо $free и развијај Кампус даље од нивоа 5 све до нивоа 50.';
   }
 
   @override
@@ -4522,6 +4525,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Купи пуну игру';
 
   @override
   String get putTantalum180mIntoResearchEvery =>

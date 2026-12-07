@@ -531,7 +531,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return '最多可拥有 $full 个地块，而不是 $free 个。';
+    return '最多可拥有 $full 个地块（而不是 $free 个），并可将园区从 5 级升到 50 级。';
   }
 
   @override
@@ -1379,6 +1379,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => '购买完整版';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -3540,7 +3543,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String fullGameBenefit(Object free, Object full) {
-    return '最多可拥有 $full 个地块，而不是 $free 个。';
+    return '最多可拥有 $full 个地块（而不是 $free 个），并可将园区从 5 级升到 50 级。';
   }
 
   @override
@@ -4388,6 +4391,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => '购买完整版';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
