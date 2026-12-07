@@ -574,9 +574,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get grossProfitH => 'Profitto lordo / h';
 
   @override
-  String get grossValueH => 'Valore lordo / h';
-
-  @override
   String get hexesLeased => 'Esagoni in affitto';
 
   @override
@@ -1116,6 +1113,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String needsCredits(Object amount) {
     return 'Servono $amount';
   }
+
+  @override
+  String get netProfitH => 'Profitto netto / h';
 
   @override
   String get newCompanyName => 'Nuovo nome azienda';

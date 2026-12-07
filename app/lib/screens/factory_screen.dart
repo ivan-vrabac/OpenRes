@@ -694,7 +694,7 @@ class _EnergyCard extends StatelessWidget {
     final pctText = pct == null ? '-' : pct >= 999.5 ? '999%+' : '${pct.round()}%';
     final pctColor = pct == null ? null : pct.round() <= 50 ? Colors.redAccent : pct.round() <= 75 ? Colors.orange : Colors.greenAccent;
     return Row(children: [
-      Expanded(child: _plantStat(context.l10n.grossProfitH, 'ꞓ${fmtNum(plantsValue.round())}', Icons.trending_up)),
+      Expanded(child: _plantStat(context.l10n.netProfitH, 'ꞓ${fmtNum(plantsValue.round())}', Icons.trending_up)),
       const SizedBox(width: 8),
       Expanded(child: _plantStat(context.l10n.powerSupply, pctText, Icons.bolt, valueColor: pctColor,
           onTap: () => _powerInfo(context, used, made))),

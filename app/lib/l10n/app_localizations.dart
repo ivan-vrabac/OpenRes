@@ -1085,12 +1085,6 @@ abstract class AppLocalizations {
   /// **'Gross profit / h'**
   String get grossProfitH;
 
-  /// No description provided for @grossValueH.
-  ///
-  /// In en, this message translates to:
-  /// **'Gross value / h'**
-  String get grossValueH;
-
   /// No description provided for @hexesLeased.
   ///
   /// In en, this message translates to:
@@ -1960,6 +1954,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs {amount}'**
   String needsCredits(Object amount);
+
+  /// No description provided for @netProfitH.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit / h'**
+  String get netProfitH;
 
   /// No description provided for @newCompanyName.
   ///

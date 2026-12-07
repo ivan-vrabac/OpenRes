@@ -557,9 +557,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get grossProfitH => '총이익 / h';
 
   @override
-  String get grossValueH => '총가치 / h';
-
-  @override
   String get hexesLeased => '임대한 헥스';
 
   @override
@@ -1091,6 +1088,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String needsCredits(Object amount) {
     return '$amount 필요';
   }
+
+  @override
+  String get netProfitH => '순이익 / h';
 
   @override
   String get newCompanyName => '새 회사 이름';

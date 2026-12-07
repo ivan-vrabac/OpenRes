@@ -574,9 +574,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get grossProfitH => 'Бруто добит / х';
 
   @override
-  String get grossValueH => 'Бруто вредност / х';
-
-  @override
   String get hexesLeased => 'Закупљени хексови';
 
   @override
@@ -1113,6 +1110,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String needsCredits(Object amount) {
     return 'Потребно $amount';
   }
+
+  @override
+  String get netProfitH => 'Нето добит / х';
 
   @override
   String get newCompanyName => 'Нови назив компаније';
@@ -3629,9 +3629,6 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String get grossProfitH => 'Бруто добит / х';
 
   @override
-  String get grossValueH => 'Бруто вредност / х';
-
-  @override
   String get hexesLeased => 'Закупљени хексови';
 
   @override
@@ -4168,6 +4165,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String needsCredits(Object amount) {
     return 'Потребно $amount';
   }
+
+  @override
+  String get netProfitH => 'Нето добит / х';
 
   @override
   String get newCompanyName => 'Нови назив компаније';

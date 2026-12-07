@@ -571,9 +571,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get grossProfitH => 'Hrubý zisk / h';
 
   @override
-  String get grossValueH => 'Hrubá hodnota / h';
-
-  @override
   String get hexesLeased => 'Pronajaté hexy';
 
   @override
@@ -1111,6 +1108,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String needsCredits(Object amount) {
     return 'Potřebujete $amount';
   }
+
+  @override
+  String get netProfitH => 'Čistý zisk / h';
 
   @override
   String get newCompanyName => 'Nový název společnosti';

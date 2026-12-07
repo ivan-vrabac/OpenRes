@@ -568,9 +568,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get grossProfitH => 'Brüt kâr / sa';
 
   @override
-  String get grossValueH => 'Brüt değer / sa';
-
-  @override
   String get hexesLeased => 'Kiralanan altıgenler';
 
   @override
@@ -1107,6 +1104,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String needsCredits(Object amount) {
     return '$amount gerekiyor';
   }
+
+  @override
+  String get netProfitH => 'Net kâr / sa';
 
   @override
   String get newCompanyName => 'Yeni şirket adı';

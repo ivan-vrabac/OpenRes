@@ -575,9 +575,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get grossProfitH => 'Валовая прибыль / ч';
 
   @override
-  String get grossValueH => 'Валовая стоимость / ч';
-
-  @override
   String get hexesLeased => 'Арендованные гексы';
 
   @override
@@ -1116,6 +1113,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String needsCredits(Object amount) {
     return 'Нужно $amount';
   }
+
+  @override
+  String get netProfitH => 'Чистая прибыль / ч';
 
   @override
   String get newCompanyName => 'Новое название компании';

@@ -571,9 +571,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get grossProfitH => 'सकल लाभ / h';
 
   @override
-  String get grossValueH => 'सकल मूल्य / h';
-
-  @override
   String get hexesLeased => 'पट्टे पर हेक्स';
 
   @override
@@ -1110,6 +1107,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String needsCredits(Object amount) {
     return '$amount चाहिए';
   }
+
+  @override
+  String get netProfitH => 'शुद्ध लाभ / h';
 
   @override
   String get newCompanyName => 'कंपनी का नया नाम';

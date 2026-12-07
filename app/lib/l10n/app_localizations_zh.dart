@@ -549,9 +549,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get grossProfitH => '毛利润 / h';
 
   @override
-  String get grossValueH => '总价值 / h';
-
-  @override
   String get hexesLeased => '租赁的地块';
 
   @override
@@ -1081,6 +1078,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String needsCredits(Object amount) {
     return '需要 $amount';
   }
+
+  @override
+  String get netProfitH => '净利润 / h';
 
   @override
   String get newCompanyName => '新公司名称';
@@ -3520,9 +3520,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get grossProfitH => '毛利润 / h';
 
   @override
-  String get grossValueH => '总价值 / h';
-
-  @override
   String get hexesLeased => '租赁的地块';
 
   @override
@@ -4052,6 +4049,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String needsCredits(Object amount) {
     return '需要 $amount';
   }
+
+  @override
+  String get netProfitH => '净利润 / h';
 
   @override
   String get newCompanyName => '新公司名称';

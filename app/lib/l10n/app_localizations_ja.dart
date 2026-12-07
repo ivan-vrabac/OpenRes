@@ -556,9 +556,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get grossProfitH => '粗利益 / h';
 
   @override
-  String get grossValueH => '総価値 / h';
-
-  @override
   String get hexesLeased => 'リース中のヘックス';
 
   @override
@@ -1090,6 +1087,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String needsCredits(Object amount) {
     return '$amountが必要';
   }
+
+  @override
+  String get netProfitH => '純利益 / h';
 
   @override
   String get newCompanyName => '新しい会社名';

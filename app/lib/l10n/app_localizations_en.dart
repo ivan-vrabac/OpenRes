@@ -569,9 +569,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grossProfitH => 'Gross profit / h';
 
   @override
-  String get grossValueH => 'Gross value / h';
-
-  @override
   String get hexesLeased => 'Hexes leased';
 
   @override
@@ -1108,6 +1105,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String needsCredits(Object amount) {
     return 'Needs $amount';
   }
+
+  @override
+  String get netProfitH => 'Net profit / h';
 
   @override
   String get newCompanyName => 'New company name';
