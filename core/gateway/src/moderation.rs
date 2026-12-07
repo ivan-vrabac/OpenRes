@@ -92,7 +92,8 @@ async fn company(cfg: &Cfg, pid: &str) -> Value {
     if core["err"].as_i64().unwrap_or(1) != 0 || info["err"].as_i64().unwrap_or(1) != 0 || core["name"] == "(deleted)" {
         return gerr("not_found", "Company not found", "company_not_found");
     }
-    let out = json!({"err": 0, "name": core["name"], "pid": pid, "created": info["created"], "credits": info["credits"], "invested": info["invested"], "country": info["country"],
+    let unlock = call(cfg, &shard_db(cfg, &hid), "unlock_info", false, &[("hid", hid.clone())], None).await.unwrap_or(Value::Null);
+    let out = json!({"err": 0, "unlock": unlock, "purchases": core["purchases"], "name": core["name"], "pid": pid, "created": info["created"], "credits": info["credits"], "invested": info["invested"], "country": info["country"],
                      "position": info["position"], "campus": info["campus"], "hexes": info["hexes"], "daysPlayed": info["daysPlayed"], "ban": core["ban"], "reports": core["reports"],
                      "integrity": core["integrity"], "devices": core["devices"], "signals": core["signals"], "log": info["log"], "accounts": core["accounts"], "store": core["store"]});
     fill(cfg, out).await

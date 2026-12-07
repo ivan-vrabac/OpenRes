@@ -154,7 +154,14 @@ pub fn mod_company(db: &Local, now: i64, hid: &str) -> Value {
         accounts.push(json!({"provider": "password", "email": "", "subject": "", "since": Value::Null}));
     }
     let store: Vec<Value> = db.store_proofs().hid().filter(&hid.to_string()).map(|r| json!({"platform": r.platform, "verdict": r.verdict, "at": r.checked_at})).collect();
-    json!({"err": 0, "reports": reports, "devices": devices, "signals": signals, "accounts": accounts, "store": store, "ban": ban_json(&active_ban(db, now, hid)),
+    // the full game purchases of the company (owner 2026-12-07: purchases and refunds on the moderator page)
+    let mut pur: Vec<crate::identity::Purchases> = db.purchases().hid().filter(&hid.to_string()).collect();
+    pur.sort_by(|a, b| b.at.cmp(&a.at));
+    let purchases: Vec<Value> = pur.iter().map(|p| {
+        let id = p.txn.split_once(':').map(|(_, t)| t).unwrap_or(&p.txn);
+        json!({"platform": p.platform, "txn": id.chars().take(14).collect::<String>(), "at": p.at, "refunded": p.refunded})
+    }).collect();
+    json!({"err": 0, "reports": reports, "devices": devices, "signals": signals, "accounts": accounts, "store": store, "purchases": purchases, "ban": ban_json(&active_ban(db, now, hid)),
            "integrity": ig.map(|r| json!({"ok": r.ok != 0, "problems": r.problems, "verdict": r.verdict, "at": r.checked_at})), "name": name_of(db, hid)})
 }
 

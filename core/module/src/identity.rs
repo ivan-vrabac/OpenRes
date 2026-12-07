@@ -698,7 +698,12 @@ pub fn run(db: &Local, now: i64, b: &Value) -> Value {
         "purchase_refund" => {
             // a refund: the transaction (or the account's purchase) is marked; the answer names the account and the transaction
             let txn = s(b, "txn");
-            let row = if !txn.is_empty() { db.purchases().txn().find(&txn) } else { db.purchases().hid().filter(&hid).next() };
+            // without a transaction (moderator action): the newest purchase of the company that is not refunded yet
+            let row = if !txn.is_empty() {
+                db.purchases().txn().find(&txn)
+            } else {
+                db.purchases().hid().filter(&hid).filter(|p| p.refunded.is_none()).max_by(|a, b| a.at.cmp(&b.at))
+            };
             match row {
                 None => Ok(json!({"err": 1, "code": "no_purchase"})),
                 Some(mut p) => {

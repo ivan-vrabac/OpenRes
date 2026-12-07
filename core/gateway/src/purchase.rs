@@ -171,6 +171,7 @@ pub fn start_voided_worker(cfg: Arc<Cfg>) {
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(90)).await;
         let mut warned = false;
+        let mut seen_ok = false;
         loop {
             let b = crate::gauth::bearer(&cfg, "INTEGRITY_CREDENTIALS", PUBLISHER_SCOPE).await;
             if !b.is_empty() {
@@ -192,6 +193,11 @@ pub fn start_voided_worker(cfg: Arc<Cfg>) {
                     }
                     warned = false;
                     let v: Value = r.json().await.unwrap_or(Value::Null);
+                    if !seen_ok {
+                        // once per start: Google lets the service account read the voided purchases
+                        println!("voided purchases: access ok ({} in the last 29 days on this page)", v["voidedPurchases"].as_array().map(|a| a.len()).unwrap_or(0));
+                        seen_ok = true;
+                    }
                     for p in v["voidedPurchases"].as_array().cloned().unwrap_or_default() {
                         if let Some(t) = p["purchaseToken"].as_str() {
                             let out = refund(&cfg, "", &format!("android:{}", t)).await;
