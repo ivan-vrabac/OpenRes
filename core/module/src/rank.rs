@@ -4,7 +4,7 @@ use crate::economy::*;
 use crate::ach::*;
 use crate::game::*;
 use crate::outbox::*;
-use crate::plants::{ready_recipes, untradable};
+use crate::plants::{running_parts, untradable};
 use crate::tables::*;
 use serde_json::{json, Value};
 use spacetimedb::{Local, Table};
@@ -50,14 +50,6 @@ fn stock_values(g: &Game, db: &Local) -> HashMap<String, f64> {
     m
 }
 
-fn stocks(db: &Local) -> HashMap<String, HashMap<String, f64>> {
-    let mut m: HashMap<String, HashMap<String, f64>> = HashMap::new();
-    for s in db.co_stock().iter() {
-        m.entry(s.hid).or_default().insert(s.item, s.qty);
-    }
-    m
-}
-
 fn cc_of(p: &Players) -> String {
     p.country_code.clone().unwrap_or_default()
 }
@@ -68,9 +60,10 @@ pub fn company_value(g: &Game, p: &Players, stock_value: f64) -> f64 {
     (((p.credits.max(0)) as f64 + stock_value + p.xp) - start).max(0.0).max(0.0)
 }
 
-/// a running plant's value added per hour at full rate: outputs less inputs and electricity, at prices. Raw inputs are
-/// already counted at the hexes, so only the margin is added here (no double counting). Does not depend on stock right now.
-pub(crate) fn plant_margin(g: &Game, p: &CoPlants) -> f64 {
+/// a running plant's value added per hour: outputs less inputs and electricity, at prices, times the part of its rate each
+/// recipe really runs at right now (owner 2026-12-07: STANDBY adds 0, a plant at 33 % adds a third). Raw inputs are already
+/// counted at the hexes, so only the margin is added here (no double counting). parts: running_parts of the company's plant.
+pub(crate) fn plant_margin(g: &Game, p: &CoPlants, parts: Option<&HashMap<usize, f64>>) -> f64 {
     if p.running == 0 {
         return 0.0;
     }
@@ -81,34 +74,44 @@ pub(crate) fn plant_margin(g: &Game, p: &CoPlants) -> f64 {
         if untradable(&out) {
             continue;
         }
-        let cost: f64 = inputs.iter().map(|(it, q)| q * unit_price(g, it)).sum::<f64>() + kwh * unit_price(g, &g.energy);
-        let margin = (qty * unit_price(g, &out) - cost).max(0.0);
-        total += p.level as f64 * margin / hours / mix.len() as f64;
+        let part = parts.and_then(|m| m.get(&i).copied()).unwrap_or(0.0);
+        // recipes count electricity in kWh and price() is per kWh (unit_price is per Wh, for stock and hexes): owner 2026-12-07,
+        // a pellet power plant showed 0 and electricity used by plants was almost free
+        let cost: f64 = inputs.iter().map(|(it, q)| q * price(g, it)).sum::<f64>() + kwh * price(g, &g.energy);
+        let margin = (qty * price(g, &out) - cost).max(0.0);
+        total += p.level as f64 * margin / hours / mix.len() as f64 * part;
     }
     total
 }
 
-fn all_value_of(g: &Game, hexes: &[&CoHexes], plants: &[&CoPlants], stock: &HashMap<String, f64>, now_iso: &str) -> (f64, i64) {
-    let mut v = 0.0;
-    let mut n = 0i64;
-    // a hex's output is quality x a rate of its operation and item: summed per (operation, item) like the database does
-    let mut sums: Vec<((String, String), (i64, i64))> = vec![];
-    for h in hexes.iter().filter(|h| h.op != "campus" && h.lease_until.as_deref().map(|l| l >= now_iso).unwrap_or(true)) {
-        let key = (h.op.clone(), h.item.clone().unwrap_or_default());
-        match sums.iter_mut().find(|s| s.0 == key) {
-            Some(s) => {
-                s.1 .0 += h.quality;
-                s.1 .1 += 1;
-            }
-            None => sums.push((key, (h.quality, 1))),
-        }
+/// {plant key: {recipe: part of its rate running right now}} of one company (empty without running plants)
+fn live_parts_of(g: &Game, co: &Co, now: i64) -> HashMap<String, HashMap<usize, f64>> {
+    if !co.plants.iter().any(|p| p.running != 0) {
+        return HashMap::new();
     }
-    for ((op, item), (q, c)) in sums {
-        v += rate_per_hour(g, &op, &item, q) * unit_price(g, &item);
-        n += c;
-    }
-    for p in plants {
-        v += plant_margin(g, p);
+    let stock: HashMap<String, f64> = co.stock.iter().map(|r| (r.item.clone(), r.qty)).collect();
+    running_parts(g, co, now, &stock)
+}
+
+fn live_parts(g: &Game, db: &Local, hid: &str, now: i64) -> HashMap<String, HashMap<usize, f64>> {
+    load(db, hid).map(|co| live_parts_of(g, &co, now)).unwrap_or_default()
+}
+
+/// hexes leased right now, without the Campus
+fn leased<'a>(co: &'a Co, now_iso: &str) -> impl Iterator<Item = &'a CoHexes> + 'a {
+    let now_iso = now_iso.to_string();
+    co.hexes.iter().filter(move |h| h.op != "campus" && h.lease_until.as_deref().map(|l| l >= now_iso.as_str()).unwrap_or(true))
+}
+
+/// the "all" figure of one company: what its hexes really make in an hour (supervisors, research, supplies and the Campus
+/// visit included, the same income_per_hour the collect uses: the Hexes tab's Gross profit / h) plus the net profit of its
+/// plants at the part of their rate they run at (the Production tab's Net profit / h). Owner 2026-12-07: board = both tabs.
+fn all_value_of(g: &Game, co: &Co, now: i64) -> (f64, i64) {
+    let mut v: f64 = income_per_hour(g, co, now).iter().map(|(item, q)| q * unit_price(g, item)).sum();
+    let mut n = leased(co, &iso(now)).count() as i64;
+    let parts = live_parts_of(g, co, now);
+    for p in &co.plants {
+        v += plant_margin(g, p, parts.get(&p.key));
         if p.running != 0 {
             n += p.level;
         }
@@ -156,67 +159,65 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
             Value::Array(db.co_luxury().iter().filter(|l| l.invested > 0.0).map(|l| json!([round(l.invested, 3), round(l.produced, 3), l.hid, by.get(&l.hid).map(|p| cc_of(p)).unwrap_or_default()])).collect())
         }
         "raw" => {
+            // what the company's hexes of the item really make in an hour, bonuses included (like the Hexes tab)
             let by: HashMap<String, &Players> = players.iter().map(|p| (p.hid.clone(), p)).collect();
-            let mut acc: HashMap<String, (f64, i64)> = HashMap::new();
-            let mut sums: HashMap<(String, String), (i64, i64)> = HashMap::new();
             let now_iso = iso(now);
+            let mut ids: BTreeSet<String> = BTreeSet::new();
             crate::hexstore::each(db, |h| {
-                if h.item.as_deref() == Some(item) && h.lease_until.as_deref().map(|l| l >= now_iso.as_str()).unwrap_or(true) {
-                    let e = sums.entry((h.hid.clone(), h.op.clone())).or_default();
-                    e.0 += h.quality;
-                    e.1 += 1;
+                if h.item.as_deref() == Some(item) {
+                    ids.insert(h.hid.clone());
                 }
             });
-            for ((hid, op), (q, n)) in sums {
-                let e = acc.entry(hid).or_default();
-                e.0 += rate_per_hour(g, &op, item, q) * unit_price(g, item);
-                e.1 += n;
+            let mut out = vec![];
+            for hid in ids {
+                let Some(co) = load(db, &hid) else { continue };
+                let n = leased(&co, &now_iso).filter(|h| h.item.as_deref() == Some(item)).count() as i64;
+                if n == 0 {
+                    continue;
+                }
+                let v: f64 = income_per_hour(g, &co, now).iter().filter(|(i, _)| i == item).map(|(_, q)| q * unit_price(g, item)).sum();
+                out.push(json!([round_int(v), n, hid, by.get(&hid).map(|p| cc_of(p)).unwrap_or_default()]));
             }
-            Value::Array(acc.into_iter().map(|(hid, (v, n))| json!([round_int(v), n, hid, by.get(&hid).map(|p| cc_of(p)).unwrap_or_default()])).collect())
+            Value::Array(out)
         }
         "prod" => {
+            // what the plants make of the item right now: each recipe at the part of its rate it really runs at
             let by: HashMap<String, &Players> = players.iter().map(|p| (p.hid.clone(), p)).collect();
-            let st = stocks(db);
-            let empty = HashMap::new();
+            let mut live: HashMap<String, HashMap<String, HashMap<usize, f64>>> = HashMap::new();
             let mut acc: HashMap<String, (f64, i64)> = HashMap::new();
             for p in db.co_plants().iter() {
-                let stock = st.get(&p.hid).unwrap_or(&empty);
+                if p.running == 0 {
+                    continue;
+                }
+                let parts = live.entry(p.hid.clone()).or_insert_with(|| live_parts(g, db, &p.hid, now));
                 let mix = mix_of(g, &p.key, &p);
-                for i in ready_recipes(g, &p.key, &p, stock) {
+                for &i in &mix {
                     let (_inputs, (out, qty), hours, _kwh) = batch(g, &p.key, i);
-                    if out != item || untradable(&out) {
+                    let part = parts.get(&p.key).and_then(|m| m.get(&i).copied()).unwrap_or(0.0);
+                    if out != item || untradable(&out) || part <= 0.0 {
                         continue;
                     }
                     let e = acc.entry(p.hid.clone()).or_default();
-                    e.0 += p.level as f64 * qty / hours / mix.len() as f64 * price(g, &out);
+                    e.0 += p.level as f64 * qty / hours / mix.len() as f64 * price(g, &out) * part;
                     e.1 += p.level;
                 }
             }
             Value::Array(acc.into_iter().map(|(hid, (v, n))| json!([round_int(v), n, hid, by.get(&hid).map(|p| cc_of(p)).unwrap_or_default()])).collect())
         }
         _ => {
-            // all: what is made right now in an hour, valued at prices
+            // all: what is made right now in an hour, valued at prices (Hexes tab Gross profit / h + Production tab Net profit / h)
             let by: HashMap<String, &Players> = players.iter().map(|p| (p.hid.clone(), p)).collect();
-            let st = stocks(db);
-            let empty = HashMap::new();
-            let now_iso = iso(now);
-            let mut hexes: HashMap<String, Vec<CoHexes>> = HashMap::new();
+            let mut ids: BTreeSet<String> = BTreeSet::new();
             crate::hexstore::each(db, |h| {
                 if h.op != "campus" {
-                    hexes.entry(h.hid.clone()).or_default().push(h);
+                    ids.insert(h.hid.clone());
                 }
             });
-            let mut plants: HashMap<String, Vec<CoPlants>> = HashMap::new();
-            for p in db.co_plants().iter() {
-                plants.entry(p.hid.clone()).or_default().push(p);
-            }
-            let mut ids: BTreeSet<String> = hexes.keys().cloned().collect();
-            ids.extend(plants.keys().cloned());
+            ids.extend(db.co_plants().iter().map(|p| p.hid));
             let mut out = vec![];
             for hid in ids {
-                let hx: Vec<&CoHexes> = hexes.get(&hid).map(|v| v.iter().collect()).unwrap_or_default();
-                let pl: Vec<&CoPlants> = plants.get(&hid).map(|v| v.iter().collect()).unwrap_or_default();
-                let (v, n) = all_value_of(g, &hx, &pl, st.get(&hid).unwrap_or(&empty), &now_iso);
+                let Some(co) = load(db, &hid) else { continue };
+                let (v, n) = all_value_of(g, &co, now);
                 out.push(json!([round_int(v), n, hid, by.get(&hid).map(|p| cc_of(p)).unwrap_or_default()]));
             }
             Value::Array(out)
@@ -226,12 +227,7 @@ pub fn rank_rows(g: &Game, db: &Local, board: &str, item: &str, now: i64) -> Val
 
 /// one company's Output "all" figure (the Company tab shows the same number as the board)
 pub fn company_all_value(g: &Game, db: &Local, hid: &str, now: i64) -> i64 {
-    let hexes: Vec<CoHexes> = crate::hexstore::hexes_of(db, hid);
-    let plants: Vec<CoPlants> = db.co_plants().hid().filter(&hid.to_string()).collect();
-    let stock: HashMap<String, f64> = db.co_stock().hid().filter(&hid.to_string()).map(|s| (s.item, s.qty)).collect();
-    let hx: Vec<&CoHexes> = hexes.iter().collect();
-    let pl: Vec<&CoPlants> = plants.iter().collect();
-    round_int(all_value_of(g, &hx, &pl, &stock, &iso(now)).0)
+    load(db, hid).map(|co| round_int(all_value_of(g, &co, now).0)).unwrap_or(0)
 }
 
 /// the public references of companies: {hid: {pid, name, level, campusLevel}}
