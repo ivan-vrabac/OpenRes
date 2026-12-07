@@ -565,7 +565,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'Kun je nu niet betalen? Schrijf ons op support@vrabac.eu en we sturen je een gratis code voor de winkel.';
+      'Kun je nu niet betalen? Schrijf ons en als je in aanmerking komt, sturen we je misschien een gratis code voor de winkel.';
 
   @override
   String get fullGamePending =>
@@ -1401,7 +1401,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Het percentage laat zien hoeveel van de stroom die je draaiende fabrieken nodig hebben nu wordt gemaakt: 0 % geen stroom, 100 % precies genoeg, meer dan 100 % meer dan nodig. Rood tot 50 %, oranje tot 75 %, daarboven groen.';
+      'Het percentage laat zien hoeveel van de stroom die je draaiende fabrieken nodig hebben nu wordt gemaakt: 0 % geen stroom, 100 % precies genoeg, meer dan 100 % meer dan nodig.';
 
   @override
   String get priceHistory => 'Prijsgeschiedenis';

@@ -567,7 +567,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'Não pode pagar agora? Escreva-nos para support@vrabac.eu e enviamos-lhe um código gratuito para a loja.';
+      'Não pode pagar agora? Escreva-nos e, se for elegível, poderemos enviar-lhe um código gratuito para a loja.';
 
   @override
   String get fullGamePending =>
@@ -1403,7 +1403,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'A percentagem mostra quanto da eletricidade de que as suas fábricas em funcionamento precisam está a ser produzida agora: 0 % sem energia, 100 % exatamente o suficiente, acima de 100 % mais do que o necessário. Vermelho até 50 %, laranja até 75 %, verde acima.';
+      'A percentagem mostra quanto da eletricidade de que as suas fábricas em funcionamento precisam está a ser produzida agora: 0 % sem energia, 100 % exatamente o suficiente, acima de 100 % mais do que o necessário.';
 
   @override
   String get priceHistory => 'Histórico de preços';
@@ -3670,7 +3670,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get fullGameFreeCode =>
-      'Não pode pagar agora? Escreva para support@vrabac.eu e enviaremos um código gratuito para a loja.';
+      'Não pode pagar agora? Escreva para nós e, se você for elegível, poderemos enviar um código gratuito para a loja.';
 
   @override
   String get fullGamePending =>
@@ -4506,7 +4506,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get powerSupplyInfo =>
-      'A porcentagem mostra quanto da eletricidade que suas fábricas em funcionamento precisam está sendo produzida agora: 0 % sem energia, 100 % exatamente o suficiente, acima de 100 % mais do que o necessário. Vermelho até 50 %, laranja até 75 %, verde acima.';
+      'A porcentagem mostra quanto da eletricidade que suas fábricas em funcionamento precisam está sendo produzida agora: 0 % sem energia, 100 % exatamente o suficiente, acima de 100 % mais do que o necessário.';
 
   @override
   String get priceHistory => 'Histórico de preços';

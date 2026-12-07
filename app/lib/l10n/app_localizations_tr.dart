@@ -559,7 +559,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'Şu anda ödeyemiyor musunuz? support@vrabac.eu adresine yazın, size mağaza için ücretsiz bir kod gönderelim.';
+      'Şu anda ödeyemiyor musunuz? Bize yazın; uygunsanız size mağaza için ücretsiz bir kod gönderebiliriz.';
 
   @override
   String get fullGamePending =>
@@ -1393,7 +1393,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Yüzde, çalışan tesislerinin ihtiyaç duyduğu elektriğin şu anda ne kadarının üretildiğini gösterir: %0 elektrik yok, %100 tam yeterli, %100 üstü gerekenden fazla. %50 kadar kırmızı, %75 kadar turuncu, üstü yeşil.';
+      'Yüzde, çalışan tesislerinin ihtiyaç duyduğu elektriğin şu anda ne kadarının üretildiğini gösterir: %0 elektrik yok, %100 tam yeterli, %100 üstü gerekenden fazla.';
 
   @override
   String get priceHistory => 'Fiyat geçmişi';

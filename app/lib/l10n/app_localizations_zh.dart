@@ -540,8 +540,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get fullGameFreeCode =>
-      '现在无法付款？请写信至 support@vrabac.eu，我们会给你一个免费的商店兑换码。';
+  String get fullGameFreeCode => '现在无法付款？请联系我们，如果符合条件，我们可能会给你一个免费的商店兑换码。';
 
   @override
   String get fullGamePending => '付款尚未完成。完成后游戏会立即解锁。';
@@ -1352,7 +1351,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。50 % 以下红色，75 % 以下橙色，以上绿色。';
+      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。';
 
   @override
   String get priceHistory => '价格历史';
@@ -3552,8 +3551,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get fullGameFreeCode =>
-      '现在无法付款？请写信至 support@vrabac.eu，我们会给你一个免费的商店兑换码。';
+  String get fullGameFreeCode => '现在无法付款？请联系我们，如果符合条件，我们可能会给你一个免费的商店兑换码。';
 
   @override
   String get fullGamePending => '付款尚未完成。完成后游戏会立即解锁。';
@@ -4364,7 +4362,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get powerSupplyInfo =>
-      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。50 % 以下红色，75 % 以下橙色，以上绿色。';
+      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。';
 
   @override
   String get priceHistory => '价格历史';

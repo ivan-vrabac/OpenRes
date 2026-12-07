@@ -562,7 +562,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'अभी भुगतान नहीं कर सकते? support@vrabac.eu पर लिखें, हम आपको स्टोर का मुफ़्त कोड भेजेंगे।';
+      'अभी भुगतान नहीं कर सकते? हमें लिखें, और अगर आप पात्र हैं तो हम आपको स्टोर का मुफ़्त कोड भेज सकते हैं।';
 
   @override
   String get fullGamePending =>
@@ -1396,7 +1396,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'प्रतिशत दिखाता है कि आपके चालू संयंत्रों को जितनी बिजली चाहिए, उसका कितना हिस्सा अभी बन रहा है: 0 % कोई बिजली नहीं, 100 % ठीक पर्याप्त, 100 % से ऊपर ज़रूरत से ज़्यादा। 50 % तक लाल, 75 % तक नारंगी, उससे ऊपर हरा।';
+      'प्रतिशत दिखाता है कि आपके चालू संयंत्रों को जितनी बिजली चाहिए, उसका कितना हिस्सा अभी बन रहा है: 0 % कोई बिजली नहीं, 100 % ठीक पर्याप्त, 100 % से ऊपर ज़रूरत से ज़्यादा।';
 
   @override
   String get priceHistory => 'मूल्य इतिहास';

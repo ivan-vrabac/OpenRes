@@ -565,7 +565,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      '¿No puedes pagar ahora? Escríbenos a support@vrabac.eu y te enviaremos un código gratuito para la tienda.';
+      '¿No puedes pagar ahora? Escríbenos y, si cumples los requisitos, podemos enviarte un código gratuito para la tienda.';
 
   @override
   String get fullGamePending =>
@@ -1403,7 +1403,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'El porcentaje muestra cuánta de la electricidad que necesitan tus plantas en marcha se produce ahora: 0 % sin energía, 100 % justo lo necesario, más de 100 % más de lo necesario. Rojo hasta 50 %, naranja hasta 75 %, verde por encima.';
+      'El porcentaje muestra cuánta de la electricidad que necesitan tus plantas en marcha se produce ahora: 0 % sin energía, 100 % justo lo necesario, más de 100 % más de lo necesario.';
 
   @override
   String get priceHistory => 'Historial de precios';

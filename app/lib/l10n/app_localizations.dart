@@ -1064,7 +1064,7 @@ abstract class AppLocalizations {
   /// No description provided for @fullGameFreeCode.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t pay right now? Write to us at support@vrabac.eu and we will send you a free code for the store.'**
+  /// **'Can\'t pay right now? Write to us and, if eligible, we may send you a free code for the store.'**
   String get fullGameFreeCode;
 
   /// No description provided for @fullGamePending.
@@ -2432,7 +2432,7 @@ abstract class AppLocalizations {
   /// No description provided for @powerSupplyInfo.
   ///
   /// In en, this message translates to:
-  /// **'The percentage shows how much of the electricity your running plants need is made right now: 0 % no power, 100 % exactly enough, over 100 % more than needed. Red up to 50 %, orange up to 75 %, green above.'**
+  /// **'The percentage shows how much of the electricity your running plants need is made right now: 0 % no power, 100 % exactly enough, over 100 % more than needed.'**
   String get powerSupplyInfo;
 
   /// No description provided for @priceHistory.

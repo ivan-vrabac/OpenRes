@@ -566,7 +566,7 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'Ne možeš sada platiti? Piši nam na support@vrabac.eu i poslat ćemo ti besplatan kod za trgovinu.';
+      'Ne možeš sada platiti? Piši nam i, ako ispunjavaš uvjete, možemo ti poslati besplatan kod za trgovinu.';
 
   @override
   String get fullGamePending =>
@@ -1399,7 +1399,7 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Postotak pokazuje koliko struje koju trebaju tvoja postrojenja u radu se trenutno proizvodi: 0 % nema struje, 100 % točno dovoljno, više od 100 % više nego što treba. Crveno do 50 %, narančasto do 75 %, zeleno iznad.';
+      'Postotak pokazuje koliko struje koju trebaju tvoja postrojenja u radu se trenutno proizvodi: 0 % nema struje, 100 % točno dovoljno, više od 100 % više nego što treba.';
 
   @override
   String get priceHistory => 'Povijest cijena';

@@ -548,7 +548,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      '지금 결제할 수 없나요? support@vrabac.eu로 연락 주시면 스토어 무료 코드를 보내 드립니다.';
+      '지금 결제할 수 없나요? 연락 주시면 자격이 되는 경우 스토어 무료 코드를 보내 드릴 수 있습니다.';
 
   @override
   String get fullGamePending => '결제가 아직 완료되지 않았습니다. 완료되는 즉시 해제됩니다.';
@@ -1367,7 +1367,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      '가동 중인 공장에 필요한 전기 중 지금 생산되는 비율입니다. 0 % 전력 없음, 100 % 딱 충분, 100 % 초과는 필요보다 많음. 50 %까지 빨강, 75 %까지 주황, 그 이상은 초록.';
+      '가동 중인 공장에 필요한 전기 중 지금 생산되는 비율입니다. 0 % 전력 없음, 100 % 딱 충분, 100 % 초과는 필요보다 많음.';
 
   @override
   String get priceHistory => '가격 기록';

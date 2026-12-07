@@ -565,7 +565,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'Не можеш сада да платиш? Пиши нам на support@vrabac.eu и послаћемо ти бесплатан код за продавницу.';
+      'Не можеш сада да платиш? Пиши нам и, ако испуњаваш услове, можемо да ти пошаљемо бесплатан код за продавницу.';
 
   @override
   String get fullGamePending =>
@@ -1398,7 +1398,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба. Црвено до 50 %, наранџасто до 75 %, зелено изнад.';
+      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба.';
 
   @override
   String get priceHistory => 'Историја цена';
@@ -3664,7 +3664,7 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get fullGameFreeCode =>
-      'Не можеш сада да платиш? Пиши нам на support@vrabac.eu и послаћемо ти бесплатан код за продавницу.';
+      'Не можеш сада да платиш? Пиши нам и, ако испуњаваш услове, можемо да ти пошаљемо бесплатан код за продавницу.';
 
   @override
   String get fullGamePending =>
@@ -4497,7 +4497,7 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get powerSupplyInfo =>
-      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба. Црвено до 50 %, наранџасто до 75 %, зелено изнад.';
+      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба.';
 
   @override
   String get priceHistory => 'Историја цена';

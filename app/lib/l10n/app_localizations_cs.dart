@@ -562,7 +562,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      'Nemůžete teď platit? Napište nám na support@vrabac.eu a pošleme vám kód do obchodu zdarma.';
+      'Nemůžete teď platit? Napište nám a pokud splníte podmínky, můžeme vám poslat kód do obchodu zdarma.';
 
   @override
   String get fullGamePending =>
@@ -1396,7 +1396,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Procento ukazuje, kolik elektřiny potřebné pro vaše běžící továrny se právě vyrábí: 0 % žádná elektřina, 100 % přesně dost, přes 100 % víc, než je potřeba. Červená do 50 %, oranžová do 75 %, zelená nad.';
+      'Procento ukazuje, kolik elektřiny potřebné pro vaše běžící továrny se právě vyrábí: 0 % žádná elektřina, 100 % přesně dost, přes 100 % víc, než je potřeba.';
 
   @override
   String get priceHistory => 'Historie cen';

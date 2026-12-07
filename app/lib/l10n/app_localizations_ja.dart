@@ -547,7 +547,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fullGameFreeCode =>
-      '今は支払えませんか？support@vrabac.eu までご連絡いただければ、ストアの無料コードをお送りします。';
+      '今は支払えませんか？ご連絡いただければ、条件を満たす場合はストアの無料コードをお送りすることがあります。';
 
   @override
   String get fullGamePending => '支払いはまだ完了していません。完了するとすぐに解放されます。';
@@ -1365,7 +1365,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      '稼働中の工場に必要な電力のうち、今どれだけ発電しているかを示します。0 % は電力なし、100 % はちょうど足りる、100 % 超は必要以上。50 % までは赤、75 % まではオレンジ、それ以上は緑。';
+      '稼働中の工場に必要な電力のうち、今どれだけ発電しているかを示します。0 % は電力なし、100 % はちょうど足りる、100 % 超は必要以上。';
 
   @override
   String get priceHistory => '価格履歴';
