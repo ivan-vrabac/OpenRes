@@ -2657,6 +2657,12 @@ abstract class AppLocalizations {
   /// **'Resources'**
   String get resourcesLabel;
 
+  /// No description provided for @restorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get restorePurchases;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:

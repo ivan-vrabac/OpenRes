@@ -1547,6 +1547,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get resourcesLabel => 'Ressourcen';
 
   @override
+  String get restorePurchases => 'Käufe wiederherstellen';
+
+  @override
   String get retry => 'Erneut versuchen';
 
   @override

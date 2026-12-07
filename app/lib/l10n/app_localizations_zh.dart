@@ -1491,6 +1491,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resourcesLabel => '资源';
 
   @override
+  String get restorePurchases => '恢复购买';
+
+  @override
   String get retry => '重试';
 
   @override
@@ -4495,6 +4498,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get resourcesLabel => '资源';
+
+  @override
+  String get restorePurchases => '恢复购买';
 
   @override
   String get retry => '重试';

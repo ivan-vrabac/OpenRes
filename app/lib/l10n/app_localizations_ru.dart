@@ -1545,6 +1545,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get resourcesLabel => 'Ресурсы';
 
   @override
+  String get restorePurchases => 'Восстановить покупки';
+
+  @override
   String get retry => 'Повторить';
 
   @override

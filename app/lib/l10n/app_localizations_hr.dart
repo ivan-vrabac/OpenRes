@@ -1540,6 +1540,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String get resourcesLabel => 'Resursi';
 
   @override
+  String get restorePurchases => 'Vrati kupnje';
+
+  @override
   String get retry => 'Pokušaj ponovno';
 
   @override

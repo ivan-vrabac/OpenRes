@@ -1535,6 +1535,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resourcesLabel => 'संसाधन';
 
   @override
+  String get restorePurchases => 'खरीद बहाल करें';
+
+  @override
   String get retry => 'फिर प्रयास करें';
 
   @override

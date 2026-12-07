@@ -1540,6 +1540,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String get resourcesLabel => 'Ресурси';
 
   @override
+  String get restorePurchases => 'Врати куповине';
+
+  @override
   String get retry => 'Покушај поново';
 
   @override
@@ -4631,6 +4634,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get resourcesLabel => 'Ресурси';
+
+  @override
+  String get restorePurchases => 'Врати куповине';
 
   @override
   String get retry => 'Покушај поново';

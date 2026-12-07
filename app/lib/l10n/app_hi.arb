@@ -421,6 +421,7 @@
   "resetToDefault2": "डिफ़ॉल्ट पर रीसेट करें",
   "resources": "संसाधन",
   "resourcesLabel": "संसाधन",
+  "restorePurchases": "खरीद बहाल करें",
   "retry": "फिर प्रयास करें",
   "rewardAmount": "इनाम: {amount}",
   "roomForUnitsInAllElectricity": "कुल {p1} इकाइयों की जगह। बिजली की गणना kWh में होती है।",

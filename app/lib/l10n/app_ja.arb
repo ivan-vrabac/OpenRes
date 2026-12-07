@@ -421,6 +421,7 @@
   "resetToDefault2": "初期設定に戻す",
   "resources": "資源",
   "resourcesLabel": "資源",
+  "restorePurchases": "購入を復元",
   "retry": "再試行",
   "rewardAmount": "報酬：{amount}",
   "roomForUnitsInAllElectricity": "合計{p1}単位分の空きがあります。電力はkWh単位で計算します。",

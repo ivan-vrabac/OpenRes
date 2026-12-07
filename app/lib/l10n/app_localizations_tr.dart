@@ -1533,6 +1533,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get resourcesLabel => 'Kaynaklar';
 
   @override
+  String get restorePurchases => 'Satın Alımları Geri Yükle';
+
+  @override
   String get retry => 'Tekrar dene';
 
   @override

@@ -421,6 +421,7 @@
   "resetToDefault2": "Auf Standard zurücksetzen",
   "resources": "Ressourcen",
   "resourcesLabel": "Ressourcen",
+  "restorePurchases": "Käufe wiederherstellen",
   "retry": "Erneut versuchen",
   "rewardAmount": "Belohnung: {amount}",
   "roomForUnitsInAllElectricity": "Insgesamt Platz für {p1} Einheiten. Strom zählt pro kWh.",

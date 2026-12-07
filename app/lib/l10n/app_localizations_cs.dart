@@ -1537,6 +1537,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get resourcesLabel => 'Suroviny';
 
   @override
+  String get restorePurchases => 'Obnovit nákupy';
+
+  @override
   String get retry => 'Zkusit znovu';
 
   @override

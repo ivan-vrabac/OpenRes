@@ -421,6 +421,7 @@
   "resetToDefault2": "Врати на задано",
   "resources": "Ресурси",
   "resourcesLabel": "Ресурси",
+  "restorePurchases": "Врати куповине",
   "retry": "Покушај поново",
   "rewardAmount": "Награда: {amount}",
   "roomForUnitsInAllElectricity": "Укупно мјеста за {p1} јединица. Електрична енергија налога се по kWh.",

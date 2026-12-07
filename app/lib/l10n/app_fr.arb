@@ -421,6 +421,7 @@
   "resetToDefault2": "Rétablir les paramètres par défaut",
   "resources": "Ressources",
   "resourcesLabel": "Ressources",
+  "restorePurchases": "Restaurer les achats",
   "retry": "Réessayer",
   "rewardAmount": "Récompense : {amount}",
   "roomForUnitsInAllElectricity": "Place totale pour {p1} unités. L'électricité compte par kWh.",

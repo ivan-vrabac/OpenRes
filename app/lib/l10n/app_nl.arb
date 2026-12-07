@@ -421,6 +421,7 @@
   "resetToDefault2": "Standaardinstellingen herstellen",
   "resources": "Grondstoffen",
   "resourcesLabel": "Grondstoffen",
+  "restorePurchases": "Aankopen herstellen",
   "retry": "Opnieuw proberen",
   "rewardAmount": "Beloning: {amount}",
   "roomForUnitsInAllElectricity": "Totale ruimte voor {p1} eenheden. Elektriciteit telt per kWh.",

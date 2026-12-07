@@ -1542,6 +1542,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get resourcesLabel => 'Grondstoffen';
 
   @override
+  String get restorePurchases => 'Aankopen herstellen';
+
+  @override
   String get retry => 'Opnieuw proberen';
 
   @override

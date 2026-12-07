@@ -421,6 +421,7 @@
   "resetToDefault2": "Vrati na zadano",
   "resources": "Resursi",
   "resourcesLabel": "Resursi",
+  "restorePurchases": "Vrati kupnje",
   "retry": "Pokušaj ponovno",
   "rewardAmount": "Nagrada: {amount}",
   "roomForUnitsInAllElectricity": "Ukupno mjesta za {p1} jedinica. Električna energija računa se po kWh.",

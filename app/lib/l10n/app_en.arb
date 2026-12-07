@@ -421,6 +421,7 @@
   "resetToDefault2": "Reset to Default",
   "resources": "Resources",
   "resourcesLabel": "Resources",
+  "restorePurchases": "Restore purchases",
   "retry": "Retry",
   "rewardAmount": "Reward: {amount}",
   "roomForUnitsInAllElectricity": "Room for {p1} units in all. Electricity counts per kWh.",

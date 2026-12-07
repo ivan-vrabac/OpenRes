@@ -1544,6 +1544,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get resourcesLabel => 'Recursos';
 
   @override
+  String get restorePurchases => 'Restaurar compras';
+
+  @override
   String get retry => 'Reintentar';
 
   @override

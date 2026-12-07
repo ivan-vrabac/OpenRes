@@ -1504,6 +1504,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resourcesLabel => '資源';
 
   @override
+  String get restorePurchases => '購入を復元';
+
+  @override
   String get retry => '再試行';
 
   @override

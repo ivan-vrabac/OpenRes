@@ -421,6 +421,7 @@
   "resetToDefault2": "Varsayılana sıfırla",
   "resources": "Kaynaklar",
   "resourcesLabel": "Kaynaklar",
+  "restorePurchases": "Satın Alımları Geri Yükle",
   "retry": "Tekrar dene",
   "rewardAmount": "Ödül: {amount}",
   "roomForUnitsInAllElectricity": "Toplam {p1} birim yer var. Elektrik kWh başına sayılır.",

@@ -1506,6 +1506,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resourcesLabel => '자원';
 
   @override
+  String get restorePurchases => '구매 복원';
+
+  @override
   String get retry => '다시 시도';
 
   @override

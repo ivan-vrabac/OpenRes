@@ -421,6 +421,7 @@
   "resetToDefault2": "Ripristina predefiniti",
   "resources": "Risorse",
   "resourcesLabel": "Risorse",
+  "restorePurchases": "Ripristina acquisti",
   "retry": "Riprova",
   "rewardAmount": "Ricompensa: {amount}",
   "roomForUnitsInAllElectricity": "Spazio totale per {p1} unità. L'elettricità conta per kWh.",

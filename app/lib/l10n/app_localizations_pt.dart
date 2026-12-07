@@ -1544,6 +1544,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get resourcesLabel => 'Recursos';
 
   @override
+  String get restorePurchases => 'Restaurar compras';
+
+  @override
   String get retry => 'Tentar novamente';
 
   @override
@@ -4639,6 +4642,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get resourcesLabel => 'Recursos';
+
+  @override
+  String get restorePurchases => 'Restaurar compras';
 
   @override
   String get retry => 'Tentar novamente';

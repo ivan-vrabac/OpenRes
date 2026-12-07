@@ -421,6 +421,7 @@
   "resetToDefault2": "Obnovit výchozí",
   "resources": "Suroviny",
   "resourcesLabel": "Suroviny",
+  "restorePurchases": "Obnovit nákupy",
   "retry": "Zkusit znovu",
   "rewardAmount": "Odměna: {amount}",
   "roomForUnitsInAllElectricity": "Celkem místo na {p1} jednotek. Elektřina se počítá po kWh.",

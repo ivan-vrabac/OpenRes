@@ -421,6 +421,7 @@
   "resetToDefault2": "Przywróć domyślne",
   "resources": "Zasoby",
   "resourcesLabel": "Zasoby",
+  "restorePurchases": "Przywróć zakupy",
   "retry": "Spróbuj ponownie",
   "rewardAmount": "Nagroda: {amount}",
   "roomForUnitsInAllElectricity": "Łączne miejsce na {p1} jednostek. Prąd liczy się w kWh.",

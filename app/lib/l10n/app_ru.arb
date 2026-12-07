@@ -421,6 +421,7 @@
   "resetToDefault2": "Сбросить настройки",
   "resources": "Ресурсы",
   "resourcesLabel": "Ресурсы",
+  "restorePurchases": "Восстановить покупки",
   "retry": "Повторить",
   "rewardAmount": "Награда: {amount}",
   "roomForUnitsInAllElectricity": "Всего место для {p1} единиц. Электричество учитывается в кВт⋅ч.",

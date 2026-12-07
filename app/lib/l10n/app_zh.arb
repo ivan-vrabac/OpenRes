@@ -421,6 +421,7 @@
   "resetToDefault2": "恢复默认设置",
   "resources": "资源",
   "resourcesLabel": "资源",
+  "restorePurchases": "恢复购买",
   "retry": "重试",
   "rewardAmount": "奖励：{amount}",
   "roomForUnitsInAllElectricity": "总容量为 {p1} 单位。电力按 kWh 计算。",
