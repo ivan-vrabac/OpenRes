@@ -527,6 +527,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get full => '已满';
 
   @override
+  String get fullGame => '完整版';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '最多可拥有 $full 个地块，而不是 $free 个。';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '以 $price 解锁';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      '现在无法付款？请写信至 support@vrabac.eu，我们会给你一个免费的商店兑换码。';
+
+  @override
+  String get fullGamePending => '付款尚未完成。完成后游戏会立即解锁。';
+
+  @override
+  String get fullGameRestore => '恢复购买';
+
+  @override
+  String get fullGameSupport => '游戏的开发和维护需要费用。支持游戏并解锁完整版：这一次购买让我们得以继续运行。谢谢！';
+
+  @override
+  String get fullGameThanks => '你已拥有完整版。感谢支持 OpenRes！';
+
+  @override
+  String get fullGameUnavailable => '商店暂时不可用，请稍后再试。';
+
+  @override
   String get fullScreen => '全屏';
 
   @override
@@ -1903,6 +1935,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return '在园区等级 $p1 解锁';
   }
+
+  @override
+  String get unlockFullGame => '解锁完整版';
 
   @override
   String get unlocks => '解锁';
@@ -3498,6 +3533,38 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get full => '已满';
 
   @override
+  String get fullGame => '完整版';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '最多可拥有 $full 个地块，而不是 $free 个。';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '以 $price 解锁';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      '现在无法付款？请写信至 support@vrabac.eu，我们会给你一个免费的商店兑换码。';
+
+  @override
+  String get fullGamePending => '付款尚未完成。完成后游戏会立即解锁。';
+
+  @override
+  String get fullGameRestore => '恢复购买';
+
+  @override
+  String get fullGameSupport => '游戏的开发和维护需要费用。支持游戏并解锁完整版：这一次购买让我们得以继续运行。谢谢！';
+
+  @override
+  String get fullGameThanks => '你已拥有完整版。感谢支持 OpenRes！';
+
+  @override
+  String get fullGameUnavailable => '商店暂时不可用，请稍后再试。';
+
+  @override
   String get fullScreen => '全屏';
 
   @override
@@ -4874,6 +4941,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String unlockedAtCampusLevel(Object p1) {
     return '在园区等级 $p1 解锁';
   }
+
+  @override
+  String get unlockFullGame => '解锁完整版';
 
   @override
   String get unlocks => '解锁';

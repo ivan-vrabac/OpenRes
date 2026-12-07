@@ -548,6 +548,41 @@ class AppLocalizationsCs extends AppLocalizations {
   String get full => 'Plné';
 
   @override
+  String get fullGame => 'Plná hra';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Držte až $full hexů místo $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Odemknout za $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Nemůžete teď platit? Napište nám na support@vrabac.eu a pošleme vám kód do obchodu zdarma.';
+
+  @override
+  String get fullGamePending =>
+      'Platba ještě není dokončena. Hra se odemkne, jakmile bude.';
+
+  @override
+  String get fullGameRestore => 'Obnovit nákup';
+
+  @override
+  String get fullGameSupport =>
+      'Vývoj a provoz hry stojí peníze. Podpořte hru a odemkněte plnou hru: tento jediný nákup nás drží v chodu. Děkujeme!';
+
+  @override
+  String get fullGameThanks => 'Máte plnou hru. Děkujeme za podporu OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Obchod teď není dostupný. Zkuste to později.';
+
+  @override
   String get fullScreen => 'Celá obrazovka';
 
   @override
@@ -1959,6 +1994,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Odemkne se na úrovni Kampusu $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Odemknout plnou hru';
 
   @override
   String get unlocks => 'Odemkne';

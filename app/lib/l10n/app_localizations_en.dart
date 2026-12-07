@@ -546,6 +546,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get full => 'Full';
 
   @override
+  String get fullGame => 'Full game';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Hold up to $full hexes instead of $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Unlock for $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Can\'t pay right now? Write to us at support@vrabac.eu and we will send you a free code for the store.';
+
+  @override
+  String get fullGamePending =>
+      'The payment is not finished yet. The game unlocks as soon as it is.';
+
+  @override
+  String get fullGameRestore => 'Restore purchase';
+
+  @override
+  String get fullGameSupport =>
+      'Game development and upkeep cost money. Support the game and unlock the full game: this one purchase keeps us running. Thank you!';
+
+  @override
+  String get fullGameThanks =>
+      'You have the full game. Thank you for supporting OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'The store is not available right now. Try again later.';
+
+  @override
   String get fullScreen => 'Full Screen';
 
   @override
@@ -1954,6 +1990,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Unlocked at Campus level $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Unlock full game';
 
   @override
   String get unlocks => 'Unlocks';

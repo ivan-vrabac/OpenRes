@@ -551,6 +551,42 @@ class AppLocalizationsNl extends AppLocalizations {
   String get full => 'Vol';
 
   @override
+  String get fullGame => 'Volledige game';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Houd tot $full hexen in plaats van $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Ontgrendelen voor $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Kun je nu niet betalen? Schrijf ons op support@vrabac.eu en we sturen je een gratis code voor de winkel.';
+
+  @override
+  String get fullGamePending =>
+      'De betaling is nog niet klaar. De game ontgrendelt zodra die klaar is.';
+
+  @override
+  String get fullGameRestore => 'Aankoop herstellen';
+
+  @override
+  String get fullGameSupport =>
+      'Ontwikkeling en onderhoud van de game kosten geld. Steun de game en ontgrendel de volledige game: deze ene aankoop houdt ons draaiende. Bedankt!';
+
+  @override
+  String get fullGameThanks =>
+      'Je hebt de volledige game. Bedankt dat je OpenRes steunt!';
+
+  @override
+  String get fullGameUnavailable =>
+      'De winkel is nu niet beschikbaar. Probeer het later opnieuw.';
+
+  @override
   String get fullScreen => 'Volledig scherm';
 
   @override
@@ -1964,6 +2000,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Ontgrendeld op Campusniveau $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Volledige game ontgrendelen';
 
   @override
   String get unlocks => 'Ontgrendelt';

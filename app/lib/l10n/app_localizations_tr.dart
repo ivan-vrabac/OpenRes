@@ -545,6 +545,42 @@ class AppLocalizationsTr extends AppLocalizations {
   String get full => 'Dolu';
 
   @override
+  String get fullGame => 'Tam oyun';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$free yerine $full altıgene kadar tutun.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$price karşılığında aç';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Şu anda ödeyemiyor musunuz? support@vrabac.eu adresine yazın, size mağaza için ücretsiz bir kod gönderelim.';
+
+  @override
+  String get fullGamePending =>
+      'Ödeme henüz tamamlanmadı. Tamamlanır tamamlanmaz oyun açılır.';
+
+  @override
+  String get fullGameRestore => 'Satın alımı geri yükle';
+
+  @override
+  String get fullGameSupport =>
+      'Oyunun geliştirilmesi ve bakımı para gerektirir. Oyunu destekleyin ve tam oyunu açın: bu tek satın alma bizi ayakta tutar. Teşekkürler!';
+
+  @override
+  String get fullGameThanks =>
+      'Tam oyuna sahipsiniz. OpenRes’i desteklediğiniz için teşekkürler!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Mağaza şu anda kullanılamıyor. Daha sonra tekrar deneyin.';
+
+  @override
   String get fullScreen => 'Tam ekran';
 
   @override
@@ -1954,6 +1990,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Kampüs seviye $p1\'te açılır';
   }
+
+  @override
+  String get unlockFullGame => 'Tam oyunu aç';
 
   @override
   String get unlocks => 'Kilidi açar';

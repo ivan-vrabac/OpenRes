@@ -12,6 +12,7 @@ import '../services/location_service.dart';
 import '../v3/company.dart';
 import '../widgets/async_view.dart' show GamePicture, fmtCredits;
 import '../widgets/cards.dart';
+import '../widgets/full_game_sheet.dart';
 import '../widgets/picture_cache.dart' show kCampusPicturePx;
 import '../widgets/popups.dart';
 import '../widgets/slide_confirm.dart';
@@ -311,6 +312,8 @@ class _CampusScreenState extends State<CampusScreen> {
             child: Image.asset(campusPicture(lv), fit: BoxFit.contain, filterQuality: FilterQuality.medium, cacheWidth: kCampusPicturePx),
           ),
         )),
+        // owner 2026-12-07: the golden full game button, opposite the Info button (hidden once unlocked)
+        const Positioned(top: 8, left: 0, child: FullGameButton()),
         Positioned(top: 0, right: 0, child: IconButton(
           tooltip: context.l10n.allLevels,
           icon: Icon(Icons.info_outline, color: AppColors.t70),

@@ -552,6 +552,41 @@ class AppLocalizationsHr extends AppLocalizations {
   String get full => 'Puno';
 
   @override
+  String get fullGame => 'Puna igra';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Drži do $full heksova umjesto $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Otključaj za $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Ne možeš sada platiti? Piši nam na support@vrabac.eu i poslat ćemo ti besplatan kod za trgovinu.';
+
+  @override
+  String get fullGamePending =>
+      'Plaćanje još nije završeno. Igra se otključava čim bude.';
+
+  @override
+  String get fullGameRestore => 'Vrati kupnju';
+
+  @override
+  String get fullGameSupport =>
+      'Razvoj i održavanje igre koštaju. Podrži igru i otključaj punu igru: ova jedna kupnja nas održava. Hvala!';
+
+  @override
+  String get fullGameThanks => 'Imaš punu igru. Hvala što podržavaš OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Trgovina trenutno nije dostupna. Pokušaj ponovno kasnije.';
+
+  @override
   String get fullScreen => 'Cijeli zaslon';
 
   @override
@@ -1963,6 +1998,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Otključava se na razini Kampusa $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Otključaj punu igru';
 
   @override
   String get unlocks => 'Otključava';

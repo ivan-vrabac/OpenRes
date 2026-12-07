@@ -1043,6 +1043,60 @@ abstract class AppLocalizations {
   /// **'Full'**
   String get full;
 
+  /// No description provided for @fullGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Full game'**
+  String get fullGame;
+
+  /// No description provided for @fullGameBenefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold up to {full} hexes instead of {free}.'**
+  String fullGameBenefit(Object free, Object full);
+
+  /// No description provided for @fullGameBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock for {price}'**
+  String fullGameBuy(Object price);
+
+  /// No description provided for @fullGameFreeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t pay right now? Write to us at support@vrabac.eu and we will send you a free code for the store.'**
+  String get fullGameFreeCode;
+
+  /// No description provided for @fullGamePending.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment is not finished yet. The game unlocks as soon as it is.'**
+  String get fullGamePending;
+
+  /// No description provided for @fullGameRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchase'**
+  String get fullGameRestore;
+
+  /// No description provided for @fullGameSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Game development and upkeep cost money. Support the game and unlock the full game: this one purchase keeps us running. Thank you!'**
+  String get fullGameSupport;
+
+  /// No description provided for @fullGameThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the full game. Thank you for supporting OpenRes!'**
+  String get fullGameThanks;
+
+  /// No description provided for @fullGameUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The store is not available right now. Try again later.'**
+  String get fullGameUnavailable;
+
   /// No description provided for @fullScreen.
   ///
   /// In en, this message translates to:
@@ -3370,6 +3424,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlocked at Campus level {p1}'**
   String unlockedAtCampusLevel(Object p1);
+
+  /// No description provided for @unlockFullGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock full game'**
+  String get unlockFullGame;
 
   /// No description provided for @unlocks.
   ///

@@ -551,6 +551,41 @@ class AppLocalizationsSr extends AppLocalizations {
   String get full => 'Пуно';
 
   @override
+  String get fullGame => 'Пуна игра';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Држи до $full хексова уместо $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Откључај за $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Не можеш сада да платиш? Пиши нам на support@vrabac.eu и послаћемо ти бесплатан код за продавницу.';
+
+  @override
+  String get fullGamePending =>
+      'Плаћање још није завршено. Игра се откључава чим буде.';
+
+  @override
+  String get fullGameRestore => 'Врати куповину';
+
+  @override
+  String get fullGameSupport =>
+      'Развој и одржавање игре коштају. Подржи игру и откључај пуну игру: ова једна куповина нас одржава. Хвала!';
+
+  @override
+  String get fullGameThanks => 'Имаш пуну игру. Хвала што подржаваш OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Продавница тренутно није доступна. Покушај поново касније.';
+
+  @override
   String get fullScreen => 'Цео екран';
 
   @override
@@ -1963,6 +1998,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Откључава се на разини Кампуса $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Откључај пуну игру';
 
   @override
   String get unlocks => 'Откључава';
@@ -3606,6 +3644,41 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String get full => 'Пуно';
 
   @override
+  String get fullGame => 'Пуна игра';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Држи до $full хексова уместо $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Откључај за $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Не можеш сада да платиш? Пиши нам на support@vrabac.eu и послаћемо ти бесплатан код за продавницу.';
+
+  @override
+  String get fullGamePending =>
+      'Плаћање још није завршено. Игра се откључава чим буде.';
+
+  @override
+  String get fullGameRestore => 'Врати куповину';
+
+  @override
+  String get fullGameSupport =>
+      'Развој и одржавање игре коштају. Подржи игру и откључај пуну игру: ова једна куповина нас одржава. Хвала!';
+
+  @override
+  String get fullGameThanks => 'Имаш пуну игру. Хвала што подржаваш OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Продавница тренутно није доступна. Покушај поново касније.';
+
+  @override
   String get fullScreen => 'Цео екран';
 
   @override
@@ -5018,6 +5091,9 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String unlockedAtCampusLevel(Object p1) {
     return 'Откључава се на разини Кампуса $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Откључај пуну игру';
 
   @override
   String get unlocks => 'Откључава';

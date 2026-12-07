@@ -553,6 +553,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String get full => 'Cheio';
 
   @override
+  String get fullGame => 'Jogo completo';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Tenha até $full hexágonos em vez de $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Desbloquear por $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Não pode pagar agora? Escreva-nos para support@vrabac.eu e enviamos-lhe um código gratuito para a loja.';
+
+  @override
+  String get fullGamePending =>
+      'O pagamento ainda não terminou. O jogo desbloqueia assim que terminar.';
+
+  @override
+  String get fullGameRestore => 'Restaurar compra';
+
+  @override
+  String get fullGameSupport =>
+      'Desenvolver e manter o jogo custa dinheiro. Apoie o jogo e desbloqueie o jogo completo: esta única compra mantém-nos a funcionar. Obrigado!';
+
+  @override
+  String get fullGameThanks =>
+      'Tem o jogo completo. Obrigado por apoiar o OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'A loja não está disponível agora. Tente mais tarde.';
+
+  @override
   String get fullScreen => 'Tela cheia';
 
   @override
@@ -1965,6 +2001,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Desbloqueado no nível $p1 do Campus';
   }
+
+  @override
+  String get unlockFullGame => 'Desbloquear jogo completo';
 
   @override
   String get unlocks => 'Desbloqueia';
@@ -3611,6 +3650,42 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get full => 'Cheio';
 
   @override
+  String get fullGame => 'Jogo completo';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Tenha até $full hexágonos em vez de $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Desbloquear por $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Não pode pagar agora? Escreva para support@vrabac.eu e enviaremos um código gratuito para a loja.';
+
+  @override
+  String get fullGamePending =>
+      'O pagamento ainda não terminou. O jogo é desbloqueado assim que terminar.';
+
+  @override
+  String get fullGameRestore => 'Restaurar compra';
+
+  @override
+  String get fullGameSupport =>
+      'Desenvolver e manter o jogo custa dinheiro. Apoie o jogo e desbloqueie o jogo completo: esta única compra nos mantém funcionando. Obrigado!';
+
+  @override
+  String get fullGameThanks =>
+      'Você tem o jogo completo. Obrigado por apoiar o OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'A loja não está disponível agora. Tente mais tarde.';
+
+  @override
   String get fullScreen => 'Tela cheia';
 
   @override
@@ -5023,6 +5098,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String unlockedAtCampusLevel(Object p1) {
     return 'Desbloqueado no nível $p1 do Campus';
   }
+
+  @override
+  String get unlockFullGame => 'Desbloquear jogo completo';
 
   @override
   String get unlocks => 'Desbloqueia';

@@ -51,6 +51,8 @@ extension _MapActions on _MapTabState {
     _update(() { _building = false; });
     if (!res.ok) {
       _snack(res.message ?? context.l10n.buildFailed, error: true);
+      // the free limit (owner 2026-12-07): the unlock sheet right where the player wants more
+      if (res.code == 'free_hex_limit') showFullGameSheet(context);
     } else {
       _snack(context.l10n.built(_co.itemName(r['item'] as String)));
       _world.addLocal({'lat': target.latitude, 'lng': target.longitude, 'type': 'mine', 'isMine': true,

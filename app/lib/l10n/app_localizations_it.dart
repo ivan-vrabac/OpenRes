@@ -551,6 +551,42 @@ class AppLocalizationsIt extends AppLocalizations {
   String get full => 'Pieno';
 
   @override
+  String get fullGame => 'Gioco completo';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Tieni fino a $full esagoni invece di $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Sblocca per $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Non puoi pagare ora? Scrivici a support@vrabac.eu e ti invieremo un codice gratuito per lo store.';
+
+  @override
+  String get fullGamePending =>
+      'Il pagamento non è ancora concluso. Il gioco si sblocca appena lo è.';
+
+  @override
+  String get fullGameRestore => 'Ripristina l\'acquisto';
+
+  @override
+  String get fullGameSupport =>
+      'Sviluppare e mantenere il gioco costa. Sostieni il gioco e sblocca il gioco completo: questo unico acquisto ci fa andare avanti. Grazie!';
+
+  @override
+  String get fullGameThanks =>
+      'Hai il gioco completo. Grazie per sostenere OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Lo store non è disponibile ora. Riprova più tardi.';
+
+  @override
   String get fullScreen => 'Schermo intero';
 
   @override
@@ -1968,6 +2004,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Sbloccato al livello Campus $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Sblocca il gioco completo';
 
   @override
   String get unlocks => 'Sblocca';

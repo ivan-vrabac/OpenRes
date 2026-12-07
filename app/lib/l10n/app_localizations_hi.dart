@@ -548,6 +548,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String get full => 'भरा हुआ';
 
   @override
+  String get fullGame => 'पूरा गेम';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$free की जगह $full हेक्स तक रखें।';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$price में अनलॉक करें';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'अभी भुगतान नहीं कर सकते? support@vrabac.eu पर लिखें, हम आपको स्टोर का मुफ़्त कोड भेजेंगे।';
+
+  @override
+  String get fullGamePending =>
+      'भुगतान अभी पूरा नहीं हुआ है। पूरा होते ही गेम अनलॉक हो जाएगा।';
+
+  @override
+  String get fullGameRestore => 'खरीद बहाल करें';
+
+  @override
+  String get fullGameSupport =>
+      'गेम बनाने और चलाने में पैसे लगते हैं। गेम का साथ दें और पूरा गेम अनलॉक करें: यह एक खरीद हमें चलाए रखती है। धन्यवाद!';
+
+  @override
+  String get fullGameThanks =>
+      'आपके पास पूरा गेम है। OpenRes का साथ देने के लिए धन्यवाद!';
+
+  @override
+  String get fullGameUnavailable =>
+      'स्टोर अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।';
+
+  @override
   String get fullScreen => 'पूरी स्क्रीन';
 
   @override
@@ -1955,6 +1991,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'कैंपस स्तर $p1 पर खुलता है';
   }
+
+  @override
+  String get unlockFullGame => 'पूरा गेम अनलॉक करें';
 
   @override
   String get unlocks => 'अनलॉक करता है';

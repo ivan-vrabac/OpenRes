@@ -533,6 +533,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get full => '満杯';
 
   @override
+  String get fullGame => 'フルゲーム';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$freeではなく最大$fullヘックスを保有できます。';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$priceで解放';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      '今は支払えませんか？support@vrabac.eu までご連絡いただければ、ストアの無料コードをお送りします。';
+
+  @override
+  String get fullGamePending => '支払いはまだ完了していません。完了するとすぐに解放されます。';
+
+  @override
+  String get fullGameRestore => '購入を復元';
+
+  @override
+  String get fullGameSupport =>
+      'ゲームの開発と運営には費用がかかります。ゲームを応援してフルゲームを解放してください。この1回の購入が私たちを支えます。ありがとうございます！';
+
+  @override
+  String get fullGameThanks => 'フルゲームをお持ちです。OpenResを応援していただきありがとうございます！';
+
+  @override
+  String get fullGameUnavailable => 'ストアは現在利用できません。後でもう一度お試しください。';
+
+  @override
   String get fullScreen => '全画面';
 
   @override
@@ -1918,6 +1951,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'キャンパスレベル$p1で解放';
   }
+
+  @override
+  String get unlockFullGame => 'フルゲームを解放';
 
   @override
   String get unlocks => 'アンロック';

@@ -552,6 +552,42 @@ class AppLocalizationsRu extends AppLocalizations {
   String get full => 'Полный';
 
   @override
+  String get fullGame => 'Полная версия';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Держите до $full гексов вместо $free.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Открыть за $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Не можете заплатить сейчас? Напишите нам на support@vrabac.eu, и мы пришлём бесплатный код для магазина.';
+
+  @override
+  String get fullGamePending =>
+      'Оплата ещё не завершена. Игра откроется, как только она пройдёт.';
+
+  @override
+  String get fullGameRestore => 'Восстановить покупку';
+
+  @override
+  String get fullGameSupport =>
+      'Разработка и поддержка игры стоят денег. Поддержите игру и откройте полную версию: эта одна покупка помогает нам работать. Спасибо!';
+
+  @override
+  String get fullGameThanks =>
+      'У вас полная версия. Спасибо за поддержку OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Магазин сейчас недоступен. Попробуйте позже.';
+
+  @override
   String get fullScreen => 'Полный экран';
 
   @override
@@ -1968,6 +2004,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Открыто на уровне кампуса $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Открыть полную версию';
 
   @override
   String get unlocks => 'Открывает';

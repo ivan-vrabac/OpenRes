@@ -534,6 +534,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String get full => '가득 참';
 
   @override
+  String get fullGame => '정식 게임';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$free개 대신 최대 $full개의 헥스를 보유하세요.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$price에 해제';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      '지금 결제할 수 없나요? support@vrabac.eu로 연락 주시면 스토어 무료 코드를 보내 드립니다.';
+
+  @override
+  String get fullGamePending => '결제가 아직 완료되지 않았습니다. 완료되는 즉시 해제됩니다.';
+
+  @override
+  String get fullGameRestore => '구매 복원';
+
+  @override
+  String get fullGameSupport =>
+      '게임 개발과 운영에는 비용이 듭니다. 게임을 응원하고 정식 게임을 해제하세요. 이 한 번의 구매가 저희를 지탱합니다. 감사합니다!';
+
+  @override
+  String get fullGameThanks => '정식 게임을 보유하고 있습니다. OpenRes를 응원해 주셔서 감사합니다!';
+
+  @override
+  String get fullGameUnavailable => '지금은 스토어를 사용할 수 없습니다. 나중에 다시 시도하세요.';
+
+  @override
   String get fullScreen => '전체 화면';
 
   @override
@@ -1921,6 +1954,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return '캠퍼스 레벨 $p1에서 해제';
   }
+
+  @override
+  String get unlockFullGame => '정식 게임 해제';
 
   @override
   String get unlocks => '잠금 해제';
