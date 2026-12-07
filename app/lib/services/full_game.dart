@@ -25,7 +25,7 @@ class FullGame extends ChangeNotifier {
   bool storeMissing = false;
   String? error;
 
-  /// why the store gave no product (shown in small text under "store not available", to find the cause)
+  /// why the store gave no product (kept for debugging, not shown)
   String? diag;
 
   /// called after the server unlocked the company (the screens refresh the company)
