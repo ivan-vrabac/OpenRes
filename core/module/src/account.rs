@@ -74,6 +74,7 @@ pub fn purge(db: &Local, hid: &str) -> Value {
     }
     db.co_moves().hid().delete(&h);
     db.co_luxury().hid().delete(&h);
+    db.co_unlock().hid().delete(&h);
     db.co_state().hid().delete(&h);
     db.ach_facts().hid().delete(&h);
     db.player_public().hid().delete(&h);

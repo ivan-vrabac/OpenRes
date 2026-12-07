@@ -221,6 +221,11 @@ pub fn campus_upgrade(g: &Game, db: &Local, hid: &str, now: i64) -> Result<Value
     if lv >= g.campus_max {
         return Err(err("max", "Your Campus is at the highest level", "your_campus_is_at_the_highest_level", json!({})));
     }
+    // the free game stops at Campus level 5 (owner 2026-12-07); the full game unlock opens all 50
+    if lv >= crate::unlock::FREE_LEVELS && !crate::unlock::unlocked(db, hid) {
+        return Err(err("free_campus_limit", &format!("The free game goes up to Campus level {}. Unlock the full game for all {} levels.", crate::unlock::FREE_LEVELS, g.campus_max),
+                       "free_campus_limit", json!({"level": crate::unlock::FREE_LEVELS, "max": g.campus_max})));
+    }
     let need = g.campus_upgrade.get(&lv).cloned().unwrap_or(Value::Null);
     let need_storage = need["storage"].as_i64().unwrap_or(1);
     if co.st.storage_level < need_storage {

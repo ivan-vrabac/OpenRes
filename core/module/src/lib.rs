@@ -28,6 +28,7 @@ mod modinfo;
 mod prune;
 mod account;
 mod mwrites;
+mod unlock;
 #[cfg(feature = "restore")]
 mod restore;
 
@@ -471,7 +472,14 @@ fn state(ctx: &mut HandlerContext, req: Request) -> Response {
             return json!({"err": 1, "code": "todo_move", "msg": "a finished Campus move is not ported yet"});
         }
         let credits = tx.db.players().hid().find(&hid).map(|p| p.credits).unwrap_or(0);
-        economy::state_json(g, &co, credits, catalog_v(), now)
+        let mut v = economy::state_json(g, &co, credits, catalog_v(), now);
+        // the full game unlock (owner 2026-12-07): maxHexes is this company's limit now; old apps keep reading it
+        let lv = co.st.campus_level;
+        v["maxHexes"] = json!(unlock::hex_cap(g, &tx.db, &hid, lv));
+        v["fullMaxHexes"] = json!(g.max_hexes);
+        v["unlocked"] = json!(unlock::unlocked(&tx.db, &hid));
+        v["freeHexLimit"] = json!(unlock::free_limit(lv));
+        v
     });
     json_response(out.to_string())
 }
@@ -1007,6 +1015,41 @@ fn quests_claim_route(ctx: &mut HandlerContext, req: Request) -> Response {
     }
     let id = query_param(&req, "id");
     write_route(ctx, &req, move |g, db, hid, now| quests::claim(g, db, hid, &id, now))
+}
+
+/// the full game unlock (unlock.rs): GET /unlock_info?hid, POST /unlock_set?hid&source&txn, POST /unlock_revoke?hid&txn (internal, from the gateway)
+#[handler]
+fn unlock_info_route(ctx: &mut HandlerContext, req: Request) -> Response {
+    if let Some(r) = guard(ctx, &req) {
+        return r;
+    }
+    let hid = query_param(&req, "hid");
+    let g = game();
+    json_response(ctx.with_tx(|tx| unlock::info(g, &tx.db, &hid)).to_string())
+}
+
+#[handler]
+fn unlock_set_route(ctx: &mut HandlerContext, req: Request) -> Response {
+    if let Some(r) = guard(ctx, &req) {
+        return r;
+    }
+    let (hid, source, txn) = (query_param(&req, "hid"), query_param(&req, "source"), query_param(&req, "txn"));
+    let now = now_us(ctx, &req);
+    let g = game();
+    if hid.is_empty() || txn.is_empty() || !matches!(source.as_str(), "ios" | "android" | "grant") {
+        return json_response(json!({"err": 1, "code": "bad_input"}).to_string());
+    }
+    json_response(ctx.with_tx(|tx| unlock::set(g, &tx.db, &hid, &source, &txn, &iso(now))).to_string())
+}
+
+#[handler]
+fn unlock_revoke_route(ctx: &mut HandlerContext, req: Request) -> Response {
+    if let Some(r) = guard(ctx, &req) {
+        return r;
+    }
+    let (hid, txn) = (query_param(&req, "hid"), query_param(&req, "txn"));
+    let g = game();
+    json_response(ctx.with_tx(|tx| unlock::revoke(g, &tx.db, &hid, &txn)).to_string())
 }
 
 #[handler]
@@ -2117,6 +2160,9 @@ fn router() -> Router {
         .get("/hid_of_pid", hid_of_pid_route)
         .post("/ach_seen", ach_seen_route)
         .get("/rank_rows", rank_rows_route)
+        .get("/unlock_info", unlock_info_route)
+        .post("/unlock_set", unlock_set_route)
+        .post("/unlock_revoke", unlock_revoke_route)
         .get("/rank_value", rank_value_route)
         .post("/public_refs", public_refs_route)
         .post("/quests", quests_route)
