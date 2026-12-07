@@ -178,9 +178,9 @@ pub fn plants_json(g: &Game, co: &Co, now: i64) -> Value {
             }
             _ => 0.0,
         };
-        // the same value-added figure the leaderboard uses: at full rate, whatever the stock is right now
+        // the same value-added figure the leaderboard uses, at the part of its rate the plant really runs at now
         let margin = match p {
-            Some(p) if p.running != 0 => round(crate::rank::plant_margin(g, p), 0),
+            Some(p) if p.running != 0 => round(crate::rank::plant_margin(g, p, mine), 0),
             _ => 0.0,
         };
         out.push(json!({"key": key, "name": f.name, "unlock": f.unlock, "unlocked": lv_campus >= f.unlock, "level": lv,

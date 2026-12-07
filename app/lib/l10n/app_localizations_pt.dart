@@ -573,6 +573,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get gpsRefreshInterval => 'Intervalo de atualização do GPS';
 
   @override
+  String get grossProfitH => 'Lucro bruto / h';
+
+  @override
+  String get hexesLeased => 'Hexágonos arrendados';
+
+  @override
   String hLeft(Object p1) {
     return 'Restam $p1 h';
   }
@@ -1110,6 +1116,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get netProfitH => 'Lucro líquido / h';
+
+  @override
   String get newCompanyName => 'Novo nome da empresa';
 
   @override
@@ -1352,6 +1361,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Tente novamente.';
+
+  @override
+  String get powerSupply => 'Fornecimento elétrico';
+
+  @override
+  String get powerSupplyInfo =>
+      'A percentagem mostra quanto da eletricidade de que as suas fábricas em funcionamento precisam está a ser produzida agora: 0 % sem energia, 100 % exatamente o suficiente, acima de 100 % mais do que o necessário. Vermelho até 50 %, laranja até 75 %, verde acima.';
 
   @override
   String get priceHistory => 'Histórico de preços';
@@ -3615,6 +3631,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get gpsRefreshInterval => 'Intervalo de atualização do GPS';
 
   @override
+  String get grossProfitH => 'Lucro bruto / h';
+
+  @override
+  String get hexesLeased => 'Hexágonos arrendados';
+
+  @override
   String hLeft(Object p1) {
     return 'Restam $p1 h';
   }
@@ -4152,6 +4174,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String get netProfitH => 'Lucro líquido / h';
+
+  @override
   String get newCompanyName => 'Novo nome da empresa';
 
   @override
@@ -4394,6 +4419,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get pleaseTryAgain => 'Tente novamente.';
+
+  @override
+  String get powerSupply => 'Fornecimento elétrico';
+
+  @override
+  String get powerSupplyInfo =>
+      'A porcentagem mostra quanto da eletricidade que suas fábricas em funcionamento precisam está sendo produzida agora: 0 % sem energia, 100 % exatamente o suficiente, acima de 100 % mais do que o necessário. Vermelho até 50 %, laranja até 75 %, verde acima.';
 
   @override
   String get priceHistory => 'Histórico de preços';

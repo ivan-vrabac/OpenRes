@@ -572,6 +572,12 @@ class AppLocalizationsHr extends AppLocalizations {
   String get gpsRefreshInterval => 'Interval osvježavanja GPS-a';
 
   @override
+  String get grossProfitH => 'Bruto dobit / h';
+
+  @override
+  String get hexesLeased => 'Zakupljeni heksovi';
+
+  @override
   String hLeft(Object p1) {
     return 'Preostalo $p1 h';
   }
@@ -1107,6 +1113,9 @@ class AppLocalizationsHr extends AppLocalizations {
   }
 
   @override
+  String get netProfitH => 'Neto dobit / h';
+
+  @override
   String get newCompanyName => 'Novi naziv tvrtke';
 
   @override
@@ -1349,6 +1358,13 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Pokušaj ponovno.';
+
+  @override
+  String get powerSupply => 'Opskrba strujom';
+
+  @override
+  String get powerSupplyInfo =>
+      'Postotak pokazuje koliko struje koju trebaju tvoja postrojenja u radu se trenutno proizvodi: 0 % nema struje, 100 % točno dovoljno, više od 100 % više nego što treba. Crveno do 50 %, narančasto do 75 %, zeleno iznad.';
 
   @override
   String get priceHistory => 'Povijest cijena';
