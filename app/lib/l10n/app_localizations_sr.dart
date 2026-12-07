@@ -571,6 +571,15 @@ class AppLocalizationsSr extends AppLocalizations {
   String get gpsRefreshInterval => 'Интервал освежавања GPS-а';
 
   @override
+  String get grossProfitH => 'Бруто добит / х';
+
+  @override
+  String get grossValueH => 'Бруто вредност / х';
+
+  @override
+  String get hexesLeased => 'Закупљени хексови';
+
+  @override
   String hLeft(Object p1) {
     return 'Преостало $p1 х';
   }
@@ -1348,6 +1357,13 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Покушај поново.';
+
+  @override
+  String get powerSupply => 'Снабдевање струјом';
+
+  @override
+  String get powerSupplyInfo =>
+      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба. Црвено до 50 %, наранџасто до 75 %, зелено изнад.';
 
   @override
   String get priceHistory => 'Историја цена';
@@ -3610,6 +3626,15 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
   String get gpsRefreshInterval => 'Интервал освежавања GPS-а';
 
   @override
+  String get grossProfitH => 'Бруто добит / х';
+
+  @override
+  String get grossValueH => 'Бруто вредност / х';
+
+  @override
+  String get hexesLeased => 'Закупљени хексови';
+
+  @override
   String hLeft(Object p1) {
     return 'Преостало $p1 х';
   }
@@ -4387,6 +4412,13 @@ class AppLocalizationsSrCyrl extends AppLocalizationsSr {
 
   @override
   String get pleaseTryAgain => 'Покушај поново.';
+
+  @override
+  String get powerSupply => 'Снабдевање струјом';
+
+  @override
+  String get powerSupplyInfo =>
+      'Проценат показује колико струје коју требају твоја постројења у раду се тренутно производи: 0 % нема струје, 100 % тачно довољно, више од 100 % више него што треба. Црвено до 50 %, наранџасто до 75 %, зелено изнад.';
 
   @override
   String get priceHistory => 'Историја цена';

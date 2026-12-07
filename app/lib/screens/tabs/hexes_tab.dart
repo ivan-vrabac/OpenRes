@@ -81,12 +81,11 @@ class _HexesTabState extends State<HexesTab> {
     return RefreshIndicator(
       onRefresh: prov.loadMines,
       child: ListView(padding: tabPadding(context, 12), children: [
+        // owner 2026-12-07: two equal tiles (the Resources count is gone), Hexes leased and Gross value / h
         Row(children: [
-          Expanded(child: _stat(context.l10n.hexes, fmtNum(all.length), Icons.hexagon_outlined)),
+          Expanded(child: _stat(context.l10n.hexesLeased, fmtNum(all.length), Icons.hexagon_outlined)),
           const SizedBox(width: 8),
-          Expanded(child: _stat(context.l10n.valueH, 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
-          const SizedBox(width: 8),
-          Expanded(child: _stat(context.l10n.resources, fmtNum(groups.length), Icons.category_outlined)),
+          Expanded(child: _stat(context.l10n.grossValueH, 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
         ]),
         if (due.isNotEmpty) ...[
           const SizedBox(height: 12),

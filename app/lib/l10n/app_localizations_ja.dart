@@ -553,6 +553,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gpsRefreshInterval => 'GPS更新間隔';
 
   @override
+  String get grossProfitH => '粗利益 / h';
+
+  @override
+  String get grossValueH => '総価値 / h';
+
+  @override
+  String get hexesLeased => 'リース中のヘックス';
+
+  @override
   String hLeft(Object p1) {
     return '残り$p1時間';
   }
@@ -1317,6 +1326,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'もう一度お試しください。';
+
+  @override
+  String get powerSupply => '電力供給';
+
+  @override
+  String get powerSupplyInfo =>
+      '稼働中の工場に必要な電力のうち、今どれだけ発電しているかを示します。0 % は電力なし、100 % はちょうど足りる、100 % 超は必要以上。50 % までは赤、75 % まではオレンジ、それ以上は緑。';
 
   @override
   String get priceHistory => '価格履歴';

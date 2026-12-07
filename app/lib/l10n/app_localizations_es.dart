@@ -571,6 +571,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gpsRefreshInterval => 'Intervalo de actualización GPS';
 
   @override
+  String get grossProfitH => 'Beneficio bruto / h';
+
+  @override
+  String get grossValueH => 'Valor bruto / h';
+
+  @override
+  String get hexesLeased => 'Hexágonos arrendados';
+
+  @override
   String hLeft(Object p1) {
     return 'Quedan $p1 h';
   }
@@ -1352,6 +1361,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Inténtalo de nuevo.';
+
+  @override
+  String get powerSupply => 'Suministro eléctrico';
+
+  @override
+  String get powerSupplyInfo =>
+      'El porcentaje muestra cuánta de la electricidad que necesitan tus plantas en marcha se produce ahora: 0 % sin energía, 100 % justo lo necesario, más de 100 % más de lo necesario. Rojo hasta 50 %, naranja hasta 75 %, verde por encima.';
 
   @override
   String get priceHistory => 'Historial de precios';

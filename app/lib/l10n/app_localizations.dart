@@ -1079,6 +1079,24 @@ abstract class AppLocalizations {
   /// **'GPS refresh interval'**
   String get gpsRefreshInterval;
 
+  /// No description provided for @grossProfitH.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit / h'**
+  String get grossProfitH;
+
+  /// No description provided for @grossValueH.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross value / h'**
+  String get grossValueH;
+
+  /// No description provided for @hexesLeased.
+  ///
+  /// In en, this message translates to:
+  /// **'Hexes leased'**
+  String get hexesLeased;
+
   /// No description provided for @hLeft.
   ///
   /// In en, this message translates to:
@@ -2350,6 +2368,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please try again.'**
   String get pleaseTryAgain;
+
+  /// No description provided for @powerSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Power supply'**
+  String get powerSupply;
+
+  /// No description provided for @powerSupplyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The percentage shows how much of the electricity your running plants need is made right now: 0 % no power, 100 % exactly enough, over 100 % more than needed. Red up to 50 %, orange up to 75 %, green above.'**
+  String get powerSupplyInfo;
 
   /// No description provided for @priceHistory.
   ///

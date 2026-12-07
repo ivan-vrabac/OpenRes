@@ -571,6 +571,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get gpsRefreshInterval => 'GPS-verversingsinterval';
 
   @override
+  String get grossProfitH => 'Brutowinst / h';
+
+  @override
+  String get grossValueH => 'Brutowaarde / h';
+
+  @override
+  String get hexesLeased => 'Gehuurde hexen';
+
+  @override
   String hLeft(Object p1) {
     return 'Nog $p1 u';
   }
@@ -1350,6 +1359,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Probeer het opnieuw.';
+
+  @override
+  String get powerSupply => 'Stroomvoorziening';
+
+  @override
+  String get powerSupplyInfo =>
+      'Het percentage laat zien hoeveel van de stroom die je draaiende fabrieken nodig hebben nu wordt gemaakt: 0 % geen stroom, 100 % precies genoeg, meer dan 100 % meer dan nodig. Rood tot 50 %, oranje tot 75 %, daarboven groen.';
 
   @override
   String get priceHistory => 'Prijsgeschiedenis';

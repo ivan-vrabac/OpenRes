@@ -565,6 +565,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get gpsRefreshInterval => 'GPS yenileme aralığı';
 
   @override
+  String get grossProfitH => 'Brüt kâr / sa';
+
+  @override
+  String get grossValueH => 'Brüt değer / sa';
+
+  @override
+  String get hexesLeased => 'Kiralanan altıgenler';
+
+  @override
   String hLeft(Object p1) {
     return '$p1 sa kaldı';
   }
@@ -1342,6 +1351,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Lütfen tekrar deneyin.';
+
+  @override
+  String get powerSupply => 'Elektrik arzı';
+
+  @override
+  String get powerSupplyInfo =>
+      'Yüzde, çalışan tesislerinin ihtiyaç duyduğu elektriğin şu anda ne kadarının üretildiğini gösterir: %0 elektrik yok, %100 tam yeterli, %100 üstü gerekenden fazla. %50 kadar kırmızı, %75 kadar turuncu, üstü yeşil.';
 
   @override
   String get priceHistory => 'Fiyat geçmişi';

@@ -568,6 +568,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get gpsRefreshInterval => 'GPS रीफ़्रेश अंतराल';
 
   @override
+  String get grossProfitH => 'सकल लाभ / h';
+
+  @override
+  String get grossValueH => 'सकल मूल्य / h';
+
+  @override
+  String get hexesLeased => 'पट्टे पर हेक्स';
+
+  @override
   String hLeft(Object p1) {
     return '$p1 घंटे शेष';
   }
@@ -1345,6 +1354,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'फिर से कोशिश करें।';
+
+  @override
+  String get powerSupply => 'बिजली आपूर्ति';
+
+  @override
+  String get powerSupplyInfo =>
+      'प्रतिशत दिखाता है कि आपके चालू संयंत्रों को जितनी बिजली चाहिए, उसका कितना हिस्सा अभी बन रहा है: 0 % कोई बिजली नहीं, 100 % ठीक पर्याप्त, 100 % से ऊपर ज़रूरत से ज़्यादा। 50 % तक लाल, 75 % तक नारंगी, उससे ऊपर हरा।';
 
   @override
   String get priceHistory => 'मूल्य इतिहास';

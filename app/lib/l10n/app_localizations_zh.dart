@@ -546,6 +546,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gpsRefreshInterval => 'GPS 刷新间隔';
 
   @override
+  String get grossProfitH => '毛利润 / h';
+
+  @override
+  String get grossValueH => '总价值 / h';
+
+  @override
+  String get hexesLeased => '租赁的地块';
+
+  @override
   String hLeft(Object p1) {
     return '剩余 $p1 小时';
   }
@@ -1305,6 +1314,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => '请重试。';
+
+  @override
+  String get powerSupply => '电力供应';
+
+  @override
+  String get powerSupplyInfo =>
+      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。50 % 以下红色，75 % 以下橙色，以上绿色。';
 
   @override
   String get priceHistory => '价格历史';
@@ -3501,6 +3517,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get gpsRefreshInterval => 'GPS 刷新间隔';
 
   @override
+  String get grossProfitH => '毛利润 / h';
+
+  @override
+  String get grossValueH => '总价值 / h';
+
+  @override
+  String get hexesLeased => '租赁的地块';
+
+  @override
   String hLeft(Object p1) {
     return '剩余 $p1 小时';
   }
@@ -4260,6 +4285,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get pleaseTryAgain => '请重试。';
+
+  @override
+  String get powerSupply => '电力供应';
+
+  @override
+  String get powerSupplyInfo =>
+      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。50 % 以下红色，75 % 以下橙色，以上绿色。';
 
   @override
   String get priceHistory => '价格历史';

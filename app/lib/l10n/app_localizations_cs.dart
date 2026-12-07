@@ -568,6 +568,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get gpsRefreshInterval => 'Interval aktualizace GPS';
 
   @override
+  String get grossProfitH => 'Hrubý zisk / h';
+
+  @override
+  String get grossValueH => 'Hrubá hodnota / h';
+
+  @override
+  String get hexesLeased => 'Pronajaté hexy';
+
+  @override
   String hLeft(Object p1) {
     return 'Zbývá $p1 h';
   }
@@ -1346,6 +1355,13 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Zkus to znovu.';
+
+  @override
+  String get powerSupply => 'Dodávka elektřiny';
+
+  @override
+  String get powerSupplyInfo =>
+      'Procento ukazuje, kolik elektřiny potřebné pro vaše běžící továrny se právě vyrábí: 0 % žádná elektřina, 100 % přesně dost, přes 100 % víc, než je potřeba. Červená do 50 %, oranžová do 75 %, zelená nad.';
 
   @override
   String get priceHistory => 'Historie cen';

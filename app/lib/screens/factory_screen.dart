@@ -687,24 +687,45 @@ class _EnergyCard extends StatelessWidget {
     // owner 2026-12-06: Value/h is the value the plants add at full rate (the leaderboard figure: outputs less inputs and
     // electricity); one number only
     final plantsValue = plants.fold<num>(0, (a, p) => a + ((p['marginPerHour'] as num?) ?? (p['valuePerHour'] as num?) ?? 0));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: _plantStat(context.l10n.valueH, 'ꞓ${fmtNum(plantsValue.round())}')),
-          Expanded(child: _plantStat(context.l10n.kwhUsingH, fmtNum(used), warn: used > made)),
-          Expanded(child: _plantStat(context.l10n.kwhMakingH, fmtNum(made))),
+    // owner 2026-12-07: two equal tiles like the Hexes tab. Power supply = kWh making / kWh using as a percentage
+    // (0 % no power, 100 % exactly enough, 999 %+ at the top); red up to 50 %, orange up to 75 %, green above.
+    // The kWh figures and the warning text moved into the sheet behind the info icon.
+    final pct = used > 0 ? made / used * 100 : (made > 0 ? 1000.0 : null);
+    final pctText = pct == null ? '-' : pct >= 999.5 ? '999%+' : '${pct.round()}%';
+    final pctColor = pct == null ? null : pct.round() <= 50 ? Colors.redAccent : pct.round() <= 75 ? Colors.orange : Colors.greenAccent;
+    return Row(children: [
+      Expanded(child: _plantStat(context.l10n.grossProfitH, 'ꞓ${fmtNum(plantsValue.round())}', Icons.trending_up)),
+      const SizedBox(width: 8),
+      Expanded(child: _plantStat(context.l10n.powerSupply, pctText, Icons.bolt, valueColor: pctColor,
+          onTap: () => _powerInfo(context, used, made))),
+    ]);
+  }
+
+  void _powerInfo(BuildContext context, double used, double made) {
+    showAppSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(context.l10n.powerSupply, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: _plantStat(context.l10n.kwhUsingH, fmtNum(used), Icons.power,
+                valueColor: used > made ? Colors.redAccent : null)),
+            const SizedBox(width: 8),
+            Expanded(child: _plantStat(context.l10n.kwhMakingH, fmtNum(made), Icons.bolt)),
+          ]),
+          if (used > made) ...[
+            const SizedBox(height: 10),
+            Text(context.l10n.youAreUsingMoreElectricityThan, textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w700)),
+          ],
+          const SizedBox(height: 10),
+          Text(context.l10n.powerSupplyInfo, style: TextStyle(fontSize: 12, color: AppColors.t60)),
+          Center(child: TextButton(onPressed: () => popIfCurrent(ctx), child: Text(context.l10n.close))),
         ]),
-        // owner 2026-11-13: shown only when the plants use more electricity than they make
-        if (used > made) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: Colors.redAccent.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(8)),
-            child: Text(context.l10n.youAreUsingMoreElectricityThan, textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-          ),
-        ],
-        // owner 2026-11-13: no explanation under the figures; only the warning badge above
-      ]);
+      )),
+    );
   }
 }
 
@@ -813,13 +834,23 @@ class _NewPlantCard extends StatelessWidget {
 /// One figure of the Plants row (label small above the value).
 // owner 2026-11-13: the same tile as the Hexes figures: value on top, label under it
 // a warning colour when the plants use more kWh than they make
-Widget _plantStat(String label, String value, {bool warn = false}) => Container(
-      height: 60,
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      decoration: BoxDecoration(color: warn ? Colors.redAccent.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        FittedBox(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+/// A figure tile like the Hexes tab's (icon and value, label under). With onTap a small info icon sits top right.
+Widget _plantStat(String label, String value, IconData icon, {Color? valueColor, VoidCallback? onTap}) {
+  final tile = Container(
+    height: 64,
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(14)),
+    child: Stack(children: [
+      Positioned.fill(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 14, color: AppColors.accent),
+          const SizedBox(width: 4),
+          FittedBox(child: Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: valueColor))),
+        ]),
         const SizedBox(height: 2),
         Text(label, style: TextStyle(fontSize: 10, color: AppColors.t54)),
-      ]),
-    );
+      ])),
+      if (onTap != null) Positioned(top: 5, right: 6, child: Icon(Icons.info_outline, size: 13, color: AppColors.t54)),
+    ]),
+  );
+  return onTap == null ? tile : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: tile);
+}
