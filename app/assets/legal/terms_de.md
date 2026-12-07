@@ -59,17 +59,21 @@ Sie müssen mindestens 16 Jahre alt sein oder die Erlaubnis eines Elternteils od
 
 Credits, Rohstoffe, Produkte, Hexfelder, Ihr Campus, Produktionsanlagen, Tantalum-180m und alle anderen Spielgegenstände existieren ausschließlich im Spiel. Sie haben keinen realen Wert, sind nicht Ihr Eigentum, können nicht gegen Geld eingetauscht und von uns jederzeit geändert, neu ausbalanciert oder entfernt werden.
 
-## 6. Kauf des Spiels
+## 6. Kostenloses Spiel und Vollversion
 
-OpenRes wird auf Android über Google Play und auf dem iPhone über den App Store verkauft. Google oder Apple wickelt den Kauf und die Zahlung ab; Ihre Zahlungsdaten sehen wir niemals.
+OpenRes kann kostenlos heruntergeladen und gespielt werden. Das kostenlose Spiel hat Grenzen: 100 Hexfelder pro Campus-Stufe, höchstens 500 Hexfelder und Campus-Stufen bis 5. Ein einmaliger In-App-Kauf, die Vollversion, hebt diese Grenzen auf: bis zu 5.000 Hexfelder und alle 50 Campus-Stufen. Wenn du OpenRes gekauft hast, als es eine kostenpflichtige App war, gehört dir die Vollversion bereits.
 
-Sie erwerben die in Abschnitt 1 beschriebene Erlaubnis, das Spiel zu installieren und zu spielen. Sie kaufen weder Gegenstände, Ergebnisse oder Fortschritte im Spiel noch einen feststehenden Funktionsumfang oder die Zusage, dass Spiel oder Spielwelt für eine bestimmte Zeit bestehen bleiben.
+Käufe erfolgen über Google Play auf Android und über den App Store auf dem iPhone. Google oder Apple wickelt den Kauf und die Zahlung ab, und wir sehen deine Zahlungsdaten nie.
 
-Das Spiel ist digitaler Inhalt, der unmittelbar beim Herunterladen bereitgestellt wird. Soweit gesetzlich zulässig, verlangen Sie mit Kauf, Download oder Öffnung die sofortige Bereitstellung und akzeptieren, dass Sie ab diesem Zeitpunkt Ihr Widerrufsrecht verlieren.
+Du kaufst die Erlaubnis, das in Abschnitt 1 beschriebene Spiel mit den Grenzen der Vollversion zu spielen. Du kaufst keine Gegenstände, Ergebnisse oder Fortschritte im Spiel, keinen festen Funktionsumfang und kein Versprechen, dass das Spiel oder eine Welt für einen bestimmten Zeitraum weiterläuft.
+
+Die Vollversion ist ein digitaler Inhalt, der bereitgestellt wird, sobald der Store den Kauf bestätigt. Soweit gesetzlich zulässig, verlangst du mit dem Kauf die sofortige Bereitstellung und nimmst zur Kenntnis, dass du ab diesem Zeitpunkt dein Widerrufsrecht verlierst.
 
 Unsere Richtlinie lautet: keine Erstattungen, soweit gesetzlich zulässig. Wir gewähren selbst keine Rückerstattungen oder Entschädigungen, insbesondere nicht, wenn Sie das Spielen beenden, Ihr Konto löschen, wegen eines Verstoßes gegen diese Bedingungen gesperrt oder ausgeschlossen werden oder das Spiel, seine Balance oder seine Welt geändert oder zurückgesetzt wird.
 
 Wenn eine Rückerstattung nicht ausgeschlossen werden kann, gelten ausschließlich die für Ihren Kauf maßgeblichen Erstattungsregeln des Stores, in dem Sie das Spiel gekauft haben (Google Play oder Apple App Store), innerhalb der von diesem Store festgelegten Fristen; die Rückerstattung erfolgt über diesen Store. Wir lehnen Anfragen ab, die uns erst nach Ablauf der eigenen Erstattungsfrist dieses Stores erreichen.
+
+Wird ein Kauf der Vollversion erstattet, storniert oder per Rückbuchung zurückgeholt, endet die Vollversion für diese Firma. Eine Firma, die dann mehr Hexfelder oder eine höhere Campus-Stufe hat, als das kostenlose Spiel erlaubt, wird gesperrt, weil sie Grenzen nutzt, die nicht bezahlt wurden. Wir können die Sperre aufheben, zum Beispiel wenn die Vollversion erneut gekauft wird.
 
 Unabdingbare Verbraucherrechte, die gesetzlich nicht ausgeschlossen werden dürfen, bleiben davon unberührt.
 

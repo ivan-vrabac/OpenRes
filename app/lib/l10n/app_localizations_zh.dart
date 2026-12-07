@@ -527,6 +527,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get full => '已满';
 
   @override
+  String get fullGame => '完整版';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '最多可拥有 $full 个地块（而不是 $free 个），并可将园区从 5 级升到 50 级。';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '以 $price 解锁';
+  }
+
+  @override
+  String get fullGameFreeCode => '现在无法付款？请联系我们，如果符合条件，我们可能会给你一个免费的商店兑换码。';
+
+  @override
+  String get fullGamePending => '付款尚未完成。完成后游戏会立即解锁。';
+
+  @override
+  String get fullGameRestore => '恢复购买';
+
+  @override
+  String get fullGameSupport => '游戏的开发和维护需要费用。支持游戏并解锁完整版：这一次购买让我们得以继续运行。谢谢！';
+
+  @override
+  String get fullGameThanks => '你已拥有完整版。感谢支持 OpenRes！';
+
+  @override
+  String get fullGameUnavailable => '商店暂时不可用，请稍后再试。';
+
+  @override
   String get fullScreen => '全屏';
 
   @override
@@ -1320,7 +1351,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。50 % 以下红色，75 % 以下橙色，以上绿色。';
+      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。';
 
   @override
   String get priceHistory => '价格历史';
@@ -1347,6 +1378,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => '购买完整版';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1457,6 +1491,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resourcesLabel => '资源';
+
+  @override
+  String get restorePurchases => '恢复购买';
 
   @override
   String get retry => '重试';
@@ -1903,6 +1940,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return '在园区等级 $p1 解锁';
   }
+
+  @override
+  String get unlockFullGame => '解锁完整版';
 
   @override
   String get unlocks => '解锁';
@@ -3498,6 +3538,37 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get full => '已满';
 
   @override
+  String get fullGame => '完整版';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '最多可拥有 $full 个地块（而不是 $free 个），并可将园区从 5 级升到 50 级。';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '以 $price 解锁';
+  }
+
+  @override
+  String get fullGameFreeCode => '现在无法付款？请联系我们，如果符合条件，我们可能会给你一个免费的商店兑换码。';
+
+  @override
+  String get fullGamePending => '付款尚未完成。完成后游戏会立即解锁。';
+
+  @override
+  String get fullGameRestore => '恢复购买';
+
+  @override
+  String get fullGameSupport => '游戏的开发和维护需要费用。支持游戏并解锁完整版：这一次购买让我们得以继续运行。谢谢！';
+
+  @override
+  String get fullGameThanks => '你已拥有完整版。感谢支持 OpenRes！';
+
+  @override
+  String get fullGameUnavailable => '商店暂时不可用，请稍后再试。';
+
+  @override
   String get fullScreen => '全屏';
 
   @override
@@ -4291,7 +4362,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get powerSupplyInfo =>
-      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。50 % 以下红色，75 % 以下橙色，以上绿色。';
+      '百分比显示你正在运行的工厂所需电力中当前产出的比例：0 % 没有电力，100 % 刚好够用，超过 100 % 多于所需。';
 
   @override
   String get priceHistory => '价格历史';
@@ -4318,6 +4389,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => '购买完整版';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -4428,6 +4502,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get resourcesLabel => '资源';
+
+  @override
+  String get restorePurchases => '恢复购买';
 
   @override
   String get retry => '重试';
@@ -4874,6 +4951,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String unlockedAtCampusLevel(Object p1) {
     return '在园区等级 $p1 解锁';
   }
+
+  @override
+  String get unlockFullGame => '解锁完整版';
 
   @override
   String get unlocks => '解锁';

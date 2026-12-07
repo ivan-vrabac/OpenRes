@@ -179,3 +179,15 @@ pub struct CoLuxury {
     pub produced: f64,
     pub invested: f64,
 }
+
+/// the full game unlock of a company (owner 2026-12-07; see unlock.rs): one row per bought unlock, revoked by a refund
+#[spacetimedb::table(accessor = co_unlock)]
+#[derive(Clone)]
+pub struct CoUnlock {
+    #[primary_key]
+    pub hid: String,
+    pub source: String,
+    pub txn: String,
+    pub at: String,
+    pub revoked: bool,
+}

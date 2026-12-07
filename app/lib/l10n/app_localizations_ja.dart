@@ -533,6 +533,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get full => '満杯';
 
   @override
+  String get fullGame => 'フルゲーム';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$freeではなく最大$fullヘックスを保有でき、キャンパスをレベル5より先、レベル50まで成長させられます。';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$priceで解放';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      '今は支払えませんか？ご連絡いただければ、条件を満たす場合はストアの無料コードをお送りすることがあります。';
+
+  @override
+  String get fullGamePending => '支払いはまだ完了していません。完了するとすぐに解放されます。';
+
+  @override
+  String get fullGameRestore => '購入を復元';
+
+  @override
+  String get fullGameSupport =>
+      'ゲームの開発と運営には費用がかかります。ゲームを応援してフルゲームを解放してください。この1回の購入が私たちを支えます。ありがとうございます！';
+
+  @override
+  String get fullGameThanks => 'フルゲームをお持ちです。OpenResを応援していただきありがとうございます！';
+
+  @override
+  String get fullGameUnavailable => 'ストアは現在利用できません。後でもう一度お試しください。';
+
+  @override
   String get fullScreen => '全画面';
 
   @override
@@ -1332,7 +1365,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      '稼働中の工場に必要な電力のうち、今どれだけ発電しているかを示します。0 % は電力なし、100 % はちょうど足りる、100 % 超は必要以上。50 % までは赤、75 % まではオレンジ、それ以上は緑。';
+      '稼働中の工場に必要な電力のうち、今どれだけ発電しているかを示します。0 % は電力なし、100 % はちょうど足りる、100 % 超は必要以上。';
 
   @override
   String get priceHistory => '価格履歴';
@@ -1359,6 +1392,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'フルゲームを購入';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1469,6 +1505,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get resourcesLabel => '資源';
+
+  @override
+  String get restorePurchases => '購入を復元';
 
   @override
   String get retry => '再試行';
@@ -1918,6 +1957,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'キャンパスレベル$p1で解放';
   }
+
+  @override
+  String get unlockFullGame => 'フルゲームを解放';
 
   @override
   String get unlocks => 'アンロック';

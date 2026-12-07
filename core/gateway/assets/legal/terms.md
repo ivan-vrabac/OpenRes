@@ -57,17 +57,21 @@ You must be at least 16 years old, or have the permission of a parent or guardia
 
 Credits, raw materials, products, hexes, your Campus, plants, Tantalum-180m and every other in-game item are part of the game only. They have no real-world value, are not your property, cannot be exchanged for money and may be changed, rebalanced or removed by us at any time.
 
-## 6. Buying the game
+## 6. Free game and full game
 
-OpenRes is sold through Google Play on Android and through the App Store on iPhone. Google or Apple handles the purchase and the payment, and we never see your payment details.
+OpenRes can be downloaded and played for free. The free game has limits: 100 hexes per Campus level, at most 500 hexes, and Campus levels up to 5. A one-time in-app purchase, the full game, removes these limits: up to 5,000 hexes and all 50 Campus levels. If you bought OpenRes while it was a paid app, the full game is already yours.
 
-What you buy is the permission to install and play the game described in section 1. You don't buy any in-game item, result or progress, a fixed set of features, or the promise that the game or a world keeps running for any period of time.
+Purchases are made through Google Play on Android and through the App Store on iPhone. Google or Apple handles the purchase and the payment, and we never see your payment details.
 
-The game is digital content that is supplied as soon as you download it. Where the law allows it, by buying, downloading or opening the game you ask for it to be supplied immediately and you accept that you lose your right of withdrawal from that moment.
+What you buy is the permission to play the game described in section 1 with the limits of the full game. You don't buy any in-game item, result or progress, a fixed set of features, or the promise that the game or a world keeps running for any period of time.
+
+The full game is digital content that is supplied as soon as the store confirms the purchase. Where the law allows it, by buying it you ask for it to be supplied immediately and you accept that you lose your right of withdrawal from that moment.
 
 Our refund policy is no refunds, wherever the law allows it. We give no refunds or compensation of our own, in particular if you stop playing, delete your account, are suspended or banned for breaking these terms, or if the game, its balance or its world is changed or reset.
 
 Where a refund can't be excluded, only the refund rules of the store where you bought the game (Google Play or the Apple App Store) that apply to your purchase count, within the time limits they set, and the refund is made through that store. We refuse requests that reach us after that store's own refund period has ended.
+
+If a purchase of the full game is refunded, cancelled or charged back, the full game ends for that company. A company that then has more hexes or a higher Campus level than the free game allows is suspended, because it uses limits that were not paid for. We may lift the suspension, for example when the full game is bought again.
 
 This does not limit any rights that mandatory consumer law gives you and that can't be excluded.
 

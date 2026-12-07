@@ -534,6 +534,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String get full => '가득 참';
 
   @override
+  String get fullGame => '정식 게임';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return '$free개 대신 최대 $full개의 헥스를 보유하고, 캠퍼스를 레벨 5 이후 레벨 50까지 키우세요.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return '$price에 해제';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      '지금 결제할 수 없나요? 연락 주시면 자격이 되는 경우 스토어 무료 코드를 보내 드릴 수 있습니다.';
+
+  @override
+  String get fullGamePending => '결제가 아직 완료되지 않았습니다. 완료되는 즉시 해제됩니다.';
+
+  @override
+  String get fullGameRestore => '구매 복원';
+
+  @override
+  String get fullGameSupport =>
+      '게임 개발과 운영에는 비용이 듭니다. 게임을 응원하고 정식 게임을 해제하세요. 이 한 번의 구매가 저희를 지탱합니다. 감사합니다!';
+
+  @override
+  String get fullGameThanks => '정식 게임을 보유하고 있습니다. OpenRes를 응원해 주셔서 감사합니다!';
+
+  @override
+  String get fullGameUnavailable => '지금은 스토어를 사용할 수 없습니다. 나중에 다시 시도하세요.';
+
+  @override
   String get fullScreen => '전체 화면';
 
   @override
@@ -1334,7 +1367,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      '가동 중인 공장에 필요한 전기 중 지금 생산되는 비율입니다. 0 % 전력 없음, 100 % 딱 충분, 100 % 초과는 필요보다 많음. 50 %까지 빨강, 75 %까지 주황, 그 이상은 초록.';
+      '가동 중인 공장에 필요한 전기 중 지금 생산되는 비율입니다. 0 % 전력 없음, 100 % 딱 충분, 100 % 초과는 필요보다 많음.';
 
   @override
   String get priceHistory => '가격 기록';
@@ -1361,6 +1394,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => '정식 게임 구매';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1471,6 +1507,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get resourcesLabel => '자원';
+
+  @override
+  String get restorePurchases => '구매 복원';
 
   @override
   String get retry => '다시 시도';
@@ -1921,6 +1960,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return '캠퍼스 레벨 $p1에서 해제';
   }
+
+  @override
+  String get unlockFullGame => '정식 게임 해제';
 
   @override
   String get unlocks => '잠금 해제';

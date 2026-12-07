@@ -16,6 +16,7 @@ mod integrity_ep;
 mod push;
 mod envelope;
 mod rankings;
+mod purchase;
 
 use axum::{
     body::Bytes,
@@ -876,6 +877,7 @@ async fn main() {
             push::start_push_worker(c.clone());
             identity::start_deletion_worker(c.clone());
             moderation::start_prune_worker(c.clone());
+            purchase::start_voided_worker(c.clone());
             orch::start_pending_sweeper(c.clone());
             orch::start_janitor(c.clone());
             if env("CLOUD_REBUILD", "1") == "1" {
@@ -898,6 +900,8 @@ async fn main() {
     }
     let app = Router::new()
         .route("/api/v3/hex/list", post(hex_list_endpoint))
+        .route("/api/v3/purchase/verify", post(purchase::verify))
+        .route("/api/v1/store/apple", post(purchase::apple_notify))
         .route("/api/v3/sell/quote", post(sell_quote_endpoint))
         .route("/api/v3/campus/move/cancel", post(move_cancel_endpoint))
         .route("/api/v1/auth/*rest", post(identity::endpoint))

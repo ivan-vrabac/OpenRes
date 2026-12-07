@@ -40,6 +40,8 @@ import '../v3/company.dart';
 import '../v3/streak.dart';
 import '../l10n/l10n_ext.dart';
 import '../l10n/language_sheet.dart';
+import '../services/full_game.dart';
+import '../widgets/full_game_sheet.dart';
 class TabMeta {
   final String label;
   final IconData icon;
@@ -623,6 +625,12 @@ class _MoreTabState extends State<_MoreTab> {
               onTap: () => open(const LogScreen())),
           NavRow(icon: Icon(Icons.translate, color: AppColors.t54), title: context.l10n.language,
               onTap: () => showLanguageSheet(context)),
+          // owner 2026-12-07: under Language; asks the store for the full game purchase and shows the result in the unlock sheet
+          NavRow(icon: Icon(Icons.restore, color: AppColors.t54), title: context.l10n.restorePurchases,
+              onTap: () {
+                FullGame.instance.start().then((_) => FullGame.instance.restore());
+                showFullGameSheet(context);
+              }),
         ]),
       ],
     );

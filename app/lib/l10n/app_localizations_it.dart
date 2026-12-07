@@ -551,6 +551,42 @@ class AppLocalizationsIt extends AppLocalizations {
   String get full => 'Pieno';
 
   @override
+  String get fullGame => 'Gioco completo';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Tieni fino a $full esagoni invece di $free e fai crescere il campus oltre il livello 5 fino al livello 50.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Sblocca per $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Non puoi pagare ora? Scrivici e, se ne hai diritto, potremmo inviarti un codice gratuito per lo store.';
+
+  @override
+  String get fullGamePending =>
+      'Il pagamento non è ancora concluso. Il gioco si sblocca appena lo è.';
+
+  @override
+  String get fullGameRestore => 'Ripristina l\'acquisto';
+
+  @override
+  String get fullGameSupport =>
+      'Sviluppare e mantenere il gioco costa. Sostieni il gioco e sblocca il gioco completo: questo unico acquisto ci fa andare avanti. Grazie!';
+
+  @override
+  String get fullGameThanks =>
+      'Hai il gioco completo. Grazie per sostenere OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Lo store non è disponibile ora. Riprova più tardi.';
+
+  @override
   String get fullScreen => 'Schermo intero';
 
   @override
@@ -1367,7 +1403,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'La percentuale mostra quanta dell\'elettricità che serve ai tuoi impianti attivi viene prodotta ora: 0 % nessuna energia, 100 % esattamente abbastanza, oltre 100 % più del necessario. Rosso fino al 50 %, arancione fino al 75 %, verde oltre.';
+      'La percentuale mostra quanta dell\'elettricità che serve ai tuoi impianti attivi viene prodotta ora: 0 % nessuna energia, 100 % esattamente abbastanza, oltre 100 % più del necessario.';
 
   @override
   String get priceHistory => 'Storico prezzi';
@@ -1394,6 +1430,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Acquista il gioco completo';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1506,6 +1545,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'Risorse';
+
+  @override
+  String get restorePurchases => 'Ripristina acquisti';
 
   @override
   String get retry => 'Riprova';
@@ -1968,6 +2010,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Sbloccato al livello Campus $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Sblocca il gioco completo';
 
   @override
   String get unlocks => 'Sblocca';

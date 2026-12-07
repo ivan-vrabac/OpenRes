@@ -108,6 +108,13 @@ async fn act(cfg: &Cfg, f: &HashMap<String, String>) -> Value {
             None => return gerr("no_player", "Player not found", "player_not_found"),
         }
     }
+    if get("action") == "refund" {
+        // owner 2026-12-07: a Google Play refund, entered by hand (Apple refunds arrive by themselves)
+        if target.is_empty() {
+            return gerr("bad_input", "Give the company (pid) of the refunded purchase", "bad_input");
+        }
+        return crate::purchase::refund(cfg, &target, "").await;
+    }
     let mut body = json!({"op": "mod_act", "action": get("action"), "report": get("report"), "target": target, "hours": get("hours"), "reason": get("reason"), "name": get("name"),
                           "contact": get("contact"), "confirm": get("confirm"), "key": get("key"), "days": get("days")});
     let mut r = id(cfg, body.clone()).await;

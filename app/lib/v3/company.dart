@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/full_game.dart';
 import '../services/game_api.dart';
 import '../l10n/server_text.dart';
 import '../l10n/app_global.dart';
@@ -35,6 +37,9 @@ class Company extends ChangeNotifier {
   /// `catalogV` in every state, and the app asks for the catalog again only when they differ (load test 2026-11-17:
   /// the catalog was 12 % of all requests and never changes between server updates).
   Future<void> start() async {
+    // purchases of the full game that the server has not seen yet come back here (owner 2026-12-07)
+    FullGame.instance.onUnlocked = refresh;
+    unawaited(FullGame.instance.start());
     Map<String, dynamic>? copy;
     try {
       final saved = (await SharedPreferences.getInstance()).getString(_catalogKey);

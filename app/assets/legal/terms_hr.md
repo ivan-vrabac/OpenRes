@@ -59,17 +59,21 @@ Morate imati najmanje 16 godina ili dopuštenje roditelja ili skrbnika.
 
 Krediti, sirovine, proizvodi, heksagoni, vaš kampus, proizvodni pogoni, Tantalum-180m i svi drugi predmeti u igri samo su dio igre. Nemaju stvarnu novčanu vrijednost, nisu vaše vlasništvo, ne mogu se zamijeniti za novac i možemo ih u bilo kojem trenutku promijeniti, ponovno uravnotežiti ili ukloniti.
 
-## 6. Kupnja igre
+## 6. Besplatna igra i puna igra
 
-OpenRes se prodaje putem Google Playa na Androidu i putem App Storea na iPhoneu. Kupnju i plaćanje obrađuje Google ili Apple, a mi nikada ne vidimo vaše podatke o plaćanju.
+OpenRes se može besplatno preuzeti i igrati. Besplatna igra ima ograničenja: 100 heksova po razini Campusa, najviše 500 heksova, i razine Campusa do 5. Jednokratna kupnja u aplikaciji, puna igra, uklanja ta ograničenja: do 5.000 heksova i svih 50 razina Campusa. Ako ste OpenRes kupili dok je bio aplikacija koja se plaća, puna igra je već vaša.
 
-Kupnjom dobivate dopuštenje za instaliranje i igranje igre opisano u odjeljku 1. Ne kupujete nijedan predmet u igri, rezultat ili napredak, nepromjenjiv skup značajki niti obećanje da će igra ili njezin svijet raditi tijekom određenog razdoblja.
+Kupnje se obavljaju putem Google Playa na Androidu i putem App Storea na iPhoneu. Kupnju i plaćanje obrađuje Google ili Apple, a mi nikada ne vidimo vaše podatke o plaćanju.
 
-Igra je digitalni sadržaj koji se isporučuje čim ga preuzmete. Gdje zakon to dopušta, kupnjom, preuzimanjem ili otvaranjem igre tražite njezinu trenutačnu isporuku i prihvaćate da od tog trenutka gubite pravo na jednostrani raskid ugovora.
+Kupnjom dobivate dopuštenje da igrate igru opisanu u odjeljku 1 s ograničenjima pune igre. Ne kupujete nijedan predmet u igri, rezultat ili napredak, nepromjenjiv skup značajki niti obećanje da će igra ili njezin svijet raditi tijekom određenog razdoblja.
+
+Puna igra je digitalni sadržaj koji se isporučuje čim trgovina potvrdi kupnju. Gdje zakon to dopušta, kupnjom tražite njezinu trenutačnu isporuku i prihvaćate da od tog trenutka gubite pravo na jednostrani raskid ugovora.
 
 Naša su pravila da ne odobravamo povrat novca gdje god je to zakonom dopušteno. Ne pružamo vlastite povrate novca niti naknade, osobito ako prestanete igrati, izbrišete račun, budete suspendirani ili trajno isključeni zbog kršenja ovih uvjeta ili ako se igra, njezina ravnoteža ili svijet promijeni ili poništi.
 
 Kada povrat novca nije moguće isključiti, primjenjuju se samo pravila povrata novca trgovine u kojoj ste kupili igru (Google Play ili Apple App Store) koja vrijede za vašu kupnju, unutar rokova koje je ta trgovina odredila; povrat novca obavlja se putem te trgovine. Odbijamo zahtjeve koji nam stignu nakon isteka vlastitog roka za povrat novca te trgovine.
+
+Ako se kupnja pune igre vrati, otkaže ili ospori kod banke, puna igra za tu tvrtku prestaje. Tvrtka koja tada ima više heksova ili višu razinu Campusa nego što besplatna igra dopušta suspendira se, jer koristi ograničenja koja nisu plaćena. Suspenziju možemo ukinuti, primjerice kada se puna igra ponovno kupi.
 
 To ne ograničava prava koja vam daju obvezne odredbe zakona o zaštiti potrošača i koja se ne mogu isključiti.
 

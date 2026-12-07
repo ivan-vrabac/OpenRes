@@ -9,7 +9,7 @@ use spacetimedb::{Local, Table};
 pub const RENAME_STEP: i64 = 100_000;
 pub const DELAY_AFTER_DAYS: i64 = 30;
 pub const DELAY_DAYS: i64 = 30;
-pub const LEGAL_VERSION: &str = "2026-11-23";
+pub const LEGAL_VERSION: &str = "2026-12-07";
 pub const EXEMPT: [&str; 2] = ["PlayReview", "AppleReview"];
 pub const REASONS: [&str; 6] = ["insult", "hate", "sexual", "spam", "cheating", "other"];
 pub const SIGNAL_KINDS: [&str; 3] = ["teleport", "integrity", "mock_gps"];
@@ -74,6 +74,19 @@ pub struct ContactMessages {
     pub company: String,
     pub message: String,
     pub handled: i64,
+}
+
+/// store purchases of the full game (owner 2026-12-07): one transaction unlocks one account only
+#[spacetimedb::table(accessor = purchases)]
+#[derive(Clone)]
+pub struct Purchases {
+    #[primary_key]
+    pub txn: String,
+    #[index(btree)]
+    pub hid: String,
+    pub platform: String,
+    pub at: String,
+    pub refunded: Option<String>,
 }
 
 #[spacetimedb::table(accessor = player_bans)]
@@ -547,6 +560,10 @@ pub fn purge(db: &Local, hid: &str) {
     for k in db.store_proofs().hid().filter(&h).map(|r| r.key).collect::<Vec<_>>() {
         db.store_proofs().key().delete(&k);
     }
+    // the full game purchases of the company (privacy policy: deleted with the account)
+    for k in db.purchases().hid().filter(&h).map(|r| r.txn).collect::<Vec<_>>() {
+        db.purchases().txn().delete(&k);
+    }
 }
 
 fn delete_account(db: &Local, now: i64, hid: &str) -> Value {
@@ -662,6 +679,38 @@ pub fn run(db: &Local, now: i64, b: &Value) -> Value {
             Ok(json!({"err": 0, "banned": banned, "locked": locked}))
         }
         "ban" => Ok(json!({"err": 0, "ban": ban_json(&active_ban(db, now, &hid))})),
+        "purchase_bind" => {
+            // the account a verified transaction unlocks; a transaction already bound to another account is refused
+            let txn = s(b, "txn");
+            if txn.is_empty() || hid.is_empty() {
+                return json!({"err": 1, "code": "bad_input"});
+            }
+            match db.purchases().txn().find(&txn) {
+                Some(p) if p.hid != hid => Ok(json!({"err": 1, "code": "purchase_other_account", "key": "purchase_other_account", "msg": "This purchase belongs to another company."})),
+                Some(p) if p.refunded.is_some() => Ok(json!({"err": 1, "code": "purchase_refunded", "key": "purchase_refunded", "msg": "This purchase was refunded."})),
+                Some(_) => Ok(json!({"err": 0, "new": false})),
+                None => {
+                    db.purchases().insert(Purchases { txn, hid: hid.clone(), platform: s(b, "platform"), at: iso(now), refunded: None });
+                    Ok(json!({"err": 0, "new": true}))
+                }
+            }
+        }
+        "purchase_refund" => {
+            // a refund: the transaction (or the account's purchase) is marked; the answer names the account and the transaction
+            let txn = s(b, "txn");
+            let row = if !txn.is_empty() { db.purchases().txn().find(&txn) } else { db.purchases().hid().filter(&hid).next() };
+            match row {
+                None => Ok(json!({"err": 1, "code": "no_purchase"})),
+                Some(mut p) => {
+                    let already = p.refunded.is_some();
+                    if !already {
+                        p.refunded = Some(iso(now));
+                        db.purchases().txn().update(p.clone());
+                    }
+                    Ok(json!({"err": 0, "hid": p.hid, "txn": p.txn, "already": already}))
+                }
+            }
+        }
         "find_name" => Ok(json!({"err": 0, "hid": db.accounts().norm().find(&norm_name(&s(b, "name"))).map(|a| a.hid)})),
         "account" => Ok(match db.accounts().hid().find(&hid) {
             Some(a) => json!({"err": 0, "hid": a.hid, "name": a.name, "created_at": a.created_at}),

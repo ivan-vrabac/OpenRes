@@ -59,17 +59,21 @@ Musí vám být alespoň 16 let nebo musíte mít souhlas rodiče či opatrovní
 
 Kredity, suroviny, výrobky, šestiúhelníky, Campus, výrobní závody, Tantalum-180m a všechny další předměty existují pouze ve hře. Nemají skutečnou hodnotu, nejsou vaším vlastnictvím, nelze je vyměnit za peníze a můžeme je kdykoli změnit, upravit vyvážení nebo odstranit.
 
-## 6. Nákup hry
+## 6. Hra zdarma a plná hra
 
-Hra OpenRes se prodává prostřednictvím Google Play v systému Android a prostřednictvím App Store na iPhonu. Nákup a platbu zajišťuje Google nebo Apple a my nikdy nevidíme vaše platební údaje.
+OpenRes si můžete stáhnout a hrát zdarma. Hra zdarma má omezení: 100 hexů na úroveň kampusu, nejvýše 500 hexů a úrovně kampusu do 5. Jednorázový nákup v aplikaci, plná hra, tato omezení odstraní: až 5 000 hexů a všech 50 úrovní kampusu. Pokud jste OpenRes koupili v době, kdy byl placenou aplikací, plnou hru už máte.
 
-Kupujete pouze povolení nainstalovat a hrát hru uvedené v oddílu 1. Nekupujete žádné předměty, výsledky ani postup ve hře, neměnnou sadu funkcí ani příslib provozu hry nebo jejího světa po určitou dobu.
+Nákupy probíhají přes Google Play v Androidu a přes App Store v iPhonu. Nákup a platbu zpracovává Google nebo Apple a my vaše platební údaje nikdy nevidíme.
 
-Hra je digitální obsah dodávaný okamžitě po stažení. Pokud to zákon umožňuje, nákupem, stažením nebo otevřením hry žádáte o okamžité dodání a přijímáte ztrátu práva odstoupit od smlouvy od tohoto okamžiku.
+Kupujete oprávnění hrát hru popsanou v oddílu 1 s limity plné hry. Nekupujete žádný předmět ve hře, výsledek ani postup, pevnou sadu funkcí ani příslib, že hra nebo svět poběží po určitou dobu.
+
+Plná hra je digitální obsah, který je dodán, jakmile obchod nákup potvrdí. Pokud to zákon dovoluje, nákupem žádáte o okamžité dodání a berete na vědomí, že od té chvíle ztrácíte právo na odstoupení od smlouvy.
 
 Naší zásadou je neposkytovat vrácení peněz, kde to zákon umožňuje. Sami neposkytujeme žádné vrácení peněz ani náhrady, zejména pokud přestanete hrát, smažete účet, budete pozastaveni či zablokováni za porušení podmínek nebo pokud se hra, její vyvážení či svět změní nebo resetují.
 
 Pokud nelze vrácení peněz vyloučit, platí pouze pravidla pro vrácení peněz obchodu, ve kterém jste hru koupili (Google Play nebo Apple App Store), a to v jím stanovených lhůtách; vrácení peněz provádí tento obchod. Odmítáme žádosti, které nám dorazí až po uplynutí lhůty pro vrácení peněz stanovené daným obchodem.
+
+Pokud je nákup plné hry vrácen, zrušen nebo reklamován u banky, plná hra pro danou firmu končí. Firma, která pak má více hexů nebo vyšší úroveň kampusu, než hra zdarma dovoluje, je pozastavena, protože využívá limity, které nebyly zaplaceny. Pozastavení můžeme zrušit, například když je plná hra znovu zakoupena.
 
 Tím nejsou omezena žádná neodňatelná práva spotřebitelů vyplývající z kogentních právních předpisů.
 

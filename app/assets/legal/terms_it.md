@@ -59,17 +59,21 @@ Devi avere almeno 16 anni oppure il permesso di un genitore o tutore.
 
 Crediti, materie prime, prodotti, esagoni, Campus, impianti, Tantalum-180m e ogni altro oggetto di gioco esistono soltanto all'interno del gioco. Non hanno valore reale, non sono di tua proprietà, non possono essere convertiti in denaro e possono essere modificati, ribilanciati o rimossi da noi in qualsiasi momento.
 
-## 6. Acquisto del gioco
+## 6. Gioco gratuito e gioco completo
 
-OpenRes è venduto tramite Google Play su Android e tramite App Store su iPhone. Google o Apple gestisce l’acquisto e il pagamento e noi non vediamo mai i tuoi dati di pagamento.
+OpenRes si può scaricare e giocare gratuitamente. Il gioco gratuito ha dei limiti: 100 esagoni per livello del campus, al massimo 500 esagoni, e livelli del campus fino al 5. Un acquisto in-app unico, il gioco completo, elimina questi limiti: fino a 5.000 esagoni e tutti i 50 livelli del campus. Se hai acquistato OpenRes quando era un’app a pagamento, il gioco completo è già tuo.
 
-Acquisti l'autorizzazione a installare e giocare descritta nella sezione 1. Non acquisti oggetti, risultati o progressi di gioco, un insieme fisso di funzionalità o la promessa che il gioco o il suo mondo restino attivi per un periodo determinato.
+Gli acquisti avvengono tramite Google Play su Android e tramite l’App Store su iPhone. Google o Apple gestiscono l’acquisto e il pagamento, e noi non vediamo mai i tuoi dati di pagamento.
 
-Il gioco è un contenuto digitale fornito non appena lo scarichi. Dove la legge lo consente, acquistando, scaricando o aprendo il gioco richiedi la fornitura immediata e accetti di perdere il diritto di recesso da quel momento.
+Ciò che acquisti è il permesso di giocare al gioco descritto nella sezione 1 con i limiti del gioco completo. Non acquisti alcun oggetto, risultato o progresso del gioco, un insieme fisso di funzioni né la promessa che il gioco o un mondo restino attivi per un determinato periodo.
+
+Il gioco completo è un contenuto digitale fornito non appena lo store conferma l’acquisto. Dove la legge lo consente, acquistandolo chiedi che ti venga fornito subito e accetti di perdere da quel momento il diritto di recesso.
 
 La nostra politica non prevede rimborsi nei limiti consentiti dalla legge. Non concediamo di nostra iniziativa rimborsi o indennizzi, in particolare se smetti di giocare, elimini l'account, vieni sospeso o escluso per aver violato questi termini oppure se il gioco, il suo bilanciamento o il suo mondo vengono modificati o azzerati.
 
 Quando non è possibile escludere un rimborso, si applicano esclusivamente le regole di rimborso dello store in cui hai acquistato il gioco (Google Play o Apple App Store) applicabili al tuo acquisto, entro i termini stabiliti dallo store; il rimborso viene effettuato tramite tale store. Rifiutiamo le richieste che ci arrivano dopo la scadenza del periodo di rimborso previsto dallo store stesso.
+
+Se un acquisto del gioco completo viene rimborsato, annullato o stornato dalla banca, il gioco completo termina per quell’azienda. Un’azienda che a quel punto ha più esagoni o un livello del campus più alto di quanto consenta il gioco gratuito viene sospesa, perché usa limiti che non sono stati pagati. Possiamo revocare la sospensione, per esempio quando il gioco completo viene acquistato di nuovo.
 
 Ciò non limita i diritti inderogabili previsti dalla legge a tutela dei consumatori.
 

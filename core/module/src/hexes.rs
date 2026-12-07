@@ -240,7 +240,13 @@ pub fn hex_build(g: &Game, db: &Local, hid: &str, a: &BuildArgs, now: i64) -> Re
         return Err(err("no_resource", &format!("No {} at this spot.", names(g, &a.item).to_lowercase()), "no_item_at_spot", json!({"item": a.item})));
     }
     let n = co.hexes.iter().filter(|h| h.op != "campus").count() as i64;
-    if n >= g.max_hexes {
+    let cap = crate::unlock::hex_cap(g, db, hid, lv);
+    if n >= cap {
+        if cap < g.max_hexes {
+            // the free limit (owner 2026-12-07): 100 hexes per Campus level up to level 5, the full game unlocks the rest
+            return Err(err("free_hex_limit", &format!("The free game holds {} hexes. Unlock the full game for up to {} hexes.", thousands(cap), thousands(g.max_hexes)),
+                           "free_hex_limit", json!({"max": thousands(cap), "full": thousands(g.max_hexes)})));
+        }
         return Err(err("max_hexes", &format!("You have the maximum of {} hexes", thousands(g.max_hexes)), "max_hexes_reached", json!({"max": thousands(g.max_hexes)})));
     }
     if check {

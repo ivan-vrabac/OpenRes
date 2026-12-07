@@ -135,6 +135,22 @@ pub fn restore_contact_messages(ctx: &ReducerContext, rows: Vec<crate::identity:
 }
 
 #[spacetimedb::reducer]
+pub fn restore_purchases(ctx: &ReducerContext, rows: Vec<crate::identity::Purchases>, clear: bool) {
+    if !crate::is_owner(ctx) {
+        return;
+    }
+    if clear {
+        let old: Vec<crate::identity::Purchases> = ctx.db.purchases().iter().collect();
+        for r in old {
+            ctx.db.purchases().delete(r);
+        }
+    }
+    for r in rows {
+        ctx.db.purchases().insert(r);
+    }
+}
+
+#[spacetimedb::reducer]
 pub fn restore_player_bans(ctx: &ReducerContext, rows: Vec<crate::identity::PlayerBans>, clear: bool) {
     if !crate::is_owner(ctx) {
         return;
@@ -995,6 +1011,22 @@ pub fn restore_co_luxury(ctx: &ReducerContext, rows: Vec<crate::tables::CoLuxury
     }
     for r in rows {
         ctx.db.co_luxury().insert(r);
+    }
+}
+
+#[spacetimedb::reducer]
+pub fn restore_co_unlock(ctx: &ReducerContext, rows: Vec<crate::tables::CoUnlock>, clear: bool) {
+    if !crate::is_owner(ctx) {
+        return;
+    }
+    if clear {
+        let old: Vec<crate::tables::CoUnlock> = ctx.db.co_unlock().iter().collect();
+        for r in old {
+            ctx.db.co_unlock().delete(r);
+        }
+    }
+    for r in rows {
+        ctx.db.co_unlock().insert(r);
     }
 }
 

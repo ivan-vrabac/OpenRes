@@ -548,6 +548,41 @@ class AppLocalizationsCs extends AppLocalizations {
   String get full => 'Plné';
 
   @override
+  String get fullGame => 'Plná hra';
+
+  @override
+  String fullGameBenefit(Object free, Object full) {
+    return 'Držte až $full hexů místo $free a rozvíjejte kampus za úroveň 5 až na úroveň 50.';
+  }
+
+  @override
+  String fullGameBuy(Object price) {
+    return 'Odemknout za $price';
+  }
+
+  @override
+  String get fullGameFreeCode =>
+      'Nemůžete teď platit? Napište nám a pokud splníte podmínky, můžeme vám poslat kód do obchodu zdarma.';
+
+  @override
+  String get fullGamePending =>
+      'Platba ještě není dokončena. Hra se odemkne, jakmile bude.';
+
+  @override
+  String get fullGameRestore => 'Obnovit nákup';
+
+  @override
+  String get fullGameSupport =>
+      'Vývoj a provoz hry stojí peníze. Podpořte hru a odemkněte plnou hru: tento jediný nákup nás drží v chodu. Děkujeme!';
+
+  @override
+  String get fullGameThanks => 'Máte plnou hru. Děkujeme za podporu OpenRes!';
+
+  @override
+  String get fullGameUnavailable =>
+      'Obchod teď není dostupný. Zkuste to později.';
+
+  @override
   String get fullScreen => 'Celá obrazovka';
 
   @override
@@ -1361,7 +1396,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get powerSupplyInfo =>
-      'Procento ukazuje, kolik elektřiny potřebné pro vaše běžící továrny se právě vyrábí: 0 % žádná elektřina, 100 % přesně dost, přes 100 % víc, než je potřeba. Červená do 50 %, oranžová do 75 %, zelená nad.';
+      'Procento ukazuje, kolik elektřiny potřebné pro vaše běžící továrny se právě vyrábí: 0 % žádná elektřina, 100 % přesně dost, přes 100 % víc, než je potřeba.';
 
   @override
   String get priceHistory => 'Historie cen';
@@ -1388,6 +1423,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get providerGoogle => 'Google';
+
+  @override
+  String get purchaseFullGame => 'Koupit plnou hru';
 
   @override
   String get putTantalum180mIntoResearchEvery =>
@@ -1500,6 +1538,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get resourcesLabel => 'Suroviny';
+
+  @override
+  String get restorePurchases => 'Obnovit nákupy';
 
   @override
   String get retry => 'Zkusit znovu';
@@ -1959,6 +2000,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String unlockedAtCampusLevel(Object p1) {
     return 'Odemkne se na úrovni Kampusu $p1';
   }
+
+  @override
+  String get unlockFullGame => 'Odemknout plnou hru';
 
   @override
   String get unlocks => 'Odemkne';
