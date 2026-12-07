@@ -25,6 +25,9 @@ class FullGame extends ChangeNotifier {
   bool storeMissing = false;
   String? error;
 
+  /// why the store gave no product (shown in small text under "store not available", to find the cause)
+  String? diag;
+
   /// called after the server unlocked the company (the screens refresh the company)
   VoidCallback? onUnlocked;
 
@@ -42,14 +45,26 @@ class FullGame extends ChangeNotifier {
     try {
       if (!await InAppPurchase.instance.isAvailable()) {
         storeMissing = true;
+        diag = 'billing not available on this device';
         notifyListeners();
         return;
       }
       final r = await InAppPurchase.instance.queryProductDetails({productId});
       storeMissing = r.productDetails.isEmpty;
-      if (r.productDetails.isNotEmpty) product = r.productDetails.first;
-    } catch (_) {
+      if (r.productDetails.isNotEmpty) {
+        product = r.productDetails.first;
+        diag = null;
+      } else if (r.error != null) {
+        diag = 'store error: ${r.error!.code} ${r.error!.message}';
+      } else if (r.notFoundIDs.isNotEmpty) {
+        diag = 'product not found: ${r.notFoundIDs.join(', ')}';
+      } else {
+        diag = 'empty answer';
+      }
+    } catch (e) {
       storeMissing = true;
+      final t = e.toString();
+      diag = 'exception: ${t.length > 160 ? t.substring(0, 160) : t}';
     }
     notifyListeners();
   }
@@ -69,6 +84,13 @@ class FullGame extends ChangeNotifier {
     try {
       final started = await InAppPurchase.instance.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: p));
       if (!started) busy = false;
+      // the spinner never runs forever: without an answer from the store in 3 minutes the button comes back
+      Timer(const Duration(minutes: 3), () {
+        if (busy && !pending) {
+          busy = false;
+          notifyListeners();
+        }
+      });
     } catch (_) {
       busy = false;
     }

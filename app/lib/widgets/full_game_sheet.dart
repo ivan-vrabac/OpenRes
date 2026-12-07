@@ -88,6 +88,8 @@ Future<void> showFullGameSheet(BuildContext context) {
               if (fg.storeMissing) ...[
                 const SizedBox(height: 8),
                 Text(context.l10n.fullGameUnavailable, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.orangeAccent)),
+                if (fg.diag != null)
+                  Text(fg.diag!, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: AppColors.t54)),
               ],
               if (fg.error != null) ...[
                 const SizedBox(height: 8),
