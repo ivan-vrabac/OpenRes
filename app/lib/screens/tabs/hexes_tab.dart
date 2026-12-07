@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app_colors.dart';
-import '../../constants.dart' show fmtNum;
+import '../../constants.dart' show fmtNum, fmtFull;
 import '../../models/player.dart';
 import '../../models/player_provider.dart';
 import '../../services/game_api.dart';
@@ -85,7 +85,7 @@ class _HexesTabState extends State<HexesTab> {
         Row(children: [
           Expanded(child: _stat(context.l10n.grossProfitH, 'ꞓ${fmtNum(value.round())}', Icons.trending_up)),
           const SizedBox(width: 8),
-          Expanded(child: _stat(context.l10n.hexesLeased, fmtNum(all.length), Icons.hexagon_outlined)),
+          Expanded(child: _stat(context.l10n.hexesLeased, fmtFull(all.length), Icons.hexagon_outlined)),
         ]),
         if (due.isNotEmpty) ...[
           const SizedBox(height: 12),
