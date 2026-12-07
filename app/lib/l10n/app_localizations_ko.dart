@@ -554,6 +554,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gpsRefreshInterval => 'GPS 갱신 간격';
 
   @override
+  String get grossProfitH => '총이익 / h';
+
+  @override
+  String get hexesLeased => '임대한 헥스';
+
+  @override
   String hLeft(Object p1) {
     return '$p1시간 남음';
   }
@@ -1084,6 +1090,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get netProfitH => '순이익 / h';
+
+  @override
   String get newCompanyName => '새 회사 이름';
 
   @override
@@ -1319,6 +1328,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => '다시 시도하세요.';
+
+  @override
+  String get powerSupply => '전력 공급';
+
+  @override
+  String get powerSupplyInfo =>
+      '가동 중인 공장에 필요한 전기 중 지금 생산되는 비율입니다. 0 % 전력 없음, 100 % 딱 충분, 100 % 초과는 필요보다 많음. 50 %까지 빨강, 75 %까지 주황, 그 이상은 초록.';
 
   @override
   String get priceHistory => '가격 기록';

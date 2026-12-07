@@ -572,6 +572,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get gpsRefreshInterval => 'Интервал обновления GPS';
 
   @override
+  String get grossProfitH => 'Валовая прибыль / ч';
+
+  @override
+  String get hexesLeased => 'Арендованные гексы';
+
+  @override
   String hLeft(Object p1) {
     return 'Осталось $p1 ч';
   }
@@ -1109,6 +1115,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get netProfitH => 'Чистая прибыль / ч';
+
+  @override
   String get newCompanyName => 'Новое название компании';
 
   @override
@@ -1352,6 +1361,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pleaseTryAgain => 'Попробуйте ещё раз.';
+
+  @override
+  String get powerSupply => 'Электроснабжение';
+
+  @override
+  String get powerSupplyInfo =>
+      'Процент показывает, какая часть электроэнергии, нужной вашим работающим заводам, производится сейчас: 0 % нет энергии, 100 % ровно столько, сколько нужно, больше 100 % больше, чем нужно. Красный до 50 %, оранжевый до 75 %, выше зелёный.';
 
   @override
   String get priceHistory => 'История цен';
